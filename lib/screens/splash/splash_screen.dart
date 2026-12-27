@@ -1,5 +1,4 @@
 import 'dart:io';
-
 import 'package:app_tracking_transparency/app_tracking_transparency.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -7,15 +6,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:provider/provider.dart';
 import 'package:scaler/scaler.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sprit/apis/services/book.dart';
 import 'package:sprit/apis/services/notification.dart';
 import 'package:sprit/apis/services/record.dart';
 import 'package:sprit/apis/services/user_info.dart';
 import 'package:sprit/common/value/router.dart';
 import 'package:sprit/providers/fcm_token.dart';
-import 'package:sprit/providers/library_section_order.dart';
 import 'package:sprit/providers/library_book_state.dart';
+import 'package:sprit/providers/library_section_order.dart';
 import 'package:sprit/providers/selected_book.dart';
 import 'package:sprit/providers/selected_record.dart';
 import 'package:sprit/providers/user_info.dart';
@@ -124,36 +122,32 @@ class _SplashScreenState extends State<SplashScreen> {
       return;
     }
     await registerFcmToken(fcmToken ?? '');
-    final prefs = await SharedPreferences.getInstance();
     final record = await RecordService.getNotEndedRecord();
     if (!mounted) return;
 
     final hasRecord = record.recordUuid.isNotEmpty;
-    final resume = hasRecord &&
-        DateTime.now().difference(DateTime.parse(record.createdAt)).inHours <
-            24;
+    final createdAt = DateTime.tryParse(record.createdAt);
+    final elapsed = createdAt == null
+        ? Duration.zero
+        : DateTime.now().difference(createdAt);
+    final resume = hasRecord && elapsed.inHours < 24;
     if (resume) {
       context.read<SelectedRecordInfoState>().updateSelectedRecord(record);
-      await prefs.setString('recordCreated', record.createdAt);
       final book = await BookInfoService.getBookInfoByUuid(record.bookUuid);
       if (!mounted) return;
       context.read<SelectedBookInfoState>().updateSelectedBookUuid(book);
-    } else {
-      prefs.remove('elapsedTime');
-      prefs.remove('isRunning');
-      if (hasRecord) {
-        try {
-          await RecordService.deleteRecord(record.recordUuid);
-        } catch (_) {
-          // A failed cleanup should not block opening the home screen.
-        }
+    } else if (hasRecord) {
+      try {
+        await RecordService.deleteRecord(record.recordUuid);
+      } catch (_) {
+        // A failed cleanup should not block opening the home screen.
       }
     }
     if (!mounted) return;
     Navigator.pushReplacementNamed(context, RouteName.home);
     if (resume) {
       Navigator.pushNamed(context, RouteName.readTimer,
-          arguments: record.recordUuid);
+          arguments: elapsed.isNegative ? Duration.zero : elapsed);
     }
   }
 

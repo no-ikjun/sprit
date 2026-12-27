@@ -190,10 +190,6 @@ extension PlatformAction on InkWell {
   }
 }
 
-extension PlatformSheet on Widget {
-  Widget platformSheet() => usesUIKit ? NativeSurface(child: this) : this;
-}
-
 class NativeTabBar extends StatelessWidget {
   const NativeTabBar({
     super.key,

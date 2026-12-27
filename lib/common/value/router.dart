@@ -56,7 +56,11 @@ var namedRoutes = <String, WidgetBuilder>{
   RouteName.notification: (context) => const NotificationScreen(),
   RouteName.timeSetting: (context) => const TimeSettingScreen(),
   RouteName.mentSetting: (context) => const MentSettingScreen(),
-  RouteName.readTimer: (context) => const ReadTimerScreen(),
+  RouteName.readTimer: (context) {
+    final elapsed = ModalRoute.of(context)?.settings.arguments;
+    return ReadTimerScreen(
+        initialElapsed: elapsed is Duration ? elapsed : Duration.zero);
+  },
   RouteName.profile: (context) => const ProfileScreen(),
   RouteName.myQuest: (context) => const MyQuestScreen(),
   RouteName.questCodeInput: (context) => const InputQuestCodeScreen(),
