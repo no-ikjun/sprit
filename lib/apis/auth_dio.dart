@@ -28,7 +28,6 @@ Future<Dio> authDio(BuildContext context, {String? contentType}) async {
     }
     return handler.next(options);
   }, onError: (error, handler) async {
-    debugPrint("authDio Error: ${error.response?.data.toString()}");
     if (error.response?.statusCode == 401 ||
         error.response?.statusCode == 400) {
       await storage.deleteAll();

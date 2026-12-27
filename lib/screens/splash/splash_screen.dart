@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:io';
 
 import 'package:app_tracking_transparency/app_tracking_transparency.dart';
@@ -16,10 +15,10 @@ import 'package:sprit/apis/services/user_info.dart';
 import 'package:sprit/common/value/router.dart';
 import 'package:sprit/providers/fcm_token.dart';
 import 'package:sprit/providers/library_section_order.dart';
+import 'package:sprit/providers/library_book_state.dart';
 import 'package:sprit/providers/selected_book.dart';
 import 'package:sprit/providers/selected_record.dart';
 import 'package:sprit/providers/user_info.dart';
-import 'package:sprit/screens/quest/quest_detail_screen.dart';
 
 Future<String?> _getFcmTokenSafely() async {
   // Firebase가 아직이면 초기화 (플리스트 방식 가정; FlutterFire options 쓰면 그 코드대로)
@@ -60,7 +59,7 @@ Future<String?> _getFcmTokenSafely() async {
   }
 }
 
-Future<void> checkTrackingPermission(BuildContext context) async {
+Future<void> _checkTrackingPermission() async {
   if (await AppTrackingTransparency.trackingAuthorizationStatus ==
       TrackingStatus.notDetermined) {
     // Wait for dialog popping animation
@@ -86,122 +85,76 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> {
-  Future<void> setupInteractedMessage() async {
-    RemoteMessage? initialMessage =
-        await FirebaseMessaging.instance.getInitialMessage();
-
-    // 종료상태에서 클릭한 푸시 알림 메세지 핸들링
-    if (initialMessage != null) _handleMessage(initialMessage);
-
-    // 앱이 백그라운드 상태에서 푸시 알림 클릭 하여 열릴 경우 메세지 스트림을 통해 처리
-    FirebaseMessaging.onMessageOpenedApp.listen(_handleMessage);
-  }
-
-  void _handleMessage(RemoteMessage message) async {
-    debugPrint('message = ${message.notification!.title}');
-    if (message.data['type'] == 'notice') {
-      // Navigator.pushAndRemoveUntil(
-      //   context,
-      //   MaterialPageRoute(
-      //     builder: (context) => SubwayEventDetailScreen(
-      //       title: message.notification!.title!,
-      //       detail: "",
-      //       date: "",
-      //       place: "",
-      //       createdAt: "",
-      //       isFirstOpen: true,
-      //     ),
-      //   ),
-      //   (route) => false,
-      // );
-    } else if (message.data['type'] == 'quest') {
-      Navigator.pushNamed(
-        context,
-        RouteName.home,
-        arguments: message.data['uuid'],
-      );
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) => QuestDetailScreen(
-            questUuid: message.data['uuid'],
-            //isFirstOpen: true,
-          ),
-        ),
-      );
-    }
-  }
-
   @override
   void initState() {
     super.initState();
-    Timer(const Duration(milliseconds: 2100), () async {
-      await checkTrackingPermission(context);
-      final librarySectionOrderState = LibrarySectionOrderState();
-      await librarySectionOrderState.loadOrderFromPrefs();
-      //fcm token 관련
-      final fcmToken = await _getFcmTokenSafely();
-      debugPrint('token: $fcmToken');
-      if (fcmToken != null) {
-        context.read<FcmTokenState>().updateFcmToken(fcmToken);
-      }
-      //로그인 여부 확인
-      const storage = FlutterSecureStorage();
-      final accessToken = await storage.read(key: "access_token");
-      debugPrint(accessToken);
-      final SharedPreferences prefs = await SharedPreferences.getInstance();
-      if (accessToken != null) {
-        try {
-          final userInfo = await UserInfoService.getUserInfo();
-          if (userInfo != null) {
-            context.read<UserInfoState>().updateUserInfo(userInfo);
-          }
-        } catch (e) {
-          // 에러 처리 - 로그인 화면으로 이동
-          Navigator.pushReplacementNamed(context, RouteName.login);
-          return;
-        }
-        await registerFcmToken(fcmToken ?? '');
-        RecordInfo ongoingRecord = await RecordService.getNotEndedRecord();
-        if (ongoingRecord.recordUuid != '') {
-          DateTime createdAt = DateTime.parse(ongoingRecord.createdAt);
-          DateTime now = DateTime.now();
-          if (now.difference(createdAt).inHours >= 24) {
-            prefs.remove('elapsedTime');
-            prefs.remove('isRunning');
-            try {
-              await RecordService.deleteRecord(ongoingRecord.recordUuid);
-            } catch (e) {
-              // 에러 처리
-            }
-          } else {
-            context
-                .read<SelectedRecordInfoState>()
-                .updateSelectedRecord(ongoingRecord);
-            await prefs.setString('recordCreated', ongoingRecord.createdAt);
-            BookInfo bookInfo = await BookInfoService.getBookInfoByUuid(
-              ongoingRecord.bookUuid,
-            );
-            context
-                .read<SelectedBookInfoState>()
-                .updateSelectedBookUuid(bookInfo);
-            Navigator.pushReplacementNamed(context, RouteName.home);
-            Navigator.pushNamed(
-              context,
-              RouteName.readTimer,
-              arguments: ongoingRecord.recordUuid,
-            );
-            return;
-          }
-        } else {
-          prefs.remove('elapsedTime');
-          prefs.remove('isRunning');
-        }
-        Navigator.pushReplacementNamed(context, RouteName.home);
-        return;
-      }
+    _start();
+  }
+
+  Future<void> _start() async {
+    await Future<void>.delayed(const Duration(milliseconds: 2100));
+    if (!mounted) return;
+    await _checkTrackingPermission();
+    if (!mounted) return;
+    await Future.wait([
+      context.read<LibrarySectionOrderState>().loadOrderFromPrefs(),
+      context.read<LibraryBookListState>().loadBookStateFromPrefs(),
+    ]);
+    if (!mounted) return;
+    final fcmToken = await _getFcmTokenSafely();
+    if (!mounted) return;
+    if (fcmToken != null) {
+      context.read<FcmTokenState>().updateFcmToken(fcmToken);
+    }
+    const storage = FlutterSecureStorage();
+    final accessToken = await storage.read(key: "access_token");
+    if (!mounted) return;
+    if (accessToken == null) {
       Navigator.pushReplacementNamed(context, RouteName.login);
-    });
+      return;
+    }
+    try {
+      final userInfo = await UserInfoService.getUserInfo();
+      if (!mounted) return;
+      if (userInfo != null) {
+        context.read<UserInfoState>().updateUserInfo(userInfo);
+      }
+    } catch (_) {
+      if (mounted) Navigator.pushReplacementNamed(context, RouteName.login);
+      return;
+    }
+    await registerFcmToken(fcmToken ?? '');
+    final prefs = await SharedPreferences.getInstance();
+    final record = await RecordService.getNotEndedRecord();
+    if (!mounted) return;
+
+    final hasRecord = record.recordUuid.isNotEmpty;
+    final resume = hasRecord &&
+        DateTime.now().difference(DateTime.parse(record.createdAt)).inHours <
+            24;
+    if (resume) {
+      context.read<SelectedRecordInfoState>().updateSelectedRecord(record);
+      await prefs.setString('recordCreated', record.createdAt);
+      final book = await BookInfoService.getBookInfoByUuid(record.bookUuid);
+      if (!mounted) return;
+      context.read<SelectedBookInfoState>().updateSelectedBookUuid(book);
+    } else {
+      prefs.remove('elapsedTime');
+      prefs.remove('isRunning');
+      if (hasRecord) {
+        try {
+          await RecordService.deleteRecord(record.recordUuid);
+        } catch (_) {
+          // A failed cleanup should not block opening the home screen.
+        }
+      }
+    }
+    if (!mounted) return;
+    Navigator.pushReplacementNamed(context, RouteName.home);
+    if (resume) {
+      Navigator.pushNamed(context, RouteName.readTimer,
+          arguments: record.recordUuid);
+    }
   }
 
   @override
@@ -209,15 +162,9 @@ class _SplashScreenState extends State<SplashScreen> {
     return Container(
       color: Colors.white,
       child: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Image.asset(
-              'assets/images/launch_animation.gif',
-              width: Scaler.width(0.5, context),
-            ),
-          ],
+        child: Image.asset(
+          'assets/images/launch_animation.gif',
+          width: Scaler.width(0.5, context),
         ),
       ),
     );

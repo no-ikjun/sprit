@@ -1,64 +1,21 @@
-import 'package:flutter/material.dart';
-import 'package:kakao_flutter_sdk_talk/kakao_flutter_sdk_talk.dart';
+import 'package:flutter/foundation.dart';
+import 'package:kakao_flutter_sdk_user/kakao_flutter_sdk_user.dart';
 import 'package:sprit/core/network/api_client.dart';
 
-class KakaoAuthTokenInfo {
-  final String accessToken;
-  final String expiresAt;
-  final String refreshToken;
-  final String refreshTokenExpiresAt;
-  final String scopes;
-  final String idToken;
-  KakaoAuthTokenInfo({
-    required this.accessToken,
-    required this.expiresAt,
-    required this.refreshToken,
-    required this.refreshTokenExpiresAt,
-    required this.scopes,
-    required this.idToken,
-  });
-
-  KakaoAuthTokenInfo.fromJson(Map<String, dynamic> json)
-      : accessToken = json['access_token'],
-        expiresAt = json['expires_at'],
-        refreshToken = json['refresh_token'],
-        refreshTokenExpiresAt = json['refresh_token_expires_at'],
-        scopes = json['scopes'],
-        idToken = json['id_token'];
-
-  Map<String, dynamic> toJson() => {
-        'access_token': accessToken,
-        'expires_at': expiresAt,
-        'refresh_token': refreshToken,
-        'refresh_token_expires_at': refreshTokenExpiresAt,
-        'scopes': scopes,
-        'id_token': idToken,
-      };
-}
-
 class KakaoService {
-  static Future<OAuthToken?> handleKaKaoLoginClick(BuildContext context) async {
-    OAuthToken? token;
+  static Future<OAuthToken?> authorize() async {
     if (await isKakaoTalkInstalled()) {
       try {
-        token = await UserApi.instance.loginWithKakaoTalk();
-      } catch (e) {
-        debugPrint('카카오톡으로 로그인 실패 $e');
-        try {
-          token = await UserApi.instance.loginWithKakaoAccount();
-        } catch (e) {
-          debugPrint('카카오계정으로 로그인 실패 $e');
-        }
-      }
-    } else {
-      try {
-        token = await UserApi.instance.loginWithKakaoAccount();
-      } catch (e) {
-        debugPrint('카카오계정으로 로그인 실패 $e');
-        token = null;
+        return await UserApi.instance.loginWithKakaoTalk();
+      } catch (_) {
+        // Fall back to the account flow when the app cannot sign in.
       }
     }
-    return token;
+    try {
+      return await UserApi.instance.loginWithKakaoAccount();
+    } catch (_) {
+      return null;
+    }
   }
 
   static Future<String> kakaoLogin(
