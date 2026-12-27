@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:sprit/core/reading_widgets.dart';
 import 'package:sprit/core/util/logger.dart';
 
 /// API 클라이언트 싱글톤
@@ -50,6 +51,7 @@ class ApiClient {
           // 401, 403 에러 시 토큰 삭제 (네비게이션은 상위에서 처리)
           if (error.response?.statusCode == 401 ||
               error.response?.statusCode == 403) {
+            ReadingWidgets.account(null);
             await _storage.deleteAll();
             AppLogger.warning('Authentication failed, tokens cleared');
           }

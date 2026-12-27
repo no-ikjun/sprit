@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:sprit/core/network/api_client.dart';
 import 'package:sprit/core/network/api_exception.dart';
+import 'package:sprit/core/reading_widgets.dart';
 import 'package:sprit/core/util/logger.dart';
 
 class RecordInfo {
@@ -110,6 +113,14 @@ class BookRecordHistory {
 }
 
 class RecordService {
+  static Future<void> refreshWidget({bool force = false}) =>
+      ReadingWidgets.refresh((weekday) async {
+        final week = await getWeeklyRecord(0, weekday);
+        return week
+            .map((day) => day.fold<int>(0, (sum, item) => sum + item.totalTime))
+            .toList();
+      }, force: force);
+
   /// 새 기록 생성
   static Future<String> setNewRecord(
     String bookUuid,
@@ -196,6 +207,7 @@ class RecordService {
     final achieved = amount >= record.goalScale;
     await _updateGoalAchieved(record.recordUuid, achieved);
     await _stopRecord(record.recordUuid, endPage ?? 0, seconds);
+    unawaited(refreshWidget(force: true));
     return record.copyWith(
         pageEnd: endPage ?? 0, totalTime: seconds, goalAchieved: achieved);
   }
@@ -455,6 +467,7 @@ class RecordService {
       );
 
       if (response.statusCode == 201) {
+        unawaited(refreshWidget(force: true));
         return response.data as String;
       } else {
         throw ServerException.fromResponse(response);

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:sprit/apis/services/user_info.dart';
+import 'package:sprit/core/reading_widgets.dart';
 
 class UserInfoState with ChangeNotifier {
   static const _empty = UserInfo(
@@ -11,6 +12,7 @@ class UserInfoState with ChangeNotifier {
   UserInfo get userInfo => _userInfo;
 
   void updateUserInfo(UserInfo userInfo) {
+    ReadingWidgets.account(userInfo.userUuid.isEmpty ? null : userInfo.userUuid);
     _userInfo = userInfo;
     notifyListeners();
   }

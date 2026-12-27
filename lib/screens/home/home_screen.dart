@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:carousel_slider/carousel_slider.dart';
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -9,6 +11,7 @@ import 'package:sprit/apis/services/banner.dart';
 import 'package:sprit/apis/services/book.dart';
 import 'package:sprit/apis/services/book_library.dart';
 import 'package:sprit/apis/services/notice.dart';
+import 'package:sprit/apis/services/record.dart';
 import 'package:sprit/apis/services/user_info.dart';
 import 'package:sprit/apis/services/version.dart';
 import 'package:sprit/common/ui/color_set.dart';
@@ -106,7 +109,10 @@ class _HomePageState extends State<HomePage> {
       popularBookInfo = popular.books;
       moreAvailable = popular.moreAvailable;
     });
-    if (user != null) context.read<UserInfoState>().updateUserInfo(user);
+    if (user != null) {
+      context.read<UserInfoState>().updateUserInfo(user);
+      unawaited(RecordService.refreshWidget());
+    }
     final previous = prefs.getString('noticeUuid') ?? '';
     context.read<NewNoticeState>().updateNewNotice(previous != latestNotice);
     await prefs.setString('noticeUuid', latestNotice);
