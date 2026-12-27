@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:provider/provider.dart';
 import 'package:scaler/scaler.dart';
-import 'package:sprit/widgets/scroll_edge_layout.dart';
 import 'package:sprit/amplitude_service.dart';
 import 'package:sprit/apis/services/book_report.dart';
 import 'package:sprit/common/ui/color_set.dart';
@@ -13,43 +12,11 @@ import 'package:sprit/providers/user_info.dart';
 import 'package:sprit/screens/library/widgets/book_report_edit.dart';
 import 'package:sprit/screens/library/widgets/report_selected_book.dart';
 import 'package:sprit/widgets/custom_app_bar.dart';
+import 'package:sprit/widgets/ios/library_sheet.dart';
 import 'package:sprit/widgets/ios/native_components.dart';
 import 'package:sprit/widgets/ios/native_control.dart';
-import 'package:sprit/widgets/ios/library_sheet.dart';
-
-Future<BookReportInfo> getBookReportByUuid(
-  String reportUuid,
-) async {
-  return await BookReportService.getBookReportByBookReportUuid(
-    reportUuid,
-  );
-}
-
-void _showBottomModal(
-  BuildContext context,
-  String report,
-  String reportUuid,
-  Function callback,
-) {
-  showModalBottomSheet(
-    context: context,
-    backgroundColor: usesUIKit ? Colors.transparent : Colors.white,
-    constraints: BoxConstraints(
-      minWidth: Scaler.width(1, context),
-    ),
-    isScrollControlled: true,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(20),
-    ),
-    builder: (context) {
-      return BookReportEdit(
-        report: report,
-        reportUuid: reportUuid,
-        callback: callback,
-      ).platformSheet();
-    },
-  );
-}
+import 'package:sprit/widgets/platform_sheet.dart';
+import 'package:sprit/widgets/scroll_edge_layout.dart';
 
 class BookReportScreen extends StatefulWidget {
   final String reportUuid;
@@ -73,7 +40,8 @@ class _BookReportScreenState extends State<BookReportScreen> {
 
   Future<void> _load() async {
     try {
-      final value = await getBookReportByUuid(widget.reportUuid);
+      final value = await BookReportService.getBookReportByBookReportUuid(
+          widget.reportUuid);
       if (!mounted) return;
       setState(() {
         bookReportInfo = value;
@@ -81,11 +49,12 @@ class _BookReportScreenState extends State<BookReportScreen> {
         isLoading = false;
       });
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _failed = true;
           isLoading = false;
         });
+      }
     }
   }
 
@@ -98,7 +67,12 @@ class _BookReportScreenState extends State<BookReportScreen> {
       'bookUuid': info.bookUuid,
     });
     if (!usesUIKit) {
-      _showBottomModal(context, info.report, info.bookReportUuid, _load);
+      showPlatformSheet(
+          context,
+          BookReportEdit(
+              report: info.report,
+              reportUuid: info.bookReportUuid,
+              callback: _load));
       return;
     }
     await LibrarySheet.report(_bookTitle, info.report, (text) async {
