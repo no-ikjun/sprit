@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
@@ -12,6 +13,7 @@ import 'package:sprit/apis/services/record.dart';
 import 'package:sprit/common/util/functions.dart';
 import 'package:sprit/common/value/router.dart';
 import 'package:sprit/core/network/api_client.dart';
+import 'package:sprit/core/reading_widgets.dart';
 import 'package:sprit/popups/read/end_page.dart';
 import 'package:sprit/popups/read/end_time.dart';
 import 'package:sprit/providers/selected_record.dart';
@@ -21,6 +23,8 @@ import 'package:sprit/widgets/platform_sheet.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  const widgets = MethodChannel('sprit/reading-widgets');
+  final widgetCalls = <MethodCall>[];
   const amplitude = MethodChannel('amplitude_flutter');
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
@@ -35,6 +39,11 @@ void main() {
     messenger.setMockMethodCallHandler(amplitude, (_) async => null);
     records = SelectedRecordInfoState();
     requests.clear();
+    widgetCalls.clear();
+    messenger.setMockMethodCallHandler(widgets, (call) async {
+      widgetCalls.add(call);
+      return null;
+    });
     respond = (_) async => 200;
     ApiClient.instance.dio.interceptors
       ..clear()
@@ -52,6 +61,7 @@ void main() {
   });
 
   tearDown(() {
+    messenger.setMockMethodCallHandler(widgets, null);
     messenger.setMockMethodCallHandler(amplitude, null);
     ApiClient.instance.reset();
     records.dispose();
@@ -183,9 +193,41 @@ void main() {
     expect(find.text('독후감이 저장되었어요 👏'), findsNothing);
   });
 
+  testWidgets('Only a successful stop dismisses the matching activity',
+      (tester) async {
+    const session = RecordInfo(
+      recordUuid: 'session',
+      bookUuid: 'book',
+      userUuid: 'reader',
+      goalType: 'TIME',
+      goalScale: 10,
+      pageStart: 0,
+      pageEnd: 0,
+      totalTime: 0,
+      start: 'start',
+      goalAchieved: false,
+      createdAt: 'start',
+    );
+    respond = (request) async => request.path == '/record/stop' ? 500 : 200;
+    final failed = expectLater(
+        RecordService.finishReading(session, seconds: 600),
+        throwsA(isA<Exception>()));
+    await tester.pumpAndSettle();
+    await failed;
+    expect(widgetCalls, isEmpty);
+    respond = (_) async => 200;
+    final saved = RecordService.finishReading(session, seconds: 600);
+    await tester.pumpAndSettle();
+    await saved;
+    expect(widgetCalls.single.method, 'end');
+    expect(widgetCalls.single.arguments, {'id': 'session'});
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
   testWidgets(
       'Resumed timers keep paused time fixed and new sessions start at zero',
       (tester) async {
+    messenger.setMockMethodCallHandler(
+        SystemChannels.platform_views, (_) async => null);
     tester.view.physicalSize = const Size(430, 932);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -230,14 +272,40 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pump(const Duration(seconds: 2));
     expect(find.text('00:03:02'), findsOneWidget);
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      expect(widgetCalls.map((call) => call.method), ['sync', 'sync']);
+      expect(widgetCalls.first.arguments['minutes'], 10);
+      expect(widgetCalls.first.arguments['elapsed'], 180);
+      expect(widgetCalls.last.arguments['running'], isFalse);
+      expect(widgetCalls.last.arguments['elapsed'], 182);
+    } else {
+      expect(widgetCalls, isEmpty);
+    }
     nav.pop();
     await tester.pumpAndSettle();
     nav.pushNamed(RouteName.readTimer);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('00:00:00'), findsOneWidget);
+    nav.pop();
+    await tester.pumpAndSettle();
+    const TimerCheckpoint paused =
+        (elapsed: Duration(seconds: 522), paused: true);
+    nav.pushNamed(RouteName.readTimer, arguments: paused);
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 10));
+    expect(find.text('00:08:42'), findsOneWidget);
+    await tester.tap(pause);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('00:08:43'), findsOneWidget);
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      expect(widgetCalls.last.arguments['running'], isTrue);
+      expect(widgetCalls.last.arguments['elapsed'], 522);
+    }
     await tester.pumpWidget(const SizedBox());
-  });
+  },
+      variant: TargetPlatformVariant(
+          <TargetPlatform>{TargetPlatform.android, TargetPlatform.iOS}));
 
   testWidgets('Retrying the optional last page does not stop the session again',
       (tester) async {
