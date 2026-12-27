@@ -1,19 +1,32 @@
 import 'package:flutter/material.dart';
 import 'package:sprit/common/ui/color_set.dart';
+import 'package:sprit/widgets/ios/native_components.dart';
+import 'package:sprit/widgets/ios/native_control.dart';
+
+/// iOS uses semantic fills. Flutter callers retain their original colors.
+enum ButtonRole { primary, selection, secondary, destructive, provider }
 
 class CustomButton extends StatelessWidget {
   final VoidCallback onPressed;
+  final ButtonRole role;
   final Color color;
   final Color borderColor;
   final double width;
   final double height;
   final double borderRadius;
   final Widget child;
+  final String? nativeTitle;
+  final String? nativeAsset;
+  final String? pickerSymbol;
 
   const CustomButton({
     super.key,
     required this.onPressed,
     required this.child,
+    this.role = ButtonRole.primary,
+    this.nativeTitle,
+    this.nativeAsset,
+    this.pickerSymbol,
     this.color = ColorSet.primary,
     this.width = 300,
     this.height = 50,
@@ -23,6 +36,42 @@ class CustomButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final title = nativeTitle ?? (child is Text ? (child as Text).data : null);
+    if (usesUIKit && title != null) {
+      // Small buttons and Increase Contrast retain the darker fill.
+      final prominent = role == ButtonRole.primary &&
+          width >= 200 &&
+          !MediaQuery.highContrastOf(context);
+      final (fill, foreground) = switch (role) {
+        ButtonRole.primary => (
+            prominent ? ColorSet.actionProminent : ColorSet.actionFilled,
+            ColorSet.textOnFilled
+          ),
+        ButtonRole.selection => (ColorSet.surfaceCard, ColorSet.textPrimary),
+        ButtonRole.secondary => (ColorSet.surfaceControl, ColorSet.textBody),
+        ButtonRole.destructive => (
+            ColorSet.actionDestructive,
+            ColorSet.textOnFilled
+          ),
+        ButtonRole.provider => (color, null),
+      };
+      return NativeButton(
+        title: title,
+        asset: nativeAsset,
+        pickerSymbol: role == ButtonRole.selection ? pickerSymbol : null,
+        radius: role == ButtonRole.provider ? borderRadius : 10,
+        foregroundColor: foreground,
+        fontSize: prominent
+            ? 18
+            : role == ButtonRole.selection
+                ? 15
+                : (child is Text ? (child as Text).style?.fontSize : null),
+        width: width,
+        height: height,
+        color: fill,
+        onPressed: onPressed,
+      );
+    }
     return SizedBox(
       width: width,
       height: height,

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:scaler/scaler.dart';
 import 'package:sprit/common/ui/text_styles.dart';
+import 'package:sprit/widgets/ios/native_control.dart';
 
 class CustomAppBar extends StatelessWidget {
   final String label;
@@ -28,6 +29,38 @@ class CustomAppBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (usesUIKit) {
+      return SizedBox(
+        height: kToolbarHeight,
+        child: isHomeScreen
+            ? Row(
+                children: [
+                  if (logoShown)
+                    Padding(
+                      padding:
+                          EdgeInsets.only(left: Scaler.width(0.075, context)),
+                      child: SizedBox(
+                        width: 69,
+                        height: 18,
+                        child:
+                            SvgPicture.asset('assets/images/app_bar_icon.svg'),
+                      ),
+                    ),
+                  const Spacer(),
+                  ...rightIcons,
+                ],
+              )
+            : Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: NativeControl(
+                  'navigation',
+                  properties: {'title': label, 'back': !onlyLabel},
+                  onEvent: (event, _) {
+                    if (event == 'back') Navigator.maybePop(context);
+                  },
+                )),
+      );
+    }
     return AppBar(
       systemOverlayStyle: SystemUiOverlayStyle.dark,
       centerTitle: true,

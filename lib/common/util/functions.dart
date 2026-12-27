@@ -1,16 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:sprit/apis/services/quest.dart';
 import 'package:sprit/common/ui/color_set.dart';
+import 'package:sprit/widgets/ios/native_alert.dart';
+import 'package:sprit/widgets/ios/native_control.dart';
 import 'package:sprit/widgets/modal.dart';
 
 showModal(BuildContext context, Widget content, bool closeButton) async {
-  await showDialog<String>(
-    context: context,
-    builder: (context) => Modal(
-      content: content,
-      closeButton: closeButton,
-    ),
-  );
+  final modal = Modal(content: content, closeButton: closeButton);
+  if (usesUIKit && content is SystemAlert && !closeButton) {
+    await showDialog<String>(
+      context: context,
+      barrierColor: Colors.transparent,
+      barrierDismissible: false,
+      builder: (_) => NativeAlert(alert: content, fallback: modal),
+    );
+    return;
+  }
+  await showDialog<String>(context: context, builder: (_) => modal);
 }
 
 getColorForValue(int value, int maxValue) {
@@ -23,24 +29,20 @@ getColorForValue(int value, int maxValue) {
   return GrassColor.grass5th;
 }
 
-getFormattedTime(int time) {
+String getFormattedTime(int time) {
   if (time == 0) return '';
   if (time < 60) return '($time초)';
-  if (time < 3600) return '(${(time / 60).floor()}분)';
-  if (time < 86400) {
-    return '(${(time / 3600).toStringAsFixed(1)}시간)';
-  }
+  if (time < 3600) return '(${time ~/ 60}분)';
+  return '(${(time / 3600).toStringAsFixed(1)}시간)';
 }
 
-getFormattedTimeWithUnit(int time) {
-  if (time == 0) return '0초';
-  if (time < 60) return '$time초';
-  if (time < 3600) {
-    return '${(time / 60).floor()}분 ${time % 60 > 0 ? ' ${time % 60}초' : ''}';
-  }
-  if (time < 86400) {
-    return '${(time / 3600).floor()}시간 ${time % 60 > 0 ? ' ${((time % 3600) / 60).floor()}분' : ''}';
-  }
+String getFormattedTimeWithUnit(int time) {
+  final hours = time ~/ 3600;
+  final minutes = time ~/ 60 % 60;
+  final seconds = time % 60;
+  if (hours > 0) return minutes == 0 ? '$hours시간' : '$hours시간 $minutes분';
+  if (minutes > 0) return seconds == 0 ? '$minutes분' : '$minutes분 $seconds초';
+  return '$seconds초';
 }
 
 getRemainingTime(DateTime startDate) {

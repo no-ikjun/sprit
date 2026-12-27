@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:sprit/common/ui/color_set.dart';
 import 'package:sprit/common/ui/text_styles.dart';
+import 'package:sprit/widgets/ios/native_components.dart';
+import 'package:sprit/widgets/ios/native_control.dart';
 
 class Loader extends StatelessWidget {
   const Loader({
@@ -13,6 +15,26 @@ class Loader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (usesUIKit) {
+      return Center(
+        child: NativeSurface(
+          radius: 22,
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const PlatformSpinner(radius: 18),
+                const SizedBox(height: 10),
+                Text(loadingTxt,
+                    style:
+                        TextStyles.loaderText.copyWith(color: ColorSet.text)),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     return Container(
       color: Colors.transparent,
       child: Center(
