@@ -34,27 +34,14 @@ class MapMarker {
   Future<void> addTo({
     required NaverMapController controller,
     required void Function() onTap,
-    required BuildContext context, // ⬅️ 추가
+    required NOverlayImage icon,
   }) async {
-    _controller = controller;
     await remove();
-
-    // ⬅️ SVG를 위젯으로 렌더해서 NOverlayImage로 변환
-    final pinIcon = await NOverlayImage.fromWidget(
-      context: context,
-      widget: SizedBox(
-        child: SvgPicture.asset(
-          'assets/images/location_pin_icon.svg',
-          width: 34,
-          fit: BoxFit.contain,
-        ),
-      ),
-    );
-
+    _controller = controller;
     final pin = NMarker(
       id: id,
       position: position,
-      icon: pinIcon, // ⬅️ 아이콘 적용
+      icon: icon,
       anchor: anchor,
     );
     if (zIndex != 0) pin.setZIndex(zIndex);
@@ -98,10 +85,10 @@ class MarkerBubbleOverlay extends StatefulWidget {
   });
 
   @override
-  State<MarkerBubbleOverlay> createState() => _MarkerBubbleOverlayState();
+  State<MarkerBubbleOverlay> createState() => MarkerBubbleOverlayState();
 }
 
-class _MarkerBubbleOverlayState extends State<MarkerBubbleOverlay> {
+class MarkerBubbleOverlayState extends State<MarkerBubbleOverlay> {
   Offset _anchorPx = Offset.zero; // 지도 위(좌상단 기준) 픽셀 좌표
 
   @override
@@ -248,7 +235,7 @@ class _BubbleCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(10),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.1),
+              color: Colors.black.withValues(alpha: 0.1),
               blurRadius: 4,
               offset: const Offset(0, 0),
             ),

@@ -23,12 +23,12 @@ class LocationScreen extends StatefulWidget {
 class _LocationScreenState extends State<LocationScreen> {
   NaverMapController? _controller;
   final List<MapMarker> _markers = [];
-  bool _isPlotted = false;
+  NOverlayImage? _pinIcon;
   NLatLng? _initialPosition;
   bool _isInitLoading = true;
 
   final GlobalKey _mapAreaKey = GlobalKey();
-  final GlobalKey _bubbleKey = GlobalKey(); // 말풍선 위치 갱신용
+  final _bubbleKey = GlobalKey<MarkerBubbleOverlayState>(); // 말풍선 위치 갱신용
   MapMarker? _selected; // 선택된 마커
   bool _bubbleVisible = false;
 
@@ -68,7 +68,8 @@ class _LocationScreenState extends State<LocationScreen> {
                         boxShadow: List.generate(
                           1,
                           (index) => BoxShadow(
-                            color: const Color(0x0D000000).withOpacity(0.05),
+                            color:
+                                const Color(0x0D000000).withValues(alpha: 0.05),
                             offset: const Offset(0, 0),
                             blurRadius: 3,
                             spreadRadius: 0,
@@ -92,48 +93,20 @@ class _LocationScreenState extends State<LocationScreen> {
                                         zoom: 12,
                                       ),
                                     ),
-                                    onMapReady: (controller) async {
+                                    onMapReady: (controller) {
                                       _controller = controller;
-
-                                      final overlay =
-                                          controller.getLocationOverlay();
-                                      overlay.setIsVisible(true);
-
+                                      controller
+                                          .getLocationOverlay()
+                                          .setIsVisible(true);
                                       controller.setLocationTrackingMode(
-                                        NLocationTrackingMode.noFollow,
-                                      );
-
-                                      final pos = _initialPosition!;
-                                      final cam =
-                                          await controller.getCameraPosition();
-                                      final dynamicRadius =
-                                          await _computeViewportRadiusMeters(); // ⬅️ 추가
-                                      final dynamicZoom = cam.zoom.round();
-
-                                      await _loadAndPlotLocations(
-                                        latitude: pos.latitude,
-                                        longitude: pos.longitude,
-                                        radius: dynamicRadius, // ⬅️ 전달
-                                        zoom: dynamicZoom, // ⬅️ 전달
-                                      );
+                                          NLocationTrackingMode.noFollow);
+                                      _search(initial: true);
                                     },
-                                    // ⬇️ 카메라 이동/정지 때 말풍선 위치 재계산
-                                    onCameraChange: (_, __) {
-                                      final st = _bubbleKey.currentState;
-                                      if (st != null) {
-                                        try {
-                                          (st as dynamic).updatePosition();
-                                        } catch (_) {}
-                                      }
-                                    },
-                                    onCameraIdle: () {
-                                      final st = _bubbleKey.currentState;
-                                      if (st != null) {
-                                        try {
-                                          (st as dynamic).updatePosition();
-                                        } catch (_) {}
-                                      }
-                                    },
+                                    onCameraChange: (_, __) => _bubbleKey
+                                        .currentState
+                                        ?.updatePosition(),
+                                    onCameraIdle: () => _bubbleKey.currentState
+                                        ?.updatePosition(),
                                   ),
 
                                   // 말풍선 위젯 오버레이 (선택된 마커가 있을 때만)
@@ -159,100 +132,8 @@ class _LocationScreenState extends State<LocationScreen> {
                         bottom: Scaler.height(0.05, context),
                       ),
                       child: InkWell(
-                        onTap: _isSearching
-                            ? null
-                            : () async {
-                                if (_controller == null) return;
-
-                                setState(() => _isSearching = true);
-                                try {
-                                  // 1) 현재 카메라 중심/줌 가져오기
-                                  final cam = await _controller!
-                                      .getCameraPosition(); // NCameraPosition
-                                  final center = cam.target;
-                                  final zoomLevel = cam.zoom.round();
-
-                                  // 2) 기존과 동일한 파라미터로 재요청 (반경/캡acity 동일, 중심/줌만 현재 카메라 기준)
-                                  const int radius = 50000000; // 5km 반경
-                                  const int maxCandidates = 200;
-
-                                  final list =
-                                      await LocationService.getLocationList(
-                                    center.latitude.toString(),
-                                    center.longitude.toString(),
-                                    radius,
-                                    zoomLevel.toInt(),
-                                    maxCandidates,
-                                  );
-
-                                  if (!mounted) return;
-
-                                  // 3) 기존 마커/말풍선 초기화
-                                  for (final m in _markers) {
-                                    await m.remove();
-                                  }
-                                  _markers.clear();
-                                  setState(() {
-                                    _selected = null;
-                                    _bubbleVisible = false;
-                                  });
-
-                                  // 4) 새 마커 그리기
-                                  if (list.isEmpty) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                          content:
-                                              Text('현재 화면 기준 근처 위치 정보가 없습니다.')),
-                                    );
-                                    return;
-                                  }
-
-                                  for (int i = 0; i < list.length; i++) {
-                                    final item = list[i];
-                                    final marker = MapMarker(
-                                      id: 'loc_$i',
-                                      name: item.name,
-                                      address: item.address,
-                                      position: NLatLng(
-                                          item.latitude, item.longitude),
-                                    );
-
-                                    await marker.addTo(
-                                      controller: _controller!,
-                                      context: context,
-                                      onTap: () {
-                                        setState(() {
-                                          if (_selected == marker) {
-                                            _bubbleVisible = !_bubbleVisible;
-                                          } else {
-                                            _selected = marker;
-                                            _bubbleVisible = true;
-                                          }
-                                        });
-
-                                        // 말풍선 위치 즉시 보정
-                                        WidgetsBinding.instance
-                                            .addPostFrameCallback((_) {
-                                          final st = _bubbleKey.currentState;
-                                          if (st != null) {
-                                            try {
-                                              (st as dynamic).updatePosition();
-                                            } catch (_) {}
-                                          }
-                                        });
-                                      },
-                                    );
-
-                                    _markers.add(marker);
-                                  }
-                                } catch (e) {
-                                  debugPrint('현재 위치에서 검색 실패: $e');
-                                } finally {
-                                  if (mounted) {
-                                    setState(() => _isSearching = false);
-                                  }
-                                }
-                              },
+                        onTap:
+                            _isSearching ? null : () => _search(initial: false),
                         splashColor: Colors.transparent,
                         highlightColor: Colors.transparent,
                         child: Container(
@@ -262,7 +143,7 @@ class _LocationScreenState extends State<LocationScreen> {
                             borderRadius: BorderRadius.circular(14),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.black.withOpacity(0.1),
+                                color: Colors.black.withValues(alpha: 0.1),
                                 offset: const Offset(0, 0),
                                 blurRadius: 4,
                                 spreadRadius: 0,
@@ -330,74 +211,71 @@ class _LocationScreenState extends State<LocationScreen> {
     return true;
   }
 
-  // 지도에 위치 목록을 불러와 마커로 표시
-  Future<void> _loadAndPlotLocations({
-    required double latitude,
-    required double longitude,
-    required int radius,
-    int? zoom,
-    int? maxCandidates,
-  }) async {
-    if (_isPlotted) return; // 초기 1회만 표시
+  Future<void> _search({required bool initial}) async {
+    final controller = _controller;
+    if (controller == null || _isSearching || !mounted) return;
+    setState(() => _isSearching = true);
     try {
-      final List<LocationInfo> list = await LocationService.getLocationList(
-        latitude.toString(),
-        longitude.toString(),
-        radius,
-        zoom,
-        maxCandidates,
+      final camera = await controller.getCameraPosition();
+      if (!mounted || controller != _controller) return;
+      final center = initial ? _initialPosition! : camera.target;
+      final locations = await LocationService.getLocationList(
+        center.latitude.toString(),
+        center.longitude.toString(),
+        initial ? _computeViewportRadiusMeters(camera) : 50000000,
+        camera.zoom.round(),
+        initial ? null : 200,
       );
-
-      if (!mounted || _controller == null) return;
-      if (list.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('근처 위치 정보가 없습니다.')),
-        );
+      if (!mounted || controller != _controller) return;
+      for (final marker in _markers) {
+        await marker.remove();
+        if (!mounted || controller != _controller) return;
+      }
+      _markers.clear();
+      setState(() {
+        _selected = null;
+        _bubbleVisible = false;
+      });
+      if (locations.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content:
+              Text(initial ? '근처 위치 정보가 없습니다.' : '현재 화면 기준 근처 위치 정보가 없습니다.'),
+        ));
         return;
       }
-      // 마커 생성 및 지도에 추가
-      for (int i = 0; i < list.length; i++) {
-        final item = list[i];
-
+      // Render the shared SVG once per map, instead of once per location.
+      final icon = _pinIcon ??= await NOverlayImage.fromWidget(
+        context: context,
+        widget: SvgPicture.asset('assets/images/location_pin_icon.svg',
+            width: 34, fit: BoxFit.contain),
+      );
+      if (!mounted || controller != _controller) return;
+      for (final (index, item) in locations.indexed) {
         final marker = MapMarker(
-          id: 'loc_$i',
-          name: item.name,
-          address: item.address,
-          position: NLatLng(item.latitude, item.longitude),
-        );
-
+            id: 'loc_$index',
+            name: item.name,
+            address: item.address,
+            position: NLatLng(item.latitude, item.longitude));
         await marker.addTo(
-          controller: _controller!,
-          onTap: () {
-            setState(() {
-              // 같은 마커를 다시 누르면 말풍선 토글, 다른 마커면 교체 + 열기
-              if (_selected == marker) {
-                _bubbleVisible = !_bubbleVisible;
-              } else {
+            controller: controller,
+            icon: icon,
+            onTap: () {
+              if (!mounted) return;
+              setState(() {
+                _bubbleVisible = _selected != marker || !_bubbleVisible;
                 _selected = marker;
-                _bubbleVisible = true;
-              }
+              });
             });
-
-            // 위치 재계산(카메라 이벤트 없이도 즉시 맞춤)
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              final st = _bubbleKey.currentState;
-              if (st != null) {
-                try {
-                  (st as dynamic).updatePosition();
-                } catch (_) {}
-              }
-            });
-          },
-          context: context,
-        );
-
+        if (!mounted || controller != _controller) {
+          await marker.remove();
+          return;
+        }
         _markers.add(marker);
       }
-
-      _isPlotted = true;
     } catch (e) {
       debugPrint('위치 목록 표시 실패: $e');
+    } finally {
+      if (mounted) setState(() => _isSearching = false);
     }
   }
 
@@ -415,7 +293,8 @@ class _LocationScreenState extends State<LocationScreen> {
         _initialPosition = const NLatLng(37.5666, 126.9790);
       } else {
         final pos = await Geolocator.getCurrentPosition(
-          desiredAccuracy: LocationAccuracy.best,
+          locationSettings:
+              const LocationSettings(accuracy: LocationAccuracy.best),
         );
         _initialPosition = NLatLng(pos.latitude, pos.longitude);
       }
@@ -434,10 +313,7 @@ class _LocationScreenState extends State<LocationScreen> {
   }
 
   // 현재 뷰포트 반경(m) 계산
-  Future<int> _computeViewportRadiusMeters() async {
-    if (_controller == null) return 1000; // fallback 1km
-    // 카메라 중심 위도에서 1dp당 몇 m인지 계산
-    final cam = await _controller!.getCameraPosition();
+  int _computeViewportRadiusMeters(NCameraPosition cam) {
     final meterPerDp = _controller!.getMeterPerDpAtLatitude(
       latitude: cam.target.latitude,
       zoom: cam.zoom,
