@@ -1,0 +1,526 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sprit/common/ui/color_set.dart';
+import 'package:sprit/common/ui/text_styles.dart';
+import 'package:sprit/screens/read/widgets/reading_filter_label.dart';
+import 'package:sprit/common/util/functions.dart';
+import 'package:sprit/popups/library/edit_desc.dart';
+import 'package:sprit/popups/read/close_confirm.dart';
+import 'package:sprit/popups/read/end_time.dart';
+import 'package:sprit/screens/home/widgets/home_actions.dart';
+import 'package:sprit/screens/library/widgets/library_phrase_widget.dart';
+import 'package:sprit/screens/login/login_screen.dart';
+import 'package:sprit/screens/read/widgets/phrase_modal.dart';
+import 'package:sprit/screens/login/sign_up_screen.dart';
+import 'package:sprit/widgets/custom_app_bar.dart';
+import 'package:sprit/widgets/custom_button.dart';
+import 'package:flutter_svg/svg.dart';
+import 'package:sprit/widgets/ios/native_components.dart';
+import 'package:sprit/widgets/ios/native_control.dart';
+import 'package:sprit/widgets/ios/native_input.dart';
+import 'package:sprit/widgets/modal.dart';
+import 'package:sprit/widgets/switch_button.dart';
+import 'package:sprit/widgets/toggle_button.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  final messenger =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+  final views = <int, Map>{};
+  final updates = <int, List<Map>>{};
+
+  int idFor(String kind) =>
+      views.keys.singleWhere((id) => views[id]!['kind'] == kind);
+
+  Future<void> emit(int id, String event, [Object? data]) async {
+    await messenger.handlePlatformMessage(
+      'sprit/controls/$id',
+      const StandardMethodCodec().encodeMethodCall(MethodCall(event, data)),
+      (_) {},
+    );
+  }
+
+  setUp(() {
+    views.clear();
+    updates.clear();
+    messenger.setMockMethodCallHandler(SystemChannels.platform_views,
+        (call) async {
+      if (call.method == 'create') {
+        final args = call.arguments as Map;
+        expect(args['viewType'], 'sprit/controls');
+        final id = args['id'] as int;
+        views[id] = const StandardMessageCodec().decodeMessage(
+            ByteData.sublistView(args['params'] as Uint8List)) as Map;
+        updates[id] = [];
+        messenger.setMockMethodCallHandler(MethodChannel('sprit/controls/$id'),
+            (method) async {
+          if (method.method == 'update') {
+            updates[id]!.add(method.arguments as Map);
+          }
+          return null;
+        });
+      } else if (call.method == 'dispose') {
+        views.remove(call.arguments);
+      }
+      return null;
+    });
+  });
+
+  final ios = TargetPlatformVariant.only(TargetPlatform.iOS);
+
+  testWidgets(
+      'Home cards keep SPRIT typography, layout and actions without platform views',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(393, 852);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    await tester.runAsync(() async {
+      final loader = FontLoader('IBMPlexSans')
+        ..addFont(rootBundle.load('assets/fonts/IBMPlexSansKR-Regular.ttf'));
+      await loader.load();
+    });
+    final taps = <String>[];
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+      body: HomeActions(
+          onAdd: () => taps.add('add'), onStart: () => taps.add('start')),
+    )));
+    await tester.pump();
+    final title = tester.widget<Text>(find.text('기록 추가하기'));
+    expect(title.style?.fontFamily, 'IBMPlexSans');
+    expect(title.style?.fontWeight, FontWeight.w600);
+    expect(title.style?.fontSize, 16);
+    expect(tester.widget<Text>(find.textContaining('독서 타이머와')).style?.fontSize,
+        10);
+    expect(tester.getSize(find.byType(HomeActions)).width,
+        closeTo(393 * 0.85, 0.01));
+    expect(find.byType(UiKitView), findsNothing);
+    for (final name in ['기록 추가하기', '독서 시작하기']) {
+      await tester.tap(find.text(name));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pumpAndSettle();
+    }
+    expect(taps, ['add', 'start']);
+  }, variant: ios);
+
+  testWidgets('Home wordmark keeps its size and child routes inset navigation',
+      (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+        home: Scaffold(
+            body: Column(children: [
+      CustomAppBar(isHomeScreen: true),
+      CustomAppBar(label: '독서 기록'),
+    ]))));
+    await tester.pump();
+    expect(tester.getSize(find.byType(SvgPicture)), const Size(69, 18));
+    final nav = tester.getRect(find.byType(UiKitView));
+    expect(nav.left, 16);
+    expect(nav.right, tester.getSize(find.byType(Scaffold)).width - 16);
+    expect(views[idFor('navigation')]!['back'], true);
+  }, variant: ios);
+
+  testWidgets('Floating tabs leave the feed visible through the bottom inset',
+      (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      home: MediaQuery(
+        data: const MediaQueryData(viewPadding: EdgeInsets.only(bottom: 34)),
+        child: Stack(children: [
+          const Positioned.fill(child: ColoredBox(color: Colors.amber)),
+          Positioned(
+            bottom: 0,
+            left: 0,
+            right: 0,
+            child: NativeTabBar(index: 0, onTab: (_) {}, onRecord: () {}),
+          ),
+        ]),
+      ),
+    ));
+    final tabs = find.byType(NativeTabBar);
+    final frame = tester.getRect(tabs);
+    expect(frame.bottom, tester.getRect(find.byType(MaterialApp)).bottom);
+    expect(frame.height, NativeTabBar.height + 34);
+    expect(find.descendant(of: tabs, matching: find.byType(DecoratedBox)),
+        findsNothing);
+    expect(find.descendant(of: tabs, matching: find.byType(ColoredBox)),
+        findsNothing);
+  }, variant: ios);
+
+  testWidgets(
+      'Center timer returns to the same tab without selecting a destination',
+      (tester) async {
+    final selections = <int>[];
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(MaterialApp(
+      navigatorKey: navigator,
+      routes: {'/timer': (_) => const Scaffold(body: Text('독서 설정'))},
+      home: Scaffold(
+        body: NativeTabBar(
+          index: 3,
+          onTab: selections.add,
+          onRecord: () => navigator.currentState!.pushNamed('/timer'),
+        ),
+      ),
+    ));
+    await tester.pump();
+    final id = idFor('tabs');
+    expect(views[id]!['index'], 3);
+    await emit(id, 'record');
+    await tester.pumpAndSettle();
+    expect(find.text('독서 설정'), findsOneWidget);
+    navigator.currentState!.pop();
+    await tester.pumpAndSettle();
+    expect(idFor('tabs'), id);
+    expect(selections, isEmpty);
+    expect(tester.widget<NativeTabBar>(find.byType(NativeTabBar)).index, 3);
+    await emit(id, 'tab', 2);
+    expect(selections, [2]);
+  }, variant: ios);
+
+  testWidgets(
+      'Sign up mounts UIKit fields, preserves secure entry and updates agreement in place',
+      (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: SignUpScreen()));
+    await tester.pump();
+    expect(views[idFor('navigation')]!['title'], '회원가입');
+    final inputs = views.values.where((p) => p['kind'] == 'input');
+    expect(inputs.length, 4);
+    expect(inputs.map((p) => p['placeholderColor']),
+        everyElement(ColorSet.textPlaceholder.toARGB32()));
+    expect(inputs.where((p) => p['secure'] == true).length, 2);
+    final agreement =
+        views.keys.firstWhere((id) => views[id]!['checked'] == false);
+    await emit(agreement, 'tap');
+    await tester.pump();
+    expect(updates[agreement]!.last['checked'], true);
+    expect(tester.takeException(), isNull);
+  }, variant: ios);
+
+  testWidgets(
+      'Controller and search callbacks receive Korean input without echoing edits',
+      (tester) async {
+    final controller = TextEditingController(text: '초안');
+    addTearDown(controller.dispose);
+    final edits = <String>[];
+    String? query;
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: TextField(
+      controller: controller,
+      textInputAction: TextInputAction.search,
+      onChanged: edits.add,
+      onSubmitted: (value) => query = value,
+    ).platformInput())));
+    await tester.pump();
+    final id = idFor('input');
+    final before = updates[id]!.length;
+    expect(views[id]!['text'], '초안');
+    await emit(id, 'change', '독서');
+    await emit(id, 'submit', '독서');
+    await tester.pump();
+    expect(controller.text, '독서');
+    expect(query, '독서');
+    expect(edits, ['독서']);
+    expect(updates[id]!.length, before);
+    controller.clear();
+    await tester.pump();
+    expect(updates[id]!.last['text'], '');
+  }, variant: ios);
+
+  testWidgets(
+      'Modal forwards button, switch, segment and typed menu events once',
+      (tester) async {
+    var taps = 0;
+    var toggles = 0;
+    var right = 0;
+    int? minutes;
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: Modal(
+                content: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        CustomButton(onPressed: () => taps++, child: const Text('완료')),
+        CustomSwitch(onToggle: () => toggles++, switchValue: false),
+        CustomToggleButton(
+          width: 250,
+          height: 40,
+          padding: 3,
+          radius: 8,
+          leftText: const Text('시간'),
+          rightText: const Text('페이지'),
+          onLeftTap: () {},
+          onRightTap: () => right++,
+        ),
+        NativeMenu<int>(
+          hint: '목표',
+          items: const {10: '10분', 60: '1시간'},
+          onChanged: (value) => minutes = value,
+        ),
+      ],
+    )))));
+    await tester.pump();
+    final button = idFor('button');
+    expect(views[button]!['radius'], 10);
+    expect(views[button]!['color'], ColorSet.actionProminent.toARGB32());
+    expect(views[button]!['fontSize'], 18);
+    expect(views[button]!['bold'], isNull);
+    expect(views[button]!['foregroundColor'], ColorSet.textOnFilled.toARGB32());
+    expect(views[button]!['borderColor'], isNull);
+    expect(views.values.any((v) => v['kind'] == 'surface'), false);
+    await emit(button, 'tap');
+    await emit(idFor('switch'), 'change', true);
+    await emit(idFor('segments'), 'change', 1);
+    await emit(idFor('menu'), 'change', 1);
+    await tester.pump();
+    expect([taps, toggles, right, minutes], [1, 1, 1, 60]);
+    expect(updates[idFor('segments')]!.last['index'], 1);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    expect(views, isEmpty);
+    await emit(button, 'tap');
+    expect(taps, 1);
+  }, variant: ios);
+
+  testWidgets(
+      'Date and time sheets leave cancellation unset and return the selected instant',
+      (tester) async {
+    final initial = DateTime(2026, 5, 15, 20, 10);
+    final selected = initial.add(const Duration(minutes: 15));
+    const channel = MethodChannel('sprit/picker');
+    for (final time in [false, true]) {
+      for (final confirmed in [false, true]) {
+        messenger.setMockMethodCallHandler(channel, (call) async {
+          expect(call.method, 'present');
+          expect(call.arguments['initial'], initial.millisecondsSinceEpoch);
+          expect(call.arguments['time'], time);
+          return confirmed ? selected.millisecondsSinceEpoch : null;
+        });
+        expect(await showNativePicker(initial, time: time),
+            confirmed ? selected : null);
+      }
+    }
+    expect(views, isEmpty);
+  }, variant: ios);
+
+  testWidgets('Record is an independent action, not a fifth selectable tab',
+      (tester) async {
+    var index = 0;
+    var records = 0;
+    await tester.pumpWidget(MaterialApp(home: Scaffold(
+      body: StatefulBuilder(builder: (context, setState) {
+        return MediaQuery(
+          data: const MediaQueryData(viewPadding: EdgeInsets.only(bottom: 34)),
+          child: NativeTabBar(
+            index: index,
+            onTab: (value) => setState(() => index = value),
+            onRecord: () => records++,
+          ),
+        );
+      }),
+    )));
+    await tester.pump();
+    final id = idFor('tabs');
+    expect(views.length, 1);
+    expect(views[id]!['tint'], ColorSet.actionPrimary.toARGB32());
+    expect(views[id]!['timerColor'], ColorSet.actionTimer.toARGB32());
+    expect(views[id]!['timerIconColor'], ColorSet.textOnMint.toARGB32());
+    expect(views[id]!['selectedColor'], ColorSet.textAction.toARGB32());
+    expect(tester.widget<NativeControl>(find.byType(NativeControl)).captureDrag,
+        isTrue);
+    expect(tester.getSize(find.byType(UiKitView)).height,
+        NativeTabBar.height + 34);
+    await emit(id, 'tab', 3);
+    await tester.pump();
+    expect(updates[id]!.last['index'], 3);
+    await emit(id, 'record');
+    await emit(id, 'tab', 4);
+    await tester.pump();
+    expect(records, 1);
+    expect(index, 3);
+    expect(idFor('tabs'), id);
+  }, variant: ios);
+
+  testWidgets(
+      'Canceling a system alert keeps the timer route and never confirms',
+      (tester) async {
+    var confirms = 0;
+    var cancels = 0;
+    messenger.setMockMethodCallHandler(const MethodChannel('sprit/alerts'),
+        (call) async {
+      expect(call.method, 'present');
+      expect(call.arguments['destructive'], isTrue);
+      expect(call.arguments['confirm'], '중지');
+      return false;
+    });
+    await tester.pumpWidget(
+        MaterialApp(home: Scaffold(body: Builder(builder: (context) {
+      return TextButton(
+          onPressed: () => showModal(
+              context,
+              CloseConfirm(
+                onLeftPressed: () {
+                  cancels++;
+                  Navigator.pop(context);
+                },
+                onRightPressed: () => confirms++,
+              ),
+              false),
+          child: const Text('타이머'));
+    }))));
+    await tester.tap(find.text('타이머'));
+    await tester.pumpAndSettle();
+    expect(cancels, 1);
+    expect(confirms, 0);
+    expect(find.text('타이머'), findsOneWidget);
+  }, variant: ios);
+
+  testWidgets(
+      'Compact phone keeps account and reading controls within the viewport',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    await tester.runAsync(() async {
+      final loader = FontLoader('IBMPlexSans')
+        ..addFont(rootBundle.load('assets/fonts/IBMPlexSansKR-Regular.ttf'));
+      await loader.load();
+    });
+    for (final width in [320.0, 375.0, 430.0]) {
+      tester.view.physicalSize = Size(width, 667);
+      for (final screen in <Widget>[
+        const LoginScreen(),
+        const SignUpScreen(),
+        const Scaffold(body: PhraseModal(bookUuid: 'test')),
+        Scaffold(body: Modal(content: EditDesc(desc: '첫 문장', callback: () {}))),
+      ]) {
+        await tester.pumpWidget(MaterialApp(home: screen));
+        await tester.pump();
+        expect(tester.takeException(), isNull,
+            reason: '${screen is Scaffold ? screen.body : screen} at $width');
+        for (final view in find.byType(UiKitView).evaluate()) {
+          final rect = tester.getRect(find.byWidget(view.widget));
+          expect(rect.left, greaterThanOrEqualTo(-0.1));
+          expect(rect.right, lessThanOrEqualTo(width + 0.1));
+        }
+      }
+    }
+  }, variant: ios);
+
+  testWidgets(
+      'Long phrases disable the reminder without replacing the native text editor',
+      (tester) async {
+    await tester.pumpWidget(
+        const MaterialApp(home: Scaffold(body: PhraseModal(bookUuid: 'test'))));
+    await tester.pump();
+    final editor = idFor('input');
+    expect(views[editor]!['multiline'], isTrue);
+    final reminder =
+        views.keys.firstWhere((id) => views[id]!['label'] == '리마인드 알림 받기');
+    await emit(editor, 'change', '가' * 101);
+    await tester.pump();
+    expect(updates[reminder]!.last['enabled'], isFalse);
+    expect(updates[reminder]!.last['value'], isFalse);
+    await emit(editor, 'change', '한글');
+    await tester.pump();
+    expect(updates[reminder]!.last['enabled'], isTrue);
+    expect(idFor('input'), editor);
+    expect(updates[editor], isEmpty);
+  }, variant: ios);
+
+  testWidgets('Reading duration follows native slider updates in place',
+      (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+        home: Scaffold(body: Modal(content: EndTime(time: 600)))));
+    await tester.pump();
+    final slider = idFor('slider');
+    expect(views[slider]!['value'], 1.0);
+    await emit(slider, 'change', 0.25);
+    await tester.pump();
+    expect(find.text('2분 30초'), findsOneWidget);
+    expect(updates[slider]!.last['value'], 0.25);
+    expect(idFor('slider'), slider);
+  }, variant: ios);
+
+  testWidgets('Phrase action menu identifies only deletion as destructive',
+      (tester) async {
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: LibraryPhraseWidget(
+                phraseUuid: 'phrase',
+                bookTitle: '책 제목',
+                bookThumbnail: 'https://example.invalid/cover.png',
+                phrase: '기록한 문구',
+                page: 22,
+                callback: () {}))));
+    await tester.pump();
+    final menu = views[idFor('menu')]!;
+    expect(menu['items'], ['수정하기', '삭제하기']);
+    expect(menu['destructive'], 1);
+    expect(menu['symbol'], 'ellipsis');
+  }, variant: ios);
+
+  testWidgets('iOS button roles keep contrast and a 44 pt hit target',
+      (tester) async {
+    const roles = {
+      ButtonRole.primary: (ColorSet.actionFilled, ColorSet.textOnFilled),
+      ButtonRole.selection: (ColorSet.surfaceCard, ColorSet.textPrimary),
+      ButtonRole.secondary: (ColorSet.surfaceControl, ColorSet.textBody),
+      ButtonRole.destructive: (
+        ColorSet.actionDestructive,
+        ColorSet.textOnFilled
+      ),
+    };
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: Column(children: [
+      for (final role in roles.keys)
+        CustomButton(
+            role: role,
+            width: 150,
+            height: 40,
+            onPressed: () {},
+            child: Text(role.name)),
+      NativeButton(symbol: 'xmark', width: 32, height: 32, onPressed: () {}),
+      CustomButton(
+          role: ButtonRole.provider,
+          color: Colors.yellow,
+          onPressed: () {},
+          child: const Text('provider')),
+      const ReadingFilterLabel(selected: true, title: '읽는 중'),
+    ]))));
+    await tester.pump();
+    for (final entry in roles.entries) {
+      final props =
+          views.values.singleWhere((v) => v['title'] == entry.key.name);
+      expect(props['color'], entry.value.$1.toARGB32());
+      expect(props['foregroundColor'], entry.value.$2.toARGB32());
+      expect(props['borderColor'], isNull);
+    }
+    expect(views.values.singleWhere((v) => v['title'] == 'provider')['color'],
+        Colors.yellow.toARGB32());
+    final targets = tester
+        .renderObjectList<RenderBox>(find.byType(UiKitView))
+        .map((box) => box.size);
+    expect(targets.length, 6);
+    expect(targets.every((size) => size.shortestSide >= 44), isTrue);
+    expect(tester.getSize(find.byType(ReadingFilterLabel)).height, 44);
+    expect(tester.widget<Text>(find.text('읽는 중')).style?.color,
+        ColorSet.textAction);
+    expect(TextStyles.homeButtonLabelStyle.color, ColorSet.textSecondary);
+  }, variant: ios);
+
+  testWidgets('Android retains the Flutter widgets', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: SignUpScreen()));
+    await tester.pump();
+    expect(find.byType(NativeControl), findsNothing);
+    expect(find.byType(TextField), findsNWidgets(4));
+    expect(find.byType(OutlinedButton), findsOneWidget);
+    expect(find.byType(AppBar), findsOneWidget);
+    expect(TextStyles.homeButtonLabelStyle.color, const Color(0xFF979797));
+    final button = tester.widget<OutlinedButton>(find.byType(OutlinedButton));
+    expect(button.style?.backgroundColor?.resolve({}), ColorSet.primary);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+}
