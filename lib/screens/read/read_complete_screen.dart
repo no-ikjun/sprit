@@ -15,6 +15,7 @@ import 'package:sprit/providers/selected_record.dart';
 import 'package:sprit/providers/user_info.dart';
 import 'package:sprit/screens/read/widgets/book_report_modal.dart';
 import 'package:sprit/screens/read/widgets/record_share_modal.dart';
+import 'package:sprit/screens/read/widgets/reading_write_button.dart';
 import 'package:sprit/screens/read/widgets/selected_book.dart';
 import 'package:sprit/widgets/custom_app_bar.dart';
 import 'package:sprit/widgets/custom_button.dart';
@@ -159,7 +160,8 @@ class _ReadCompleteScreenState extends State<ReadCompleteScreen> {
                         SizedBox(
                           height: Scaler.height(0.01, context),
                         ),
-                        InkWell(
+                        ReadingWriteButton(
+                          label: '독후감 쓰기',
                           onTap: () {
                             AmplitudeService().logEvent(
                               AmplitudeEvent.recordAddReportButton,
@@ -178,42 +180,6 @@ class _ReadCompleteScreenState extends State<ReadCompleteScreen> {
                                         .getSelectedBookInfo
                                         .bookUuid));
                           },
-                          splashColor: Colors.transparent,
-                          highlightColor: Colors.transparent,
-                          child: Container(
-                            height: 40,
-                            decoration: BoxDecoration(
-                              color: ColorSet.white,
-                              borderRadius: BorderRadius.circular(14),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.1),
-                                  offset: const Offset(0, 0),
-                                  blurRadius: 4,
-                                  spreadRadius: 0,
-                                ),
-                              ],
-                            ),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  '독후감 쓰기',
-                                  style: TextStyles.timerLeaveButtonStyle,
-                                ),
-                                const SizedBox(
-                                  width: 5,
-                                ),
-                                SvgPicture.asset(
-                                  'assets/images/write_icon.svg',
-                                  width: 20,
-                                ),
-                              ],
-                            ),
-                          ),
                         ),
                       ],
                     )

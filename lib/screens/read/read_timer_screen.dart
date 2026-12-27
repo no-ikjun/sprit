@@ -18,6 +18,7 @@ import 'package:sprit/providers/selected_book.dart';
 import 'package:sprit/providers/selected_record.dart';
 import 'package:sprit/providers/user_info.dart';
 import 'package:sprit/screens/read/widgets/phrase_modal.dart';
+import 'package:sprit/screens/read/widgets/reading_write_button.dart';
 import 'package:sprit/screens/read/widgets/selected_book.dart';
 import 'package:sprit/widgets/custom_app_bar.dart';
 import 'package:sprit/widgets/custom_button.dart';
@@ -322,7 +323,8 @@ class _ReadTimerScreenState extends State<ReadTimerScreen>
                       const SizedBox(
                         height: 9,
                       ),
-                      InkWell(
+                      ReadingWriteButton(
+                        label: '문구 남기기',
                         onTap: () {
                           AmplitudeService().logEvent(
                             AmplitudeEvent.recordAddPhraseButton,
@@ -343,42 +345,6 @@ class _ReadTimerScreenState extends State<ReadTimerScreen>
                                       .bookUuid),
                               roundBottom: false);
                         },
-                        splashColor: Colors.transparent,
-                        highlightColor: Colors.transparent,
-                        child: Container(
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: ColorSet.white,
-                            borderRadius: BorderRadius.circular(14),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.1),
-                                offset: const Offset(0, 0),
-                                blurRadius: 4,
-                                spreadRadius: 0,
-                              ),
-                            ],
-                          ),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                '문구 남기기',
-                                style: TextStyles.timerLeaveButtonStyle,
-                              ),
-                              const SizedBox(
-                                width: 5,
-                              ),
-                              SvgPicture.asset(
-                                'assets/images/write_icon.svg',
-                                width: 20,
-                              ),
-                            ],
-                          ),
-                        ),
                       ),
                     ],
                   ),
