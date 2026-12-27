@@ -94,6 +94,9 @@ class _NativeControlState extends State<NativeControl> {
           ? {Factory<EagerGestureRecognizer>(EagerGestureRecognizer.new)}
           : {
               Factory<TapGestureRecognizer>(TapGestureRecognizer.new),
+              if (widget.kind == 'switch')
+                Factory<HorizontalDragGestureRecognizer>(
+                    HorizontalDragGestureRecognizer.new),
               if (widget.kind == 'input')
                 Factory<LongPressGestureRecognizer>(
                     LongPressGestureRecognizer.new),

@@ -341,14 +341,43 @@ extension SpritControl {
     update = { segments.selectedSegmentIndex = $0["index"] as? Int ?? 0 }
   }
 
-  func installSwitch() {
+  func installSwitch(_ properties: Properties) {
     let toggle = UISwitch()
-    toggle.onTintColor = view().tintColor
     toggle.addAction(UIAction { [weak self, weak toggle] _ in
       self?.send("change", toggle?.isOn)
     }, for: .valueChanged)
-    embed(toggle, fill: false)
+    // Keep sheet labels in the same layer as their switch. Flutter text between
+    // platform views can be obscured by the timer's controls underneath.
+    var labels: (UILabel, UILabel)?
+    if properties["detail"] is String {
+      let title = UILabel()
+      let detail = UILabel()
+      title.font = SpritButtonFont.medium.withSize(18)
+      detail.font = SpritButtonFont.medium.withSize(12)
+      detail.numberOfLines = 2
+      title.isAccessibilityElement = false
+      detail.isAccessibilityElement = false
+      let copy = UIStackView(arrangedSubviews: [title, detail])
+      copy.axis = .vertical
+      let row = UIStackView(arrangedSubviews: [copy, toggle])
+      row.alignment = .center
+      row.spacing = 8
+      toggle.setContentHuggingPriority(.required, for: .horizontal)
+      toggle.setContentCompressionResistancePriority(.required, for: .horizontal)
+      embed(row)
+      labels = (title, detail)
+    } else {
+      embed(toggle, fill: false)
+    }
     update = { values in
+      if let (title, detail) = labels {
+        title.text = values["label"] as? String
+        detail.text = values["detail"] as? String
+        title.textColor = (values["ink"] as? NSNumber).map(UIColor.init(argb:))
+        detail.textColor = (values["secondary"] as? NSNumber).map(UIColor.init(argb:))
+        toggle.accessibilityHint = detail.text
+      }
+      if let tint = values["tint"] as? NSNumber { toggle.onTintColor = UIColor(argb: tint) }
       toggle.isEnabled = values["enabled"] as? Bool ?? true
       toggle.accessibilityLabel = values["label"] as? String
       toggle.setOn(values["value"] as? Bool == true, animated: toggle.window != nil)

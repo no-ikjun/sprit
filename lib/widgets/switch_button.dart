@@ -7,6 +7,9 @@ class CustomSwitch extends StatelessWidget {
   final Function() onToggle;
   final bool switchValue;
   final String? label;
+
+  /// Draw the label and description with the iOS switch in one platform view.
+  final String? detail;
   final bool enabled;
   final double width;
   final double height;
@@ -17,6 +20,7 @@ class CustomSwitch extends StatelessWidget {
     required this.onToggle,
     required this.switchValue,
     this.label,
+    this.detail,
     this.enabled = true,
     this.width = 44,
     this.height = 26,
@@ -27,22 +31,31 @@ class CustomSwitch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (usesUIKit) {
-      return SizedBox(
-        width: 54,
-        height: 34,
-        child: NativeControl(
-          'switch',
-          captureDrag: true,
-          properties: {
-            'value': switchValue,
-            'label': label,
-            'enabled': enabled
-          },
-          onEvent: (_, value) {
-            if (enabled && value != switchValue) onToggle();
-          },
-        ),
+      final control = NativeControl(
+        'switch',
+        captureDrag: detail == null,
+        properties: {
+          'value': switchValue,
+          'label': label,
+          'enabled': enabled,
+          if (detail != null) ...{
+            'detail': detail,
+            'ink': ColorSet.textPrimary.toARGB32(),
+            'secondary': ColorSet.textSecondary.toARGB32(),
+          }
+        },
+        onEvent: (_, value) {
+          if (enabled && value != switchValue) onToggle();
+        },
       );
+      if (detail == null) {
+        return SizedBox(width: 54, height: 34, child: control);
+      }
+      return LayoutBuilder(
+          builder: (context, constraints) => SizedBox(
+                height: constraints.maxWidth < 310 ? 64 : 46,
+                child: control,
+              ));
     }
     return FlutterSwitch(
       width: width,

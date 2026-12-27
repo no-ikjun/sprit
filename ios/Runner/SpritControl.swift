@@ -118,7 +118,7 @@ final class SpritControl: NSObject, FlutterPlatformView {
       embed(SpritScrollEdge(canvas: canvas, fadeHeight: fadeHeight))
     case "button": installButton(properties)
     case "segments": installSegments(properties)
-    case "switch": installSwitch()
+    case "switch": installSwitch(properties)
     case "slider": installSlider()
     case "spinner": installSpinner(properties)
     case "menu": installMenu(properties)

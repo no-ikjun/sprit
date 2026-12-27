@@ -259,79 +259,19 @@ class _PhraseModalState extends State<PhraseModal>
                             const SizedBox(
                               height: 15,
                             ),
-                            SizedBox(
-                              width: Scaler.width(0.8, context),
-                              child: Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                crossAxisAlignment: CrossAxisAlignment.center,
-                                children: [
-                                  Flexible(
-                                      child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text('문구 공유하기',
-                                          style: TextStyles
-                                              .timerBottomSheetReminderTextStyle),
-                                      Text(
-                                        '공유한 문구는 프로필 페이지에 표시돼요',
-                                        style: TextStyles
-                                            .timerBottomSheetReminderMentStyle,
-                                      ),
-                                    ],
-                                  )),
-                                  CustomSwitch(
-                                    onToggle: () {
-                                      setState(() {
-                                        share = !share;
-                                      });
-                                    },
-                                    switchValue: share,
-                                    label: '문구 공유하기',
-                                  ),
-                                ],
-                              ),
+                            _PhraseOption(
+                              title: '문구 공유하기',
+                              description: '공유한 문구는 프로필 페이지에 표시돼요',
+                              value: share,
+                              onToggle: () => setState(() => share = !share),
                             ),
-                            const SizedBox(
-                              height: 10,
-                            ),
-                            SizedBox(
-                              width: Scaler.width(0.8, context),
-                              child: Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                crossAxisAlignment: CrossAxisAlignment.center,
-                                children: [
-                                  Flexible(
-                                      child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text('리마인드 알림 받기',
-                                          style: TextStyles
-                                              .timerBottomSheetReminderTextStyle),
-                                      Text(
-                                        '100자 이내의 문구만 알림으로 받을 수 있어요',
-                                        style: TextStyles
-                                            .timerBottomSheetReminderMentStyle,
-                                      ),
-                                    ],
-                                  )),
-                                  CustomSwitch(
-                                    onToggle: () {
-                                      if (phrase.characters.length <= 100) {
-                                        setState(() {
-                                          remind = !remind;
-                                        });
-                                      }
-                                    },
-                                    switchValue: remind,
-                                    label: '리마인드 알림 받기',
-                                    enabled: phrase.characters.length <= 100,
-                                  ),
-                                ],
-                              ),
+                            const SizedBox(height: 10),
+                            _PhraseOption(
+                              title: '리마인드 알림 받기',
+                              description: '100자 이내의 문구만 알림으로 받을 수 있어요',
+                              value: remind,
+                              enabled: phrase.characters.length <= 100,
+                              onToggle: () => setState(() => remind = !remind),
                             ),
                             const SizedBox(
                               height: 15,
@@ -367,6 +307,49 @@ class _PhraseModalState extends State<PhraseModal>
               ),
         ),
       ),
+    );
+  }
+}
+
+class _PhraseOption extends StatelessWidget {
+  const _PhraseOption({
+    required this.title,
+    required this.description,
+    required this.value,
+    required this.onToggle,
+    this.enabled = true,
+  });
+
+  final String title, description;
+  final bool value, enabled;
+  final VoidCallback onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final toggle = CustomSwitch(
+      onToggle: onToggle,
+      switchValue: value,
+      label: title,
+      detail: usesUIKit ? description : null,
+      enabled: enabled,
+    );
+    return SizedBox(
+      width: Scaler.width(0.8, context),
+      child: usesUIKit
+          ? toggle
+          : Row(children: [
+              Expanded(
+                  child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title,
+                      style: TextStyles.timerBottomSheetReminderTextStyle),
+                  Text(description,
+                      style: TextStyles.timerBottomSheetReminderMentStyle),
+                ],
+              )),
+              toggle,
+            ]),
     );
   }
 }
