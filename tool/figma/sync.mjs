@@ -75,11 +75,13 @@ if (mode === '--check' || mode === '--import') {
     writeFileSync(source, JSON.stringify(Object.fromEntries(keys.map((k) => [k, tokens[k]])), null, 2) + '\n');
   }
 } else {
-  assert(!mode || mode === '--design' || mode === '--widgets');
+  assert(!mode || ['--design', '--widgets', '--modals'].includes(mode));
   const out = resolve(root, 'build/sprit-design');
   mkdirSync(out, { recursive: true });
   const assets = {};
-  if (mode === '--widgets') {
+  if (mode === '--modals') {
+    assets.write = readFileSync(resolve(root, 'assets/images/write_icon.svg'), 'utf8');
+  } else if (mode === '--widgets') {
     const logo = readFileSync(resolve(root, 'assets/images/logo_opacity.svg'), 'utf8');
     const symbol = logo.match(/<path [^>]*\/>/g).slice(-3);
     assert.equal(symbol.length, 3);
@@ -105,7 +107,8 @@ if (mode === '--check' || mode === '--import') {
     documentAccess: 'dynamic-page',
     networkAccess: { allowedDomains: ['none'] },
   };
-  const files = [mode === '--widgets' ? 'widgets.js' : 'plugin.js'];
+  const files = mode === '--widgets' || mode === '--modals'
+    ? ['board.js', mode.slice(2) + '.js'] : ['plugin.js'];
   if (mode === '--design') files.unshift('design.js');
   const body = files.map((file) => readFileSync(resolve(here, file), 'utf8')).join('\n');
   writeFileSync(resolve(out, 'manifest.json'), JSON.stringify(manifest, null, 2));

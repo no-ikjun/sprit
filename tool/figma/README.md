@@ -48,3 +48,13 @@ node tool/figma/sync.mjs --check
 ## 실시간 독서와 위젯
 
 [07 · 실시간 독서와 위젯](https://www.figma.com/design/PDFyHgMFTspSERElLHEoNU/SPRIT?node-id=2651-7471)은 Dynamic Island, 잠금 화면, 소형·중형 홈 화면 위젯 시안이다. 최초 생성에는 `node tool/figma/sync.mjs --widgets`로 빌드하고 SPRIT의 UI Design 페이지에서 플러그인을 실행한다. 같은 이름의 보드가 있으면 선택만 한다. 실행 후 `node tool/figma/sync.mjs`로 색상 내보내기 모드로 복구한다.
+
+## 모달과 작성 버튼
+
+[08 · 모달과 작성 버튼](https://www.figma.com/design/PDFyHgMFTspSERElLHEoNU/SPRIT?node-id=2651-7616)에서 독서 종료 기본 상태와 대비 증가 상태, 문구·독후감 작성 버튼을 비교할 수 있다. 기존 보드는 그대로 두고 이 시안부터 다음 규칙을 적용한다.
+
+- iOS 모달은 반경 22pt, 좌우와 하단 여백 12pt, 버튼 반경 10pt를 사용한다. 두 버튼은 간격 10pt를 제외한 폭을 나눠 쓴다. 화면 하단에 붙는 시트는 위쪽만 둥글게 처리한다.
+- 모달의 주요 버튼과 슬라이더, 스위치에는 `action/prominent`를 사용한다. 대비 증가 설정에서는 함께 `action/filled`로 바뀐다. 주요 버튼은 18pt Medium 흰 글씨를 유지한다. 취소와 삭제는 기존 보조·삭제 색상을 유지한다.
+- 문구와 독후감 작성 버튼은 흰 바탕에 글자와 아이콘 모두 `text/action`을 사용한다. 높이는 40pt, 터치 영역은 44pt다.
+
+최초 생성은 `node tool/figma/sync.mjs --modals`로 빌드하고 UI Design 페이지에서 실행한다. 같은 이름의 보드가 있으면 선택만 한다. 실행 후 `node tool/figma/sync.mjs`로 색상 내보내기 모드로 복구한다.
