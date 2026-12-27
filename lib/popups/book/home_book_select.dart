@@ -45,6 +45,7 @@ class HomeBookSelect extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               CustomButton(
+                role: ButtonRole.destructive,
                 width: Scaler.width(0.8, context) * 0.5 - 5,
                 height: 50,
                 color: ColorSet.red.withOpacity(0.7),

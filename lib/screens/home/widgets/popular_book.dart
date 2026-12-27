@@ -64,7 +64,8 @@ class PopularBookWidget extends StatelessWidget {
                                           style: TextStyles
                                               .searchResultDetailStyle
                                               .copyWith(
-                                            color: ColorSet.grey,
+                                            color: ColorSet.secondary(
+                                                ColorSet.grey),
                                           ),
                                         ),
                                         Text(
@@ -83,7 +84,8 @@ class PopularBookWidget extends StatelessWidget {
                                           style: TextStyles
                                               .searchResultDetailStyle
                                               .copyWith(
-                                            color: ColorSet.grey,
+                                            color: ColorSet.secondary(
+                                                ColorSet.grey),
                                           ),
                                         ),
                                         Text(
@@ -97,11 +99,9 @@ class PopularBookWidget extends StatelessWidget {
                             ],
                           ),
                           Text(
-                            bookInfo.publishedAt.length > 9
-                                ? '${bookInfo.publisher} · ${bookInfo.publishedAt.substring(0, 10)}'
-                                : '${bookInfo.publisher} · ${bookInfo.publishedAt}',
+                            '${bookInfo.publisher} · ${bookInfo.publicationDate}',
                             style: TextStyles.searchResultDetailStyle.copyWith(
-                              color: ColorSet.grey,
+                              color: ColorSet.secondary(ColorSet.grey),
                             ),
                           ),
                         ],

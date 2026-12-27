@@ -1,12 +1,13 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:scaler/scaler.dart';
+import 'package:sprit/widgets/scroll_edge_layout.dart';
 import 'package:sprit/apis/services/book.dart';
 import 'package:sprit/apis/services/review.dart';
 import 'package:sprit/common/ui/color_set.dart';
 import 'package:sprit/common/ui/text_styles.dart';
 import 'package:sprit/screens/search/widgets/review_content.dart';
 import 'package:sprit/widgets/custom_app_bar.dart';
+import 'package:sprit/widgets/ios/native_components.dart';
 import 'package:sprit/widgets/star_row.dart';
 
 Future<BookInfo> getBookInfoByUuid(
@@ -78,84 +79,69 @@ class _ReviewScreenState extends State<ReviewScreen> {
     return Scaffold(
       resizeToAvoidBottomInset: false,
       backgroundColor: ColorSet.background,
-      body: SafeArea(
-        maintainBottomViewPadding: true,
-        child: Column(
-          children: [
-            const CustomAppBar(
-              label: '리뷰',
-            ),
-            const SizedBox(
-              height: 5,
-            ),
-            isLoading
-                ? const Column(
-                    children: [
-                      SizedBox(
-                        height: 40,
-                      ),
-                      CupertinoActivityIndicator(
-                        radius: 17,
-                        animating: true,
-                      )
-                    ],
-                  )
-                : Expanded(
-                    child: SingleChildScrollView(
-                      child: Column(
-                        children: [
-                          SizedBox(
-                            width: Scaler.width(0.85, context),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  bookInfo.title,
-                                  style: TextStyles.bookReviewTitleStyle,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                const SizedBox(
-                                  height: 3,
-                                ),
-                                Row(
-                                  children: [
-                                    StarRowWidget(star: bookInfo.star),
-                                    const SizedBox(
-                                      width: 8,
-                                    ),
-                                    Text(
-                                      bookInfo.star.toString().substring(0, 3),
-                                      style: TextStyles.bookReviewCountStyle,
-                                    ),
-                                    Text(
-                                      ' (${bookInfo.starCount})',
-                                      style: TextStyles.bookReviewCountStyle
-                                          .copyWith(
-                                        color: ColorSet.grey,
-                                      ),
-                                    )
-                                  ],
-                                ),
-                              ],
+      body: ScrollEdgePage(
+        header: const CustomAppBar(
+          label: '리뷰',
+        ),
+        topGap: 5,
+        child: isLoading
+            ? const Column(
+                children: [
+                  SizedBox(
+                    height: 40,
+                  ),
+                  PlatformSpinner(radius: 17)
+                ],
+              )
+            : Column(
+                children: [
+                  SizedBox(
+                    width: Scaler.width(0.85, context),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          bookInfo.title,
+                          style: TextStyles.bookReviewTitleStyle,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(
+                          height: 3,
+                        ),
+                        Row(
+                          children: [
+                            StarRowWidget(star: bookInfo.star),
+                            const SizedBox(
+                              width: 8,
                             ),
-                          ),
-                          const SizedBox(
-                            height: 10,
-                          ),
-                          Column(
-                            children: List.generate(
-                              reviews.length,
-                              (index) {
-                                return ReviewContent(review: reviews[index]);
-                              },
+                            Text(
+                              bookInfo.star.toString().substring(0, 3),
+                              style: TextStyles.bookReviewCountStyle,
                             ),
-                          ),
-                        ],
-                      ),
+                            Text(
+                              ' (${bookInfo.starCount})',
+                              style: TextStyles.bookReviewCountStyle.copyWith(
+                                color: ColorSet.secondary(ColorSet.grey),
+                              ),
+                            )
+                          ],
+                        ),
+                      ],
                     ),
                   ),
-          ],
-        ),
+                  const SizedBox(
+                    height: 10,
+                  ),
+                  Column(
+                    children: List.generate(
+                      reviews.length,
+                      (index) {
+                        return ReviewContent(review: reviews[index]);
+                      },
+                    ),
+                  ),
+                ],
+              ),
       ),
     );
   }

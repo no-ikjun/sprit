@@ -5,22 +5,20 @@ import 'package:sprit/core/network/api_client.dart';
 import 'package:sprit/core/network/api_exception.dart';
 import 'package:sprit/core/util/logger.dart';
 
-class PopularbookResponse {
-  final List<dynamic> books;
+class PopularBookResponse {
+  final List<BookInfo> books;
   final bool moreAvailable;
 
-  const PopularbookResponse({
-    required this.books,
-    required this.moreAvailable,
-  });
+  const PopularBookResponse({required this.books, required this.moreAvailable});
 
-  PopularbookResponse.fromJson(Map<String, dynamic> json)
-      : books = json['books'],
-        moreAvailable = json['more_available'];
-  Map<String, dynamic> toJson() => {
-        'books': books,
-        'moreAvailable': moreAvailable,
-      };
+  factory PopularBookResponse.fromJson(Map<String, dynamic> json) {
+    return PopularBookResponse(
+      books: (json['books'] as List)
+          .map((book) => BookInfo.fromJson(book as Map<String, dynamic>))
+          .toList(),
+      moreAvailable: json['more_available'] as bool,
+    );
+  }
 }
 
 class BookInfo {
@@ -38,6 +36,19 @@ class BookInfo {
   final int score;
   final double star;
   final int starCount;
+
+  /// The catalog supplies Korean publication dates. The server serializes
+  /// midnight in Korea as 15:00 UTC on the preceding day.
+  String get publicationDate {
+    final instant = DateTime.tryParse(publishedAt);
+    if (instant != null && instant.isUtc) {
+      return instant
+          .add(const Duration(hours: 9))
+          .toIso8601String()
+          .substring(0, 10);
+    }
+    return publishedAt.length > 9 ? publishedAt.substring(0, 10) : publishedAt;
+  }
 
   const BookInfo({
     required this.bookUuid,
@@ -91,7 +102,7 @@ class BookInfo {
 
 class BookInfoService {
   /// ISBN으로 도서 정보 조회
-  static Future<BookInfo> getBookInfoByISBN(String isbn) async {
+  static Future<BookInfo?> getBookInfoByISBN(String isbn) async {
     try {
       final dio = ApiClient.instance.dio;
       final response = await dio.get(
@@ -102,6 +113,8 @@ class BookInfoService {
       );
 
       if (response.statusCode == 200) {
+        // Missing books use an empty UUID and non-JSON author/translator fields.
+        if (response.data['book_uuid'] == '') return null;
         return BookInfo.fromJson(response.data);
       } else {
         throw ServerException.fromResponse(response);
@@ -162,7 +175,7 @@ class BookInfoService {
   }
 
   /// 인기 도서 조회
-  static Future<Map<String, dynamic>> getPopularBook(int page) async {
+  static Future<PopularBookResponse> getPopularBook(int page) async {
     try {
       final dio = ApiClient.instance.dio;
       final response = await dio.get(
@@ -173,15 +186,7 @@ class BookInfoService {
       );
 
       if (response.statusCode == 200) {
-        final result = PopularbookResponse.fromJson(response.data);
-        final List<BookInfo> bookInfoList = [];
-        for (var book in result.books) {
-          bookInfoList.add(BookInfo.fromJson(book));
-        }
-        return {
-          'books': bookInfoList,
-          'more_available': result.moreAvailable,
-        };
+        return PopularBookResponse.fromJson(response.data);
       } else {
         throw ServerException.fromResponse(response);
       }
