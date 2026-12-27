@@ -81,9 +81,8 @@ class _LibrarySectionOrderState extends State<LibrarySectionOrder> {
             onReorderEnd: (index) {
               HapticFeedback.lightImpact();
             },
-            onReorder: (int oldIndex, int newIndex) {
+            onReorderItem: (int oldIndex, int newIndex) {
               setState(() {
-                if (oldIndex < newIndex) newIndex--;
                 _draft.insert(newIndex, _draft.removeAt(oldIndex));
               });
             },
@@ -97,7 +96,11 @@ class _LibrarySectionOrderState extends State<LibrarySectionOrder> {
             final saved = await context
                 .read<LibrarySectionOrderState>()
                 .saveOrder(_draft);
-            if (mounted && saved) Navigator.pop(context);
+            if (saved &&
+                context.mounted &&
+                ModalRoute.of(context)?.isCurrent == true) {
+              Navigator.pop(context);
+            }
           },
           width: Scaler.width(0.85, context),
           height: 45,

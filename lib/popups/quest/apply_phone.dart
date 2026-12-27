@@ -208,19 +208,20 @@ class _QuestApplyPhoneState extends State<QuestApplyPhone> {
                           await QuestService.applyQuest(
                             widget.questUuid,
                             phoneNumber,
-                          ).then((value) async {
-                            setState(() {
-                              isSubmitted = true;
-                            });
-                            await Future.delayed(
-                                const Duration(milliseconds: 400), () {
-                              Navigator.pushNamedAndRemoveUntil(
-                                context,
-                                RouteName.home,
-                                (route) => false,
-                              );
-                            });
-                          });
+                          );
+                          if (!context.mounted ||
+                              ModalRoute.of(context)?.isCurrent != true) {
+                            return;
+                          }
+                          setState(() => isSubmitted = true);
+                          await Future<void>.delayed(
+                              const Duration(milliseconds: 400));
+                          if (!context.mounted ||
+                              ModalRoute.of(context)?.isCurrent != true) {
+                            return;
+                          }
+                          Navigator.pushNamedAndRemoveUntil(
+                              context, RouteName.home, (route) => false);
                         }
                       },
                       child: const Text(

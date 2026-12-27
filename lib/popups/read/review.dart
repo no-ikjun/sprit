@@ -286,6 +286,9 @@ class _ReviewModalState extends State<ReviewModal> {
                   .bookUuid,
               review,
             );
+            if (!context.mounted || ModalRoute.of(context)?.isCurrent != true) {
+              return;
+            }
             Navigator.pop(context);
           },
           child: const Text(

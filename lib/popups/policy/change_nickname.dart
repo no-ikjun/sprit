@@ -87,13 +87,20 @@ class _ChangeNicknameState extends State<ChangeNickname> {
                     return;
                   } else {
                     await UserInfoService.changeNickname(_nickname);
+                    if (!context.mounted ||
+                        ModalRoute.of(context)?.isCurrent != true) {
+                      return;
+                    }
                     setState(() {
                       isChanged = true;
                     });
                     context.read<UserInfoState>().updateNickname(_nickname);
-                    Future.delayed(const Duration(milliseconds: 400), () {
+                    await Future<void>.delayed(
+                        const Duration(milliseconds: 400));
+                    if (context.mounted &&
+                        ModalRoute.of(context)?.isCurrent == true) {
                       Navigator.pop(context);
-                    });
+                    }
                   }
                 },
                 width: Scaler.width(0.85, context),

@@ -180,10 +180,15 @@ class _BookStateChangeState extends State<BookStateChange> {
         ),
         CustomButton(
           onPressed: () async {
-            await BookLibraryService.updateBookLibrary(
+            final saved = await BookLibraryService.updateBookLibrary(
               widget.bookUuid,
               selectedState,
             );
+            if (!saved ||
+                !context.mounted ||
+                ModalRoute.of(context)?.isCurrent != true) {
+              return;
+            }
             widget.callback();
             Navigator.pop(context);
           },

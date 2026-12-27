@@ -35,6 +35,7 @@ class DeletePhrase extends SystemAlert {
   @override
   Future<void> confirm(BuildContext context) async {
     await deletePhrase(phraseUuid);
+    if (!context.mounted || ModalRoute.of(context)?.isCurrent != true) return;
     callback();
     Navigator.pop(context);
   }
@@ -90,8 +91,8 @@ class DeletePhrase extends SystemAlert {
                 role: ButtonRole.destructive,
                 width: Scaler.width(0.8, context) * 0.5 - 5,
                 height: 50,
-                color: ColorSet.red.withOpacity(0.7),
-                borderColor: ColorSet.red.withOpacity(0.2),
+                color: ColorSet.red.withValues(alpha: 0.7),
+                borderColor: ColorSet.red.withValues(alpha: 0.2),
                 onPressed: () => confirm(context),
                 child: const Text(
                   '문구 삭제',

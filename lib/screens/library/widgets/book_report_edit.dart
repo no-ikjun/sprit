@@ -128,10 +128,16 @@ class _BookReportEditState extends State<BookReportEdit> {
                           return;
                         }
                         try {
-                          await BookReportService.updateBookReport(
+                          final saved =
+                              await BookReportService.updateBookReport(
                             widget.reportUuid,
                             _controller.text,
                           );
+                          if (!saved ||
+                              !context.mounted ||
+                              ModalRoute.of(context)?.isCurrent != true) {
+                            return;
+                          }
                           widget.callback();
                           Navigator.pop(context);
                         } catch (e) {

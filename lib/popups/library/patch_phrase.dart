@@ -131,6 +131,10 @@ class _PatchPhraseState extends State<PatchPhrase> {
                     widget.phraseUuid,
                     _controller.text,
                   );
+                  if (!context.mounted ||
+                      ModalRoute.of(context)?.isCurrent != true) {
+                    return;
+                  }
                   widget.callback();
                   Navigator.pop(context);
                 },

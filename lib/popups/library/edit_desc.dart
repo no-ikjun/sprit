@@ -132,6 +132,10 @@ class _EditDescState extends State<EditDesc> {
                     userUuid,
                     _controller.text,
                   );
+                  if (!context.mounted ||
+                      ModalRoute.of(context)?.isCurrent != true) {
+                    return;
+                  }
                   widget.callback();
                   Navigator.pop(context);
                 },

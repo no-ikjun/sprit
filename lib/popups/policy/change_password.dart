@@ -96,12 +96,19 @@ class _ChangePasswordState extends State<ChangePassword> {
                     return;
                   } else {
                     await UserInfoService.changePassword(newPassword);
+                    if (!context.mounted ||
+                        ModalRoute.of(context)?.isCurrent != true) {
+                      return;
+                    }
                     setState(() {
                       isChanged = true;
                     });
-                    Future.delayed(const Duration(milliseconds: 400), () {
+                    await Future<void>.delayed(
+                        const Duration(milliseconds: 400));
+                    if (context.mounted &&
+                        ModalRoute.of(context)?.isCurrent == true) {
                       Navigator.pop(context);
-                    });
+                    }
                   }
                 },
                 width: Scaler.width(0.85, context),

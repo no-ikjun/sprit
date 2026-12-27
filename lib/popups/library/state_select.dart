@@ -204,7 +204,11 @@ class _LibraryStateSelectState extends State<LibraryStateSelect> {
             }
             final saved =
                 await context.read<LibraryBookListState>().saveBookState(draft);
-            if (!mounted || !saved) return;
+            if (!saved ||
+                !context.mounted ||
+                ModalRoute.of(context)?.isCurrent != true) {
+              return;
+            }
             widget.callback();
             AmplitudeService().logEvent(
               AmplitudeEvent.libraryMyBookState,
