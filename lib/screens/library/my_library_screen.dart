@@ -1,11 +1,12 @@
 import 'dart:io';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:sprit/widgets/ios/library_sheet.dart';
+import 'package:sprit/widgets/ios/native_control.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:scaler/scaler.dart';
-import 'package:scrolls_to_top/scrolls_to_top.dart';
+import 'package:sprit/widgets/tab_scroll_layout.dart';
 import 'package:sprit/apis/services/follow.dart';
 import 'package:sprit/apis/services/profile.dart';
 import 'package:sprit/common/ui/text_styles.dart';
@@ -19,6 +20,7 @@ import 'package:sprit/screens/library/ordered_component/book_mark.dart';
 import 'package:sprit/screens/library/ordered_component/book_report.dart';
 import 'package:sprit/screens/library/ordered_component/my_book_info.dart';
 import 'package:sprit/screens/library/ordered_component/phrase_info.dart';
+import 'package:sprit/widgets/ios/native_components.dart';
 
 class MyLibraryScreen extends StatefulWidget {
   const MyLibraryScreen({super.key});
@@ -81,10 +83,27 @@ class _MyLibraryScreenState extends State<MyLibraryScreen> {
   }
 
   bool isLoading = false;
+  int _bookmarkRevision = 0;
 
   ProfileInfo? profileInfo;
   int? followerCount;
   int? followingCount;
+
+  Future<void> _openFollowList(String type) async {
+    await Navigator.pushNamed(context, RouteName.followScreen, arguments: type);
+    if (!mounted) return;
+    try {
+      final counts = await FollowService.getFollowerCount(
+          context.read<UserInfoState>().userInfo.userUuid);
+      if (!mounted || counts.length < 2) return;
+      setState(() {
+        followerCount = counts[0];
+        followingCount = counts[1];
+      });
+    } catch (_) {
+      // Keep the last successful counts until the next refresh.
+    }
+  }
 
   Future<void> _loadData(bool isFirst) async {
     if (isFirst) {
@@ -99,6 +118,7 @@ class _MyLibraryScreenState extends State<MyLibraryScreen> {
       final followers = await FollowService.getFollowerList(userUuid);
       final following = await FollowService.getFollowingList(userUuid);
 
+      if (!mounted) return;
       setState(() {
         profileInfo = profile;
         followerCount = followers.length;
@@ -106,6 +126,7 @@ class _MyLibraryScreenState extends State<MyLibraryScreen> {
         isLoading = false;
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         isLoading = false;
       });
@@ -119,276 +140,238 @@ class _MyLibraryScreenState extends State<MyLibraryScreen> {
   }
 
   @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     if (isLoading) {
       return const Center(
-        child: CupertinoActivityIndicator(
-          radius: 18,
-          animating: true,
-        ),
+        child: PlatformSpinner(radius: 18),
       );
     }
-    Widget scrollView = CustomScrollView(
+    return TabScrollLayout(
       controller: _scrollController,
-      physics: const AlwaysScrollableScrollPhysics(),
-      slivers: <Widget>[
-        CupertinoSliverRefreshControl(
-          onRefresh: () => _loadData(false),
-        ),
-        SliverToBoxAdapter(
-          child: Column(
+      onRefresh: () => _loadData(false),
+      behavior: const ScrollBehavior(),
+      child: Column(
+        children: [
+          const SizedBox(
+            height: 15,
+          ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const SizedBox(
-                height: 15,
-              ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  SizedBox(
-                    width: Scaler.width(0.85, context),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          '내 서재',
-                          style: TextStyles.myLibraryTitleStyle,
-                        ),
-                        InkWell(
-                          onTap: () {
-                            showModal(
-                                context, const LibrarySectionOrder(), false);
-                          },
-                          splashColor: Colors.transparent,
-                          highlightColor: Colors.transparent,
-                          child: SvgPicture.asset(
-                            'assets/images/setting_gear.svg',
-                            width: 30,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(
-                height: 20,
-              ),
               SizedBox(
                 width: Scaler.width(0.85, context),
                 child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Stack(
-                      alignment: Alignment.bottomRight,
-                      children: [
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(50),
-                          child: image0 != null
-                              ? Image.file(
-                                  File(image0!.path),
-                                  width: 100,
-                                  height: 100,
-                                  fit: BoxFit.cover,
-                                )
-                              : Image.network(
-                                  "https://d3ob3cint7tr3s.cloudfront.net/${profileInfo?.image}",
-                                  width: 100,
-                                  height: 100,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (context, error, stackTrace) =>
-                                      SvgPicture.asset(
-                                    'assets/images/default_profile.svg',
-                                    width: 100,
-                                    height: 100,
-                                    fit: BoxFit.cover,
-                                  ),
-                                ),
-                        ),
-                        InkWell(
-                          onTap: () {
-                            getImage();
-                          },
-                          splashColor: Colors.transparent,
-                          highlightColor: Colors.transparent,
-                          child: Center(
-                            child: SvgPicture.asset(
-                              'assets/images/camera_icon.svg',
-                              width: 28,
-                            ),
-                          ),
-                        ),
-                      ],
+                    const Text(
+                      '내 서재',
+                      style: TextStyles.myLibraryTitleStyle,
                     ),
-                    const SizedBox(
-                      width: 20,
+                    InkWell(
+                      onTap: () {
+                        if (usesUIKit) {
+                          LibrarySheet.order(
+                              context.read<LibrarySectionOrderState>());
+                        } else {
+                          showModal(
+                              context, const LibrarySectionOrder(), false);
+                        }
+                      },
+                      splashColor: Colors.transparent,
+                      highlightColor: Colors.transparent,
+                      child: SvgPicture.asset(
+                        'assets/images/setting_gear.svg',
+                        width: 30,
+                      ),
+                    ).platformButton(symbol: 'gearshape', label: '서재 순서 변경'),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(
+            height: 20,
+          ),
+          SizedBox(
+            width: Scaler.width(0.85, context),
+            child: Row(
+              children: [
+                Stack(
+                  alignment: Alignment.bottomRight,
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(50),
+                      child: image0 != null
+                          ? Image.file(
+                              File(image0!.path),
+                              width: 100,
+                              height: 100,
+                              fit: BoxFit.cover,
+                            )
+                          : Image.network(
+                              "https://d3ob3cint7tr3s.cloudfront.net/${profileInfo?.image}",
+                              width: 100,
+                              height: 100,
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) =>
+                                  SvgPicture.asset(
+                                'assets/images/default_profile.svg',
+                                width: 100,
+                                height: 100,
+                                fit: BoxFit.cover,
+                              ),
+                            ),
                     ),
-                    SizedBox(
-                      width: Scaler.width(0.85, context) - 120,
-                      height: 95,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        children: [
-                          InkWell(
-                            onTap: () {
-                              Navigator.pushNamed(
-                                context,
-                                RouteName.profile,
-                              );
-                            },
-                            splashColor: Colors.transparent,
-                            highlightColor: Colors.transparent,
-                            child: Text(
-                              '${profileInfo?.nickname}',
-                              style: TextStyles.myLibraryNicknameStyle,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          InkWell(
-                            onTap: () {
-                              showModal(
-                                context,
-                                EditDesc(
-                                  desc: profileInfo?.description ?? '',
-                                  callback: () async {
-                                    await _loadData(false);
-                                  },
-                                ),
-                                false,
-                              );
-                            },
-                            splashColor: Colors.transparent,
-                            highlightColor: Colors.transparent,
-                            child: Text(
-                              '${profileInfo?.description}',
-                              style: TextStyles.myLibraryDescriptionStyle,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          Row(
-                            children: [
-                              InkWell(
-                                onTap: () {
-                                  Navigator.pushNamed(
-                                    context,
-                                    RouteName.followScreen,
-                                    arguments: 'follower',
-                                  );
-                                },
-                                splashColor: Colors.transparent,
-                                highlightColor: Colors.transparent,
-                                child: Row(
-                                  children: [
-                                    const Text(
-                                      "팔로워 ",
-                                      style: TextStyles.myLibraryFollowerStyle,
-                                    ),
-                                    Text(
-                                      "$followerCount명",
-                                      style: TextStyles.myLibraryFollowerStyle
-                                          .copyWith(
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const Text(
-                                " · ",
-                                style: TextStyles.myLibraryFollowerStyle,
-                              ),
-                              InkWell(
-                                onTap: () {
-                                  Navigator.pushNamed(
-                                    context,
-                                    RouteName.followScreen,
-                                    arguments: 'following',
-                                  );
-                                },
-                                splashColor: Colors.transparent,
-                                highlightColor: Colors.transparent,
-                                child: Row(
-                                  children: [
-                                    const Text(
-                                      "팔로잉 ",
-                                      style: TextStyles.myLibraryFollowerStyle,
-                                    ),
-                                    Text(
-                                      "$followingCount명",
-                                      style: TextStyles.myLibraryFollowerStyle
-                                          .copyWith(
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
+                    InkWell(
+                      onTap: () {
+                        getImage();
+                      },
+                      splashColor: Colors.transparent,
+                      highlightColor: Colors.transparent,
+                      child: Center(
+                        child: SvgPicture.asset(
+                          'assets/images/camera_icon.svg',
+                          width: 28,
+                        ),
                       ),
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(
-                height: 20,
-              ),
-              Column(
-                children: context
-                    .watch<LibrarySectionOrderState>()
-                    .getSectionOrder
-                    .map((section) {
-                      switch (section) {
-                        case LibrarySection.bookMark:
-                          return const BookMarkComponent();
-                        case LibrarySection.bookInfo:
-                          return const MyBookInfoComponent();
-                        case LibrarySection.phrase:
-                          return const MyPhraseComponent();
-                        case LibrarySection.report:
-                          return const MyBookReportComponent();
-                      }
-                    })
-                    .expand((widget) => [widget, const SizedBox(height: 35)])
-                    .toList(),
-              ),
-            ],
+                const SizedBox(
+                  width: 20,
+                ),
+                SizedBox(
+                  width: Scaler.width(0.85, context) - 120,
+                  height: 95,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      InkWell(
+                        onTap: () {
+                          Navigator.pushNamed(
+                            context,
+                            RouteName.profile,
+                          );
+                        },
+                        splashColor: Colors.transparent,
+                        highlightColor: Colors.transparent,
+                        child: Text(
+                          '${profileInfo?.nickname}',
+                          style: TextStyles.myLibraryNicknameStyle,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      InkWell(
+                        onTap: () {
+                          showModal(
+                            context,
+                            EditDesc(
+                              desc: profileInfo?.description ?? '',
+                              callback: () async {
+                                await _loadData(false);
+                              },
+                            ),
+                            false,
+                          );
+                        },
+                        splashColor: Colors.transparent,
+                        highlightColor: Colors.transparent,
+                        child: Text(
+                          '${profileInfo?.description}',
+                          style: TextStyles.myLibraryDescriptionStyle,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      Row(
+                        children: [
+                          InkWell(
+                            onTap: () => _openFollowList('follower'),
+                            splashColor: Colors.transparent,
+                            highlightColor: Colors.transparent,
+                            child: Row(
+                              children: [
+                                const Text(
+                                  "팔로워 ",
+                                  style: TextStyles.myLibraryFollowerStyle,
+                                ),
+                                Text(
+                                  "$followerCount명",
+                                  style: TextStyles.myLibraryFollowerStyle
+                                      .copyWith(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Text(
+                            " · ",
+                            style: TextStyles.myLibraryFollowerStyle,
+                          ),
+                          InkWell(
+                            onTap: () => _openFollowList('following'),
+                            splashColor: Colors.transparent,
+                            highlightColor: Colors.transparent,
+                            child: Row(
+                              children: [
+                                const Text(
+                                  "팔로잉 ",
+                                  style: TextStyles.myLibraryFollowerStyle,
+                                ),
+                                Text(
+                                  "$followingCount명",
+                                  style: TextStyles.myLibraryFollowerStyle
+                                      .copyWith(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-        SliverFillRemaining(
-          hasScrollBody: false,
-          child: Container(),
-        ),
-      ],
-    );
-
-    if (Platform.isAndroid) {
-      scrollView = RefreshIndicator(
-        onRefresh: () => _loadData(false),
-        child: scrollView,
-      );
-    }
-
-    return SafeArea(
-      maintainBottomViewPadding: true,
-      child: ScrollConfiguration(
-        behavior: const ScrollBehavior(),
-        child: ScrollsToTop(
-          onScrollsToTop: (event) async {
-            if (!mounted || !_scrollController.hasClients) return;
-            try {
-              await _scrollController.animateTo(
-                _scrollController.position.minScrollExtent,
-                duration: const Duration(milliseconds: 300),
-                curve: Curves.easeOut,
-              );
-            } catch (e) {
-              debugPrint("scroll-to-top failed: $e");
-            }
-          },
-          child: scrollView,
-        ),
+          const SizedBox(
+            height: 20,
+          ),
+          Column(
+            children: context
+                .watch<LibrarySectionOrderState>()
+                .getSectionOrder
+                .map((section) {
+                  switch (section) {
+                    case LibrarySection.bookMark:
+                      return BookMarkComponent(
+                          key: ValueKey((section, _bookmarkRevision)));
+                    case LibrarySection.bookInfo:
+                      return MyBookInfoComponent(
+                        key: ValueKey(section),
+                        onBookChanged: () =>
+                            setState(() => _bookmarkRevision++),
+                      );
+                    case LibrarySection.phrase:
+                      return MyPhraseComponent(key: ValueKey(section));
+                    case LibrarySection.report:
+                      return MyBookReportComponent(key: ValueKey(section));
+                  }
+                })
+                .expand((widget) => [widget, const SizedBox(height: 35)])
+                .toList(),
+          ),
+        ],
       ),
     );
   }

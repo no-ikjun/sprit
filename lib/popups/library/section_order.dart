@@ -1,10 +1,7 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:scaler/scaler.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sprit/common/ui/color_set.dart';
 import 'package:sprit/common/ui/text_styles.dart';
 import 'package:sprit/providers/library_section_order.dart';
@@ -18,6 +15,9 @@ class LibrarySectionOrder extends StatefulWidget {
 }
 
 class _LibrarySectionOrderState extends State<LibrarySectionOrder> {
+  late final _draft =
+      List.of(context.read<LibrarySectionOrderState>().getSectionOrder);
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -47,14 +47,9 @@ class _LibrarySectionOrderState extends State<LibrarySectionOrder> {
             shrinkWrap: true,
             buildDefaultDragHandles: true,
             physics: const NeverScrollableScrollPhysics(),
-            scrollController: (ScrollController(
-              initialScrollOffset: 0,
-              keepScrollOffset: true,
-            )),
             clipBehavior: Clip.none,
             children: <Widget>[
-              for (final section
-                  in context.read<LibrarySectionOrderState>().getSectionOrder)
+              for (final section in _draft)
                 ListTile(
                   dense: true,
                   shape: RoundedRectangleBorder(
@@ -86,22 +81,10 @@ class _LibrarySectionOrderState extends State<LibrarySectionOrder> {
             onReorderEnd: (index) {
               HapticFeedback.lightImpact();
             },
-            onReorder: (int oldIndex, int newIndex) async {
-              final List<LibrarySection> sectionOrder =
-                  context.read<LibrarySectionOrderState>().getSectionOrder;
-              final prefs = await SharedPreferences.getInstance();
-              setState(() async {
-                if (oldIndex < newIndex) {
-                  newIndex -= 1;
-                }
-                final LibrarySection item = sectionOrder.removeAt(oldIndex);
-                sectionOrder.insert(newIndex, item);
-                context.read<LibrarySectionOrderState>().updateSectionOrder(
-                      sectionOrder,
-                    );
-                final orderString = json.encode(
-                    sectionOrder.map((item) => item.toString()).toList());
-                await prefs.setString('sectionOrder', orderString);
+            onReorder: (int oldIndex, int newIndex) {
+              setState(() {
+                if (oldIndex < newIndex) newIndex--;
+                _draft.insert(newIndex, _draft.removeAt(oldIndex));
               });
             },
           ),
@@ -110,8 +93,11 @@ class _LibrarySectionOrderState extends State<LibrarySectionOrder> {
           height: 10,
         ),
         CustomButton(
-          onPressed: () {
-            Navigator.pop(context);
+          onPressed: () async {
+            final saved = await context
+                .read<LibrarySectionOrderState>()
+                .saveOrder(_draft);
+            if (mounted && saved) Navigator.pop(context);
           },
           width: Scaler.width(0.85, context),
           height: 45,

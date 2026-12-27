@@ -1,8 +1,8 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:provider/provider.dart';
 import 'package:scaler/scaler.dart';
+import 'package:sprit/widgets/scroll_edge_layout.dart';
 import 'package:sprit/amplitude_service.dart';
 import 'package:sprit/apis/services/book_report.dart';
 import 'package:sprit/common/ui/color_set.dart';
@@ -13,6 +13,9 @@ import 'package:sprit/providers/user_info.dart';
 import 'package:sprit/screens/library/widgets/book_report_edit.dart';
 import 'package:sprit/screens/library/widgets/report_selected_book.dart';
 import 'package:sprit/widgets/custom_app_bar.dart';
+import 'package:sprit/widgets/ios/native_components.dart';
+import 'package:sprit/widgets/ios/native_control.dart';
+import 'package:sprit/widgets/ios/library_sheet.dart';
 
 Future<BookReportInfo> getBookReportByUuid(
   String reportUuid,
@@ -30,7 +33,7 @@ void _showBottomModal(
 ) {
   showModalBottomSheet(
     context: context,
-    backgroundColor: Colors.white,
+    backgroundColor: usesUIKit ? Colors.transparent : Colors.white,
     constraints: BoxConstraints(
       minWidth: Scaler.width(1, context),
     ),
@@ -43,7 +46,7 @@ void _showBottomModal(
         report: report,
         reportUuid: reportUuid,
         callback: callback,
-      );
+      ).platformSheet();
     },
   );
 }
@@ -57,23 +60,60 @@ class BookReportScreen extends StatefulWidget {
 }
 
 class _BookReportScreenState extends State<BookReportScreen> {
-  bool isLoading = false;
-  BookReportInfo bookReportInfo = const BookReportInfo(
-    bookReportUuid: '',
-    bookUuid: '',
-    userUuid: '',
-    report: '',
-    createdAt: '',
-  );
+  String _bookTitle = '';
+  bool isLoading = true;
+  bool _failed = false;
+  late BookReportInfo bookReportInfo;
+
   @override
   void initState() {
     super.initState();
-    isLoading = true;
-    getBookReportByUuid(widget.reportUuid).then((value) {
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final value = await getBookReportByUuid(widget.reportUuid);
+      if (!mounted) return;
       setState(() {
         bookReportInfo = value;
+        _failed = value.bookReportUuid.isEmpty;
         isLoading = false;
       });
+    } catch (_) {
+      if (mounted)
+        setState(() {
+          _failed = true;
+          isLoading = false;
+        });
+    }
+  }
+
+  Future<void> _edit() async {
+    final info = bookReportInfo;
+    AmplitudeService()
+        .logEvent(AmplitudeEvent.libraryReportDetailEdit, properties: {
+      'userUuid': context.read<UserInfoState>().userInfo.userUuid,
+      'bookReportUuid': info.bookReportUuid,
+      'bookUuid': info.bookUuid,
+    });
+    if (!usesUIKit) {
+      _showBottomModal(context, info.report, info.bookReportUuid, _load);
+      return;
+    }
+    await LibrarySheet.report(_bookTitle, info.report, (text) async {
+      if (!mounted) return false;
+      final saved =
+          await BookReportService.updateBookReport(info.bookReportUuid, text);
+      if (saved && mounted) {
+        setState(() => bookReportInfo = BookReportInfo(
+            bookReportUuid: info.bookReportUuid,
+            bookUuid: info.bookUuid,
+            userUuid: info.userUuid,
+            createdAt: info.createdAt,
+            report: text));
+      }
+      return saved;
     });
   }
 
@@ -82,30 +122,21 @@ class _BookReportScreenState extends State<BookReportScreen> {
     return Scaffold(
       resizeToAvoidBottomInset: false,
       backgroundColor: ColorSet.background,
-      body: SafeArea(
-        maintainBottomViewPadding: true,
-        child: Column(
-          children: [
-            const CustomAppBar(
-              label: '독후감',
-            ),
-            isLoading
-                ? const Expanded(
-                    child: Center(
-                      child: CupertinoActivityIndicator(
-                        radius: 20,
-                        animating: true,
-                      ),
-                    ),
-                  )
+      body: ScrollEdgePage(
+        header: const CustomAppBar(
+          label: '독후감',
+        ),
+        child: isLoading
+            ? const Center(child: PlatformSpinner(radius: 20))
+            : _failed
+                ? Center(
+                    child: TextButton(
+                        onPressed: _load, child: const Text('독후감 다시 불러오기')))
                 : Column(
                     children: [
-                      isLoading
-                          ? Container(
-                              height: 140,
-                            )
-                          : ReportSelectedBook(
-                              bookUuid: bookReportInfo.bookUuid),
+                      ReportSelectedBook(
+                          bookUuid: bookReportInfo.bookUuid,
+                          onTitle: (title) => _bookTitle = title),
                       const SizedBox(
                         height: 18,
                       ),
@@ -124,7 +155,8 @@ class _BookReportScreenState extends State<BookReportScreen> {
                               getPastTime(bookReportInfo.createdAt),
                               style: TextStyles.myLibraryBookReportTimeStyle
                                   .copyWith(
-                                color: ColorSet.semiDarkGrey,
+                                color:
+                                    ColorSet.secondary(ColorSet.semiDarkGrey),
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
@@ -145,57 +177,40 @@ class _BookReportScreenState extends State<BookReportScreen> {
                       const SizedBox(
                         height: 20,
                       ),
-                      InkWell(
-                        onTap: () {
-                          AmplitudeService().logEvent(
-                            AmplitudeEvent.libraryReportDetailEdit,
-                            properties: {
-                              'userUuid': context
-                                  .read<UserInfoState>()
-                                  .userInfo
-                                  .userUuid,
-                              'bookReportUuid': bookReportInfo.bookReportUuid,
-                              'bookUuid': bookReportInfo.bookUuid,
-                            },
-                          );
-                          _showBottomModal(
-                            context,
-                            bookReportInfo.report,
-                            bookReportInfo.bookReportUuid,
-                            () {
-                              getBookReportByUuid(widget.reportUuid).then(
-                                (value) {
-                                  setState(() {
-                                    bookReportInfo = value;
-                                  });
-                                },
-                              );
-                            },
-                          );
-                        },
-                        splashColor: Colors.transparent,
-                        highlightColor: Colors.transparent,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Text(
-                              '수정하기',
-                              style: TextStyles.myLibraryBookReportButtonStyle,
-                            ),
-                            SvgPicture.asset(
-                              'assets/images/right_arrow_grey.svg',
-                              width: 18,
-                            ),
-                          ],
+                      if (usesUIKit)
+                        NativeButton(
+                            title: '수정하기',
+                            symbol: 'square.and.pencil',
+                            fontSize: 15,
+                            width: 124,
+                            plain: true,
+                            foregroundColor: ColorSet.textAction,
+                            onPressed: _edit)
+                      else
+                        InkWell(
+                          onTap: _edit,
+                          splashColor: Colors.transparent,
+                          highlightColor: Colors.transparent,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                '수정하기',
+                                style:
+                                    TextStyles.myLibraryBookReportButtonStyle,
+                              ),
+                              SvgPicture.asset(
+                                'assets/images/right_arrow_grey.svg',
+                                width: 18,
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
                       const SizedBox(
                         height: 20,
                       ),
                     ],
                   ),
-          ],
-        ),
       ),
     );
   }

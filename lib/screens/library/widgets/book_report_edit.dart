@@ -4,6 +4,7 @@ import 'package:sprit/apis/services/book_report.dart';
 import 'package:sprit/common/ui/color_set.dart';
 import 'package:sprit/common/ui/text_styles.dart';
 import 'package:sprit/widgets/custom_button.dart';
+import 'package:sprit/widgets/ios/native_input.dart';
 
 class BookReportEdit extends StatefulWidget {
   final String report;
@@ -72,7 +73,7 @@ class _BookReportEditState extends State<BookReportEdit> {
                     color: ColorSet.text,
                     fontSize: 15,
                   ),
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     hintText: "독후감 작성",
                     hintStyle: TextStyles.timerBottomSheetHintTextStyle,
                     contentPadding: EdgeInsets.all(15),
@@ -95,7 +96,7 @@ class _BookReportEditState extends State<BookReportEdit> {
                       ),
                     ),
                   ),
-                ),
+                ).platformInput(),
               ),
               const SizedBox(
                 height: 20,
@@ -106,6 +107,7 @@ class _BookReportEditState extends State<BookReportEdit> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     CustomButton(
+                      role: ButtonRole.secondary,
                       width: Scaler.width(0.8, context) * 0.5 - 5,
                       height: 50,
                       color: ColorSet.lightGrey,

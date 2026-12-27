@@ -10,21 +10,6 @@ enum LibrarySection {
   report,
 }
 
-LibrarySection stringToEnum(String section) {
-  switch (section) {
-    case 'LibrarySection.bookMark':
-      return LibrarySection.bookMark;
-    case 'LibrarySection.bookInfo':
-      return LibrarySection.bookInfo;
-    case 'LibrarySection.phrase':
-      return LibrarySection.phrase;
-    case 'LibrarySection.report':
-      return LibrarySection.report;
-    default:
-      return LibrarySection.bookMark;
-  }
-}
-
 String getName(LibrarySection librarySection) {
   switch (librarySection) {
     case LibrarySection.bookMark:
@@ -63,17 +48,32 @@ class LibrarySectionOrderState with ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> loadOrderFromPrefs() async {
+  Future<bool> saveOrder(List<LibrarySection> order) async {
+    if (order.length != LibrarySection.values.length ||
+        order.toSet().length != order.length) return false;
     final prefs = await SharedPreferences.getInstance();
-    final orderString = prefs.getString('sectionOrder');
-    if (orderString != null) {
-      try {
-        final orderList = json.decode(orderString) as List<dynamic>;
-        _sectionOrder = orderList.map((item) => stringToEnum(item)).toList();
-        notifyListeners();
-      } catch (e) {
-        debugPrint(e.toString());
-      }
+    if (!await prefs.setString(
+        'sectionOrder', jsonEncode(order.map((s) => s.toString()).toList())))
+      return false;
+    updateSectionOrder(List.of(order));
+    return true;
+  }
+
+  Future<void> loadOrderFromPrefs() async {
+    final raw =
+        (await SharedPreferences.getInstance()).getString('sectionOrder');
+    if (raw == null) return;
+    try {
+      final entries = jsonDecode(raw);
+      if (entries is! List) return;
+      final valid = {for (final s in LibrarySection.values) s.toString(): s};
+      updateSectionOrder({
+        for (final name in entries)
+          if (valid.containsKey(name)) valid[name]!,
+        ...LibrarySection.values,
+      }.toList());
+    } on FormatException {
+      // Keep the default order when the old preference is unreadable.
     }
   }
 }

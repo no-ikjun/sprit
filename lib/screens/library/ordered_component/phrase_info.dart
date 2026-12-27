@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:sprit/widgets/ios/native_control.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:provider/provider.dart';
@@ -29,6 +30,7 @@ class _MyPhraseComponentState extends State<MyPhraseComponent> {
 
   void _initialize() async {
     await getPhraseForLibraryScreen().then((value) {
+      if (!mounted) return;
       setState(() {
         phraseInfoList = value.phraseLibraryList;
       });
@@ -73,14 +75,21 @@ class _MyPhraseComponentState extends State<MyPhraseComponent> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Text(
+                    Text(
                       '모두보기',
-                      style: TextStyles.myLibraryShowMoreStyle,
+                      style: usesUIKit
+                          ? TextStyles.myLibraryShowMoreStyle
+                              .copyWith(color: ColorSet.textAction)
+                          : TextStyles.myLibraryShowMoreStyle,
                     ),
                     Transform.rotate(
                       angle: 270 * math.pi / 180,
                       child: SvgPicture.asset(
                         'assets/images/show_more_grey.svg',
+                        colorFilter: usesUIKit
+                            ? const ColorFilter.mode(
+                                ColorSet.textAction, BlendMode.srcIn)
+                            : null,
                         width: 21,
                       ),
                     )
@@ -97,6 +106,8 @@ class _MyPhraseComponentState extends State<MyPhraseComponent> {
             ? SizedBox(
                 width: Scaler.width(0.85, context),
                 child: ListView.builder(
+                  padding: usesUIKit ? EdgeInsets.zero : null,
+                  primary: false,
                   itemCount: phraseInfoList.length,
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
@@ -150,7 +161,7 @@ class _MyPhraseComponentState extends State<MyPhraseComponent> {
                 child: SizedBox(
                   width: Scaler.width(0.85, context),
                   height: 35,
-                  child: const Center(
+                  child: Center(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [

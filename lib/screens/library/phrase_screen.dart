@@ -1,10 +1,11 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:scaler/scaler.dart';
+import 'package:sprit/widgets/scroll_edge_layout.dart';
 import 'package:sprit/apis/services/phrase.dart';
 import 'package:sprit/common/ui/color_set.dart';
 import 'package:sprit/screens/library/widgets/library_phrase_widget.dart';
 import 'package:sprit/widgets/custom_app_bar.dart';
+import 'package:sprit/widgets/ios/native_components.dart';
 
 Future<PhraseLibraryListCallback> getPhraseLibraryList(
   BuildContext context,
@@ -90,98 +91,81 @@ class _LibraryPhraseScreenState extends State<LibraryPhraseScreen> {
     return Scaffold(
       resizeToAvoidBottomInset: false,
       backgroundColor: ColorSet.background,
-      body: SafeArea(
-        child: Column(
-          children: [
-            const CustomAppBar(
-              label: '저장된 문구 (스크랩)',
-            ),
-            isLoading
-                ? const Column(
-                    children: [
-                      SizedBox(
-                        height: 20,
-                      ),
-                      CupertinoActivityIndicator(
-                        radius: 16,
-                        animating: true,
-                      ),
-                    ],
-                  )
-                : Expanded(
-                    child: SingleChildScrollView(
-                      controller: _scrollController,
-                      child: SizedBox(
-                        width: Scaler.width(0.85, context),
-                        child: Column(
+      body: ScrollEdgePage(
+        header: const CustomAppBar(
+          label: '저장된 문구 (스크랩)',
+        ),
+        controller: _scrollController,
+        child: isLoading
+            ? const Column(
+                children: [
+                  SizedBox(
+                    height: 20,
+                  ),
+                  PlatformSpinner(radius: 16),
+                ],
+              )
+            : SizedBox(
+                width: Scaler.width(0.85, context),
+                child: Column(
+                  children: [
+                    ListView.builder(
+                      itemCount: phraseLibraryList.length,
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemBuilder: (context, index) {
+                        return Column(
                           children: [
-                            ListView.builder(
-                              itemCount: phraseLibraryList.length,
-                              shrinkWrap: true,
-                              physics: const NeverScrollableScrollPhysics(),
-                              itemBuilder: (context, index) {
-                                return Column(
-                                  children: [
-                                    LibraryPhraseWidget(
-                                      phraseUuid:
-                                          phraseLibraryList[index].phraseUuid,
-                                      phrase: phraseLibraryList[index].phrase,
-                                      bookTitle:
-                                          phraseLibraryList[index].bookTitle,
-                                      bookThumbnail: phraseLibraryList[index]
-                                          .bookThumbnail,
-                                      page: phraseLibraryList[index].page,
-                                      callback: () async {
-                                        setState(() {
-                                          phraseLibraryList = [];
-                                        });
-                                        await getPhraseLibraryList(
-                                          context,
-                                          phraseLibraryCurrentPage,
-                                        ).then((value) {
-                                          setState(() {
-                                            phraseLibraryList =
-                                                value.phraseLibraryList;
-                                            phraseLibraryMoreAvailable =
-                                                value.moreAvailable;
-                                          });
-                                        });
-                                      },
-                                    ),
-                                    index != phraseLibraryList.length - 1
-                                        ? const SizedBox(
-                                            height: 8,
-                                          )
-                                        : Container(),
-                                  ],
-                                );
+                            LibraryPhraseWidget(
+                              phraseUuid: phraseLibraryList[index].phraseUuid,
+                              phrase: phraseLibraryList[index].phrase,
+                              bookTitle: phraseLibraryList[index].bookTitle,
+                              bookThumbnail:
+                                  phraseLibraryList[index].bookThumbnail,
+                              page: phraseLibraryList[index].page,
+                              callback: () async {
+                                setState(() {
+                                  phraseLibraryList = [];
+                                });
+                                await getPhraseLibraryList(
+                                  context,
+                                  phraseLibraryCurrentPage,
+                                ).then((value) {
+                                  setState(() {
+                                    phraseLibraryList = value.phraseLibraryList;
+                                    phraseLibraryMoreAvailable =
+                                        value.moreAvailable;
+                                  });
+                                });
                               },
                             ),
-                            isMoreLoading
-                                ? const Column(
-                                    children: [
-                                      SizedBox(
-                                        height: 12,
-                                      ),
-                                      CupertinoActivityIndicator(
-                                        radius: 10,
-                                        animating: true,
-                                      ),
-                                      SizedBox(
-                                        height: 12,
-                                      ),
-                                    ],
+                            index != phraseLibraryList.length - 1
+                                ? const SizedBox(
+                                    height: 8,
                                   )
-                                : const SizedBox(
-                                    height: 36,
-                                  )
+                                : Container(),
                           ],
-                        ),
-                      ),
+                        );
+                      },
                     ),
-                  ),
-          ],
-        ),
+                    isMoreLoading
+                        ? const Column(
+                            children: [
+                              SizedBox(
+                                height: 12,
+                              ),
+                              PlatformSpinner(radius: 10),
+                              SizedBox(
+                                height: 12,
+                              ),
+                            ],
+                          )
+                        : const SizedBox(
+                            height: 36,
+                          )
+                  ],
+                ),
+              ),
       ),
     );
   }

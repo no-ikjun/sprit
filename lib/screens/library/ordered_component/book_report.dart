@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:sprit/widgets/ios/native_control.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:provider/provider.dart';
 import 'package:scaler/scaler.dart';
@@ -29,6 +30,7 @@ class _MyBookReportComponentState extends State<MyBookReportComponent> {
 
   void _initialize() async {
     await getBookReportByUserUuid().then((value) {
+      if (!mounted) return;
       setState(() {
         bookReportInfoList = value;
       });
@@ -73,14 +75,21 @@ class _MyBookReportComponentState extends State<MyBookReportComponent> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Text(
+                    Text(
                       '모두보기',
-                      style: TextStyles.myLibraryShowMoreStyle,
+                      style: usesUIKit
+                          ? TextStyles.myLibraryShowMoreStyle
+                              .copyWith(color: ColorSet.textAction)
+                          : TextStyles.myLibraryShowMoreStyle,
                     ),
                     Transform.rotate(
                       angle: 270 * math.pi / 180,
                       child: SvgPicture.asset(
                         'assets/images/show_more_grey.svg',
+                        colorFilter: usesUIKit
+                            ? const ColorFilter.mode(
+                                ColorSet.textAction, BlendMode.srcIn)
+                            : null,
                         width: 21,
                       ),
                     )
@@ -99,6 +108,8 @@ class _MyBookReportComponentState extends State<MyBookReportComponent> {
                 child: Column(
                   children: [
                     ListView.builder(
+                      padding: usesUIKit ? EdgeInsets.zero : null,
+                      primary: false,
                       itemCount: bookReportInfoList.length > 5
                           ? 5
                           : bookReportInfoList.length,
@@ -146,7 +157,7 @@ class _MyBookReportComponentState extends State<MyBookReportComponent> {
                 child: SizedBox(
                   width: Scaler.width(0.85, context),
                   height: 35,
-                  child: const Center(
+                  child: Center(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [

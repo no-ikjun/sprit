@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:provider/provider.dart';
 import 'package:scaler/scaler.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sprit/amplitude_service.dart';
 import 'package:sprit/common/ui/color_set.dart';
 import 'package:sprit/common/ui/text_styles.dart';
@@ -10,6 +9,7 @@ import 'package:sprit/common/value/amplitude_events.dart';
 import 'package:sprit/providers/library_book_state.dart';
 import 'package:sprit/providers/user_info.dart';
 import 'package:sprit/widgets/custom_button.dart';
+import 'package:sprit/widgets/ios/native_components.dart';
 
 class LibraryStateSelect extends StatefulWidget {
   final List<LibraryBookState> libraryBookState;
@@ -25,11 +25,11 @@ class LibraryStateSelect extends StatefulWidget {
 }
 
 class _LibraryStateSelectState extends State<LibraryStateSelect> {
-  List<LibraryBookState> bookLibraryByStateListStateList = [];
+  List<LibraryBookState> draft = [];
 
   @override
   void initState() {
-    bookLibraryByStateListStateList = widget.libraryBookState;
+    draft = List.of(widget.libraryBookState);
     super.initState();
   }
 
@@ -65,13 +65,10 @@ class _LibraryStateSelectState extends State<LibraryStateSelect> {
             children: [
               InkWell(
                 onTap: () {
-                  if (bookLibraryByStateListStateList
-                      .contains(LibraryBookState.before)) {
-                    bookLibraryByStateListStateList
-                        .remove(LibraryBookState.before);
+                  if (draft.contains(LibraryBookState.before)) {
+                    draft.remove(LibraryBookState.before);
                   } else {
-                    bookLibraryByStateListStateList
-                        .add(LibraryBookState.before);
+                    draft.add(LibraryBookState.before);
                   }
                   setState(() {});
                 },
@@ -83,35 +80,38 @@ class _LibraryStateSelectState extends State<LibraryStateSelect> {
                       child: Text(
                         '앞으로 읽을 책',
                         style: TextStyles.myLibraryInfoStateStyle.copyWith(
-                          color: bookLibraryByStateListStateList
-                                  .contains(LibraryBookState.before)
+                          color: draft.contains(LibraryBookState.before)
                               ? ColorSet.primary
                               : ColorSet.grey,
                         ),
                       ),
                     ),
                     SvgPicture.asset(
-                      bookLibraryByStateListStateList
-                              .contains(LibraryBookState.before)
+                      draft.contains(LibraryBookState.before)
                           ? 'assets/images/check_icon_blue.svg'
                           : 'assets/images/check_icon_grey.svg',
                       width: 30,
                     ),
                   ],
                 ),
-              ),
+              ).platformButton(
+                  title: '앞으로 읽을 책',
+                  leading: true,
+                  plain: true,
+                  width: double.infinity,
+                  symbol: draft.contains(LibraryBookState.before)
+                      ? 'checkmark.circle.fill'
+                      : 'circle',
+                  checked: draft.contains(LibraryBookState.before)),
               const SizedBox(
                 height: 15,
               ),
               InkWell(
                 onTap: () {
-                  if (bookLibraryByStateListStateList
-                      .contains(LibraryBookState.reading)) {
-                    bookLibraryByStateListStateList
-                        .remove(LibraryBookState.reading);
+                  if (draft.contains(LibraryBookState.reading)) {
+                    draft.remove(LibraryBookState.reading);
                   } else {
-                    bookLibraryByStateListStateList
-                        .add(LibraryBookState.reading);
+                    draft.add(LibraryBookState.reading);
                   }
                   setState(() {});
                 },
@@ -123,34 +123,38 @@ class _LibraryStateSelectState extends State<LibraryStateSelect> {
                       child: Text(
                         '읽는 중인 책',
                         style: TextStyles.myLibraryInfoStateStyle.copyWith(
-                          color: bookLibraryByStateListStateList
-                                  .contains(LibraryBookState.reading)
+                          color: draft.contains(LibraryBookState.reading)
                               ? ColorSet.primary
                               : ColorSet.grey,
                         ),
                       ),
                     ),
                     SvgPicture.asset(
-                      bookLibraryByStateListStateList
-                              .contains(LibraryBookState.reading)
+                      draft.contains(LibraryBookState.reading)
                           ? 'assets/images/check_icon_blue.svg'
                           : 'assets/images/check_icon_grey.svg',
                       width: 30,
                     ),
                   ],
                 ),
-              ),
+              ).platformButton(
+                  title: '읽는 중인 책',
+                  leading: true,
+                  plain: true,
+                  width: double.infinity,
+                  symbol: draft.contains(LibraryBookState.reading)
+                      ? 'checkmark.circle.fill'
+                      : 'circle',
+                  checked: draft.contains(LibraryBookState.reading)),
               const SizedBox(
                 height: 15,
               ),
               InkWell(
                 onTap: () {
-                  if (bookLibraryByStateListStateList
-                      .contains(LibraryBookState.after)) {
-                    bookLibraryByStateListStateList
-                        .remove(LibraryBookState.after);
+                  if (draft.contains(LibraryBookState.after)) {
+                    draft.remove(LibraryBookState.after);
                   } else {
-                    bookLibraryByStateListStateList.add(LibraryBookState.after);
+                    draft.add(LibraryBookState.after);
                   }
                   setState(() {});
                 },
@@ -162,23 +166,29 @@ class _LibraryStateSelectState extends State<LibraryStateSelect> {
                       child: Text(
                         '이미 읽은 책',
                         style: TextStyles.myLibraryInfoStateStyle.copyWith(
-                          color: bookLibraryByStateListStateList
-                                  .contains(LibraryBookState.after)
+                          color: draft.contains(LibraryBookState.after)
                               ? ColorSet.primary
                               : ColorSet.grey,
                         ),
                       ),
                     ),
                     SvgPicture.asset(
-                      bookLibraryByStateListStateList
-                              .contains(LibraryBookState.after)
+                      draft.contains(LibraryBookState.after)
                           ? 'assets/images/check_icon_blue.svg'
                           : 'assets/images/check_icon_grey.svg',
                       width: 30,
                     ),
                   ],
                 ),
-              ),
+              ).platformButton(
+                  title: '이미 읽은 책',
+                  leading: true,
+                  plain: true,
+                  width: double.infinity,
+                  symbol: draft.contains(LibraryBookState.after)
+                      ? 'checkmark.circle.fill'
+                      : 'circle',
+                  checked: draft.contains(LibraryBookState.after)),
             ],
           ),
         ),
@@ -187,24 +197,20 @@ class _LibraryStateSelectState extends State<LibraryStateSelect> {
         ),
         CustomButton(
           onPressed: () async {
-            if (bookLibraryByStateListStateList.isEmpty) {
-              bookLibraryByStateListStateList = [
+            if (draft.isEmpty) {
+              draft = [
                 LibraryBookState.reading,
               ];
             }
-            context
-                .read<LibraryBookListState>()
-                .updateLibraryBookState(bookLibraryByStateListStateList);
-            final SharedPreferences prefs =
-                await SharedPreferences.getInstance();
-            prefs.setString(
-                'bookState', bookLibraryByStateListStateList.toString());
+            final saved =
+                await context.read<LibraryBookListState>().saveBookState(draft);
+            if (!mounted || !saved) return;
             widget.callback();
             AmplitudeService().logEvent(
               AmplitudeEvent.libraryMyBookState,
               properties: {
                 'userUuid': context.read<UserInfoState>().userInfo.userUuid,
-                'state': bookLibraryByStateListStateList.toString(),
+                'state': draft.toString(),
               },
             );
             Navigator.pop(context);

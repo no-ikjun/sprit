@@ -4,6 +4,7 @@ import 'package:sprit/apis/services/phrase.dart';
 import 'package:sprit/common/ui/color_set.dart';
 import 'package:sprit/common/ui/text_styles.dart';
 import 'package:sprit/widgets/custom_button.dart';
+import 'package:sprit/widgets/ios/native_input.dart';
 
 class PatchPhrase extends StatefulWidget {
   final String bookTitle;
@@ -72,7 +73,7 @@ class _PatchPhraseState extends State<PatchPhrase> {
             autofocus: true,
             keyboardType: TextInputType.multiline,
             maxLines: 5,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               hintText: "예) 선택. 집중. 몰입 대상을 정하자.",
               hintStyle: TextStyles.timerBottomSheetHintTextStyle,
               contentPadding: EdgeInsets.all(15),
@@ -95,7 +96,7 @@ class _PatchPhraseState extends State<PatchPhrase> {
                 ),
               ),
             ),
-          ),
+          ).platformInput(),
         ),
         const SizedBox(
           height: 20,
@@ -106,6 +107,7 @@ class _PatchPhraseState extends State<PatchPhrase> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               CustomButton(
+                role: ButtonRole.secondary,
                 width: Scaler.width(0.8, context) * 0.5 - 5,
                 height: 50,
                 color: ColorSet.lightGrey,

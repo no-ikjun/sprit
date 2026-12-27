@@ -6,6 +6,7 @@ import 'package:sprit/common/ui/color_set.dart';
 import 'package:sprit/common/ui/text_styles.dart';
 import 'package:sprit/providers/user_info.dart';
 import 'package:sprit/widgets/custom_button.dart';
+import 'package:sprit/widgets/ios/native_input.dart';
 
 class EditDesc extends StatefulWidget {
   final String desc;
@@ -71,7 +72,7 @@ class _EditDescState extends State<EditDesc> {
             autofocus: true,
             keyboardType: TextInputType.multiline,
             maxLines: 3,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               hintText: "소개 글 입력",
               hintStyle: TextStyles.timerBottomSheetHintTextStyle,
               contentPadding: EdgeInsets.all(15),
@@ -94,7 +95,7 @@ class _EditDescState extends State<EditDesc> {
                 ),
               ),
             ),
-          ),
+          ).platformInput(),
         ),
         const SizedBox(
           height: 20,
@@ -105,6 +106,7 @@ class _EditDescState extends State<EditDesc> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               CustomButton(
+                role: ButtonRole.secondary,
                 width: Scaler.width(0.8, context) * 0.5 - 5,
                 height: 50,
                 color: ColorSet.lightGrey,

@@ -27,7 +27,7 @@ class BookMarkWidget extends StatelessWidget {
           const SizedBox(
             height: 5,
           ),
-          const Text(
+          Text(
             '마지막 기록',
             style: TextStyles.myLibraryBookMarkStyle,
           ),

@@ -4,12 +4,13 @@ import 'package:sprit/apis/services/phrase.dart';
 import 'package:sprit/common/ui/color_set.dart';
 import 'package:sprit/common/ui/text_styles.dart';
 import 'package:sprit/widgets/custom_button.dart';
+import 'package:sprit/widgets/ios/native_alert.dart';
 
 Future<void> deletePhrase(String phraseUuid) async {
   await PhraseService.deletePhrase(phraseUuid);
 }
 
-class DeletePhrase extends StatelessWidget {
+class DeletePhrase extends SystemAlert {
   final String bookTitle;
   final String phraseUuid;
   final Function callback;
@@ -19,6 +20,24 @@ class DeletePhrase extends StatelessWidget {
     required this.phraseUuid,
     required this.callback,
   });
+
+  @override
+  String get alertTitle => bookTitle;
+  @override
+  String get alertMessage => '이 문구를 삭제할까요?\n삭제한 문구는 되돌릴 수 없어요.';
+
+  @override
+  String get confirmLabel => '문구 삭제';
+  @override
+  bool get cancellable => true;
+  @override
+  bool get destructive => true;
+  @override
+  Future<void> confirm(BuildContext context) async {
+    await deletePhrase(phraseUuid);
+    callback();
+    Navigator.pop(context);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -54,6 +73,7 @@ class DeletePhrase extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               CustomButton(
+                role: ButtonRole.secondary,
                 width: Scaler.width(0.8, context) * 0.5 - 5,
                 height: 50,
                 color: ColorSet.lightGrey,
@@ -67,15 +87,12 @@ class DeletePhrase extends StatelessWidget {
                 ),
               ),
               CustomButton(
+                role: ButtonRole.destructive,
                 width: Scaler.width(0.8, context) * 0.5 - 5,
                 height: 50,
                 color: ColorSet.red.withOpacity(0.7),
                 borderColor: ColorSet.red.withOpacity(0.2),
-                onPressed: () async {
-                  await deletePhrase(phraseUuid);
-                  callback();
-                  Navigator.pop(context);
-                },
+                onPressed: () => confirm(context),
                 child: const Text(
                   '문구 삭제',
                   style: TextStyles.buttonLabelStyle,
