@@ -66,7 +66,8 @@ class _MyQuestScreenState extends State<MyQuestScreen> {
                         borderRadius: BorderRadius.circular(20),
                         boxShadow: [
                           BoxShadow(
-                            color: const Color(0xFF000000).withOpacity(0.05),
+                            color:
+                                const Color(0xFF000000).withValues(alpha: 0.05),
                             blurRadius: 4,
                             offset: const Offset(0, 0),
                           ),

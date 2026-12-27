@@ -141,7 +141,7 @@ class _BookMarkComponentState extends State<BookMarkComponent> {
                             borderRadius: BorderRadius.circular(14),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.black.withOpacity(0.1),
+                                color: Colors.black.withValues(alpha: 0.1),
                                 offset: const Offset(0, 0),
                                 blurRadius: 4,
                                 spreadRadius: 0,

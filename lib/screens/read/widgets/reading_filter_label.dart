@@ -16,7 +16,7 @@ class ReadingFilterLabel extends StatelessWidget {
             ? (ColorSet.surfaceSelected, ColorSet.textAction)
             : (ColorSet.surfaceControl, ColorSet.textBody)
         : selected
-            ? (ColorSet.primary.withOpacity(0.8), ColorSet.white)
+            ? (ColorSet.primary.withValues(alpha: 0.8), ColorSet.white)
             : (ColorSet.superLightGrey, ColorSet.semiDarkGrey);
     // The parent InkWell includes the padding around the 34 pt pill.
     return Padding(

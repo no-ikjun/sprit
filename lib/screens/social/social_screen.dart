@@ -196,7 +196,8 @@ class _SocialScreenState extends State<SocialScreen> {
                           boxShadow: List.generate(
                             1,
                             (index) => BoxShadow(
-                              color: const Color(0x0D000000).withOpacity(0.05),
+                              color: const Color(0x0D000000)
+                                  .withValues(alpha: 0.05),
                               offset: const Offset(0, 0),
                               blurRadius: 3,
                               spreadRadius: 0,

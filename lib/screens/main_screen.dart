@@ -139,7 +139,7 @@ class _MainScreenState extends State<MainScreen> {
               ),
               boxShadow: [
                 BoxShadow(
-                  color: ColorSet.primary.withOpacity(0.1),
+                  color: ColorSet.primary.withValues(alpha: 0.1),
                   spreadRadius: 0,
                   blurRadius: 4,
                   offset: const Offset(0, -3),

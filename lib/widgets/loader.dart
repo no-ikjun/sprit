@@ -45,7 +45,7 @@ class Loader extends StatelessWidget {
           right: 20,
         ),
         decoration: BoxDecoration(
-          color: color.withOpacity(0.85),
+          color: color.withValues(alpha: 0.85),
           borderRadius: BorderRadius.circular(10),
         ),
         child: Row(

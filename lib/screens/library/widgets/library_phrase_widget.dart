@@ -140,7 +140,7 @@ class _LibraryPhraseWidgetState extends State<LibraryPhraseWidget> {
         color: ColorSet.white,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             offset: const Offset(0, 0),
             blurRadius: 4,
           ),

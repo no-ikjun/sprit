@@ -458,10 +458,10 @@ class _AddRecordScreenState extends State<AddRecordScreen> {
                         nativeTitle: isDateSelected ? '날짜 변경' : '날짜 선택',
                         color: isDateSelected
                             ? ColorSet.lightGrey
-                            : ColorSet.primary.withOpacity(0.8),
+                            : ColorSet.primary.withValues(alpha: 0.8),
                         borderColor: isDateSelected
                             ? ColorSet.lightGrey
-                            : ColorSet.primary.withOpacity(0.8),
+                            : ColorSet.primary.withValues(alpha: 0.8),
                         onPressed: () async {
                           DateTime selected = DateTime.now();
                           if (!usesUIKit) {
@@ -490,10 +490,10 @@ class _AddRecordScreenState extends State<AddRecordScreen> {
                         nativeTitle: isTimeSelected ? '시간 변경' : '시간 선택',
                         color: isTimeSelected
                             ? ColorSet.lightGrey
-                            : ColorSet.primary.withOpacity(0.8),
+                            : ColorSet.primary.withValues(alpha: 0.8),
                         borderColor: isTimeSelected
                             ? ColorSet.lightGrey
-                            : ColorSet.primary.withOpacity(0.8),
+                            : ColorSet.primary.withValues(alpha: 0.8),
                         onPressed: () async {
                           TimeOfDay selected = TimeOfDay.now();
                           if (!usesUIKit) {
@@ -662,7 +662,7 @@ class _AddRecordScreenState extends State<AddRecordScreen> {
                             borderRadius: BorderRadius.circular(12),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.black.withOpacity(0.05),
+                                color: Colors.black.withValues(alpha: 0.05),
                                 spreadRadius: 0,
                                 blurRadius: 4,
                                 offset: const Offset(0, 0),
@@ -829,7 +829,7 @@ class _AddRecordScreenState extends State<AddRecordScreen> {
                                 BorderRadius.circular(usesUIKit ? 14 : 12),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.black.withOpacity(0.05),
+                                color: Colors.black.withValues(alpha: 0.05),
                                 spreadRadius: 0,
                                 blurRadius: 4,
                                 offset: const Offset(0, 0),

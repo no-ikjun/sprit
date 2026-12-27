@@ -48,8 +48,8 @@ class HomeBookSelect extends StatelessWidget {
                 role: ButtonRole.destructive,
                 width: Scaler.width(0.8, context) * 0.5 - 5,
                 height: 50,
-                color: ColorSet.red.withOpacity(0.7),
-                borderColor: ColorSet.red.withOpacity(0.2),
+                color: ColorSet.red.withValues(alpha: 0.7),
+                borderColor: ColorSet.red.withValues(alpha: 0.2),
                 onPressed: () {
                   onDelete();
                   Navigator.pop(context);

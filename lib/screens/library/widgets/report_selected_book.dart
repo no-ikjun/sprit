@@ -33,9 +33,10 @@ class _ReportSelectedBookState extends State<ReportSelectedBook> {
                     }),
                 child: const Text('책 정보 다시 불러오기'));
           }
-          if (!snapshot.hasData)
+          if (!snapshot.hasData) {
             return const SizedBox(
                 height: 140, child: Center(child: PlatformSpinner()));
+          }
           return SelectedBookByInfo(
               selectedBookInfo: snapshot.requireData, isLoading: false);
         },

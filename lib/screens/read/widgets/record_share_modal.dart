@@ -116,7 +116,7 @@ class _RecordShareModalState extends State<RecordShareModal> {
                       borderRadius: BorderRadius.circular(30),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.15),
+                          color: Colors.black.withValues(alpha: 0.15),
                           spreadRadius: 0,
                           blurRadius: 30,
                           offset: const Offset(0, 0),

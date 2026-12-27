@@ -50,11 +50,14 @@ class LibrarySectionOrderState with ChangeNotifier {
 
   Future<bool> saveOrder(List<LibrarySection> order) async {
     if (order.length != LibrarySection.values.length ||
-        order.toSet().length != order.length) return false;
+        order.toSet().length != order.length) {
+      return false;
+    }
     final prefs = await SharedPreferences.getInstance();
     if (!await prefs.setString(
-        'sectionOrder', jsonEncode(order.map((s) => s.toString()).toList())))
+        'sectionOrder', jsonEncode(order.map((s) => s.toString()).toList()))) {
       return false;
+    }
     updateSectionOrder(List.of(order));
     return true;
   }

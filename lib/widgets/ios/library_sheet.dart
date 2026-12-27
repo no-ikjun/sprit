@@ -47,7 +47,9 @@ class LibrarySheet {
   static List<T> _decode<T>(Object? draft, List<T> values) {
     if (draft is! List ||
         draft.toSet().length != draft.length ||
-        draft.any((i) => i is! int || i < 0 || i >= values.length)) return [];
+        draft.any((i) => i is! int || i < 0 || i >= values.length)) {
+      return [];
+    }
     return [for (final index in draft.cast<int>()) values[index]];
   }
 

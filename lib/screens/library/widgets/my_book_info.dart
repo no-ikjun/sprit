@@ -67,17 +67,19 @@ class _MyBookInfoWidgetState extends State<MyBookInfoWidget> {
     });
     try {
       final value = await getBookInfo(context, widget.bookUuid);
-      if (mounted)
+      if (mounted) {
         setState(() {
           bookInfo = value;
           isLoading = false;
         });
+      }
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           isLoading = false;
           _failed = true;
         });
+      }
     }
   }
 
@@ -152,8 +154,9 @@ class _MyBookInfoWidgetState extends State<MyBookInfoWidget> {
 
   @override
   Widget build(BuildContext context) {
-    if (_failed)
+    if (_failed) {
       return TextButton(onPressed: _getBookInfo, child: const Text('다시 불러오기'));
+    }
     return isLoading
         ? SizedBox(
             width: Scaler.width(0.85, context),

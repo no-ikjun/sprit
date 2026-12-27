@@ -123,7 +123,7 @@ class _StartArticleState extends State<StartArticle> {
               borderRadius: BorderRadius.circular(12),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.1),
+                  color: Colors.black.withValues(alpha: 0.1),
                   offset: const Offset(0, 0),
                   blurRadius: 4,
                   spreadRadius: 0,
@@ -205,7 +205,7 @@ class _StartArticleState extends State<StartArticle> {
             borderRadius: BorderRadius.circular(12),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.1),
+                color: Colors.black.withValues(alpha: 0.1),
                 offset: const Offset(0, 0),
                 blurRadius: 4,
                 spreadRadius: 0,

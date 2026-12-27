@@ -46,8 +46,9 @@ class LibraryBookListState with ChangeNotifier {
     if (states.isEmpty) return false;
     final prefs = await SharedPreferences.getInstance();
     if (!await prefs.setString(
-        'bookState', jsonEncode(states.map((s) => s.toString()).toList())))
+        'bookState', jsonEncode(states.map((s) => s.toString()).toList()))) {
       return false;
+    }
     updateLibraryBookState(List.of(states));
     return true;
   }

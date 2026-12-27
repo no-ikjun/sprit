@@ -169,8 +169,9 @@ class _RecordSettingScreenState extends State<RecordSettingScreen> {
         lastPage = 0;
       });
     } catch (_) {
-      if (mounted && _selectedUuid == uuid)
+      if (mounted && _selectedUuid == uuid) {
         _alert('책 정보를 불러오지 못했어요. 다시 선택해주세요.');
+      }
       return;
     }
     final page = await getLastPage(uuid, true);
@@ -195,8 +196,9 @@ class _RecordSettingScreenState extends State<RecordSettingScreen> {
     if (!isBookSelected) return _alert('독서를 시작하려면\n읽을 책을 선택해야 해요');
     if (target == 0) return _alert('독서를 시작하려면\n목표 독서량을 입력해야 해요');
     if (byPage && startPage == 0) return _alert('시작 페이지를 입력해주세요');
-    if (byPage && goalPage > 500)
+    if (byPage && goalPage > 500) {
       return _alert('독서 기록은 한 번에\n최대 500페이지까지만 가능해요');
+    }
     final uuid =
         context.read<SelectedBookInfoState>().getSelectedBookInfo.bookUuid;
     setState(() => startingRecord = true);
@@ -491,7 +493,7 @@ class _RecordSettingScreenState extends State<RecordSettingScreen> {
                             borderRadius: BorderRadius.circular(12),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.black.withOpacity(0.05),
+                                color: Colors.black.withValues(alpha: 0.05),
                                 spreadRadius: 0,
                                 blurRadius: 4,
                                 offset: const Offset(0, 0),
@@ -693,7 +695,7 @@ class _RecordSettingScreenState extends State<RecordSettingScreen> {
                             borderRadius: BorderRadius.circular(12),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.black.withOpacity(0.05),
+                                color: Colors.black.withValues(alpha: 0.05),
                                 spreadRadius: 0,
                                 blurRadius: 4,
                                 offset: const Offset(0, 0),
