@@ -52,6 +52,7 @@ class _StartArticleState extends State<StartArticle> {
       ArticleService.getLikeCount(widget.articleUuid),
       ArticleService.checkLike(widget.articleUuid, myUserUuid),
     ]);
+    if (!mounted) return;
     setState(() {
       profileInfo = results[0] as ProfileInfo;
       bookInfo = results[1] as BookInfo;
@@ -188,7 +189,7 @@ class _StartArticleState extends State<StartArticle> {
                 Text(
                   '님이 독서를 시작했어요',
                   style: TextStyles.articleMentStyle.copyWith(
-                    color: ColorSet.semiDarkGrey,
+                    color: ColorSet.secondary(ColorSet.semiDarkGrey),
                   ),
                 ),
               ],
@@ -244,7 +245,9 @@ class _StartArticleState extends State<StartArticle> {
                                   '저자 ',
                                   style: TextStyles
                                       .readBookSelectedDescriptionStyle
-                                      .copyWith(color: ColorSet.grey),
+                                      .copyWith(
+                                          color: ColorSet.secondary(
+                                              ColorSet.grey)),
                                 ),
                                 Text(
                                   bookInfo!.authors.isNotEmpty
@@ -258,10 +261,12 @@ class _StartArticleState extends State<StartArticle> {
                             SizedBox(
                               width: Scaler.width(0.85, context) - 104,
                               child: Text(
-                                '${bookInfo!.publisher} · ${(bookInfo!.publishedAt.length > 9) ? bookInfo!.publishedAt.substring(0, 10) : bookInfo!.publishedAt}',
+                                '${bookInfo!.publisher} · ${bookInfo!.publicationDate}',
                                 style: TextStyles
                                     .readBookSelectedDescriptionStyle
-                                    .copyWith(color: ColorSet.grey),
+                                    .copyWith(
+                                        color:
+                                            ColorSet.secondary(ColorSet.grey)),
                                 overflow: TextOverflow.clip,
                               ),
                             ),

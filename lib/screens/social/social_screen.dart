@@ -1,6 +1,3 @@
-import 'dart:io';
-
-import 'package:flutter/cupertino.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
@@ -16,12 +13,10 @@ import 'package:sprit/screens/social/widgets/phrase_article.dart';
 import 'package:sprit/screens/social/widgets/review_article.dart';
 import 'package:sprit/screens/social/widgets/start_article.dart';
 import 'package:sprit/widgets/remove_glow.dart';
-import 'package:scrolls_to_top/scrolls_to_top.dart';
+import 'package:sprit/widgets/tab_scroll_layout.dart';
 import 'package:sprit/widgets/scalable_inkwell.dart';
-
-Future<List<QuestInfo>> getActiveQuests() async {
-  return await QuestService.getActiveQuests();
-}
+import 'package:sprit/widgets/ios/native_components.dart';
+import 'package:sprit/widgets/ios/native_control.dart';
 
 Future<List<ArticleInfo>> getArticleList(
   String userUuid,
@@ -64,13 +59,10 @@ class _SocialScreenState extends State<SocialScreen> {
       // 어떤 페이지를 받을지 결정
       final int pageToLoad = refresh ? 1 : currentPage;
 
-      final results = await Future.wait([
-        getActiveQuests(),
+      final (fetchedQuests, fetchedArticles) = await (
+        QuestService.getActiveQuests(),
         getArticleList(userUuid, pageToLoad),
-      ]);
-
-      final fetchedQuests = results[0] as List<QuestInfo>;
-      final fetchedArticles = results[1] as List<ArticleInfo>;
+      ).wait;
 
       if (!mounted) return;
 
@@ -149,245 +141,192 @@ class _SocialScreenState extends State<SocialScreen> {
 
   @override
   Widget build(BuildContext context) {
-    Widget scrollView = CustomScrollView(
+    return TabScrollLayout(
       controller: _scrollController,
-      physics: const AlwaysScrollableScrollPhysics(),
-      slivers: <Widget>[
-        CupertinoSliverRefreshControl(
-          onRefresh: () async {
-            currentPage = 1;
-            hasMore = true;
-            await _fetchData();
-          },
-        ),
-        SliverToBoxAdapter(
-          child: Column(
-            children: [
-              const SizedBox(height: 15),
-              SizedBox(
-                width: Scaler.width(0.85, context),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      onRefresh: () async {
+        currentPage = 1;
+        hasMore = true;
+        await _fetchData();
+      },
+      behavior: RemoveGlow(),
+      refreshColor: ColorSet.primary,
+      child: Column(
+        children: [
+          const SizedBox(height: 15),
+          SizedBox(
+            width: Scaler.width(0.85, context),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text('소셜', style: TextStyles.questScreenTitleStyle),
+                InkWell(
+                  onTap: () {
+                    Navigator.pushNamed(
+                      context,
+                      RouteName.searchUserScreen,
+                    );
+                  },
+                  splashColor: Colors.transparent,
+                  highlightColor: Colors.transparent,
+                  child: SvgPicture.asset(
+                    'assets/images/add_friend_icon.svg',
+                    width: 26,
+                  ),
+                ).platformButton(symbol: 'person.badge.plus', label: '사용자 검색'),
+              ],
+            ),
+          ),
+          isLoading && articleInfo.isEmpty
+              ? Container()
+              : Column(
                   children: [
-                    const Text('소셜', style: TextStyles.questScreenTitleStyle),
-                    InkWell(
+                    const SizedBox(height: 20),
+                    ScalableInkWell(
                       onTap: () {
                         Navigator.pushNamed(
                           context,
-                          RouteName.searchUserScreen,
+                          RouteName.locationScreen,
                         );
                       },
-                      splashColor: Colors.transparent,
-                      highlightColor: Colors.transparent,
-                      child: SvgPicture.asset(
-                        'assets/images/add_friend_icon.svg',
-                        width: 26,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              isLoading && articleInfo.isEmpty
-                  ? Container()
-                  : Column(
-                      children: [
-                        const SizedBox(height: 20),
-                        ScalableInkWell(
-                          onTap: () {
-                            Navigator.pushNamed(
-                              context,
-                              RouteName.locationScreen,
-                            );
-                          },
-                          child: Container(
-                            width: Scaler.width(0.85, context),
-                            decoration: BoxDecoration(
-                              color: Color(0XFFD7FDFF),
-                              borderRadius: BorderRadius.circular(12),
-                              boxShadow: List.generate(
-                                1,
-                                (index) => BoxShadow(
-                                  color:
-                                      const Color(0x0D000000).withOpacity(0.05),
-                                  offset: const Offset(0, 0),
-                                  blurRadius: 3,
-                                  spreadRadius: 0,
-                                ),
-                              ),
+                      child: Container(
+                        width: Scaler.width(0.85, context),
+                        decoration: BoxDecoration(
+                          color: Color(0XFFD7FDFF),
+                          borderRadius: BorderRadius.circular(12),
+                          boxShadow: List.generate(
+                            1,
+                            (index) => BoxShadow(
+                              color: const Color(0x0D000000).withOpacity(0.05),
+                              offset: const Offset(0, 0),
+                              blurRadius: 3,
+                              spreadRadius: 0,
                             ),
-                            padding: const EdgeInsets.symmetric(
-                              vertical: 12,
-                              horizontal: 18,
-                            ),
-                            child: Center(
-                              child: Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
+                          ),
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 12,
+                          horizontal: 18,
+                        ),
+                        child: Center(
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Row(
                                 children: [
-                                  Row(
-                                    children: [
-                                      SvgPicture.asset(
-                                        'assets/images/location_icon.svg',
-                                        width: 30,
-                                      ),
-                                      const SizedBox(width: 14),
-                                    ],
+                                  SvgPicture.asset(
+                                    'assets/images/location_icon.svg',
+                                    width: 30,
                                   ),
-                                  Expanded(
-                                    child: const Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          '독서 스팟 찾기 (Beta)',
-                                          style: TextStyles
-                                              .socialLocationTitleStyle,
-                                        ),
-                                        Text(
-                                          '내 주변에 독서하기 좋은 장소는?',
-                                          style: TextStyles
-                                              .socialLocationDescriptionStyle,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  Container(
-                                    decoration: BoxDecoration(
-                                      color: ColorSet.primary,
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 8,
-                                      horizontal: 8,
-                                    ),
-                                    child: Center(
-                                      child: Text(
-                                        '지도 보기',
-                                        style: TextStyles
-                                            .socialLocationButtonStyle,
-                                      ),
-                                    ),
-                                  ),
+                                  const SizedBox(width: 14),
                                 ],
                               ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 20),
-                        SizedBox(
-                          width: Scaler.width(0.85, context),
-                          child: const Row(
-                            children: [
-                              Text(
-                                '퀘스트',
-                                style: TextStyles.socialSubTitleStyle,
+                              Expanded(
+                                child: const Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      '독서 스팟 찾기 (Beta)',
+                                      style:
+                                          TextStyles.socialLocationTitleStyle,
+                                    ),
+                                    Text(
+                                      '내 주변에 독서하기 좋은 장소는?',
+                                      style: TextStyles
+                                          .socialLocationDescriptionStyle,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Container(
+                                decoration: BoxDecoration(
+                                  color: usesUIKit
+                                      ? ColorSet.actionFilled
+                                      : ColorSet.primary,
+                                  borderRadius:
+                                      BorderRadius.circular(usesUIKit ? 10 : 8),
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 8,
+                                  horizontal: 8,
+                                ),
+                                child: Center(
+                                  child: Text(
+                                    '지도 보기',
+                                    style: TextStyles.socialLocationButtonStyle,
+                                  ),
+                                ),
                               ),
                             ],
                           ),
                         ),
-                        ActiveQuestsWidget(
-                          activeQuests: activeQuests,
-                          isLoading: isLoading && activeQuests.isEmpty,
-                        ),
-                        const SizedBox(height: 15),
-                        SizedBox(
-                          width: Scaler.width(0.85, context),
-                          child: const Row(
-                            children: [
-                              Text(
-                                '게시물',
-                                style: TextStyles.socialSubTitleStyle,
-                              ),
-                            ],
-                          ),
-                        ),
-                        Column(
-                          children: articleInfo.map((e) {
-                            if (e.type == 'record') {
-                              return StartArticle(
-                                articleUuid: e.articleUuid,
-                                userUuid: e.userUuid,
-                                bookUuid: e.bookUuid,
-                                createdAt: e.createdAt,
-                              );
-                            } else if (e.type == 'review') {
-                              return ReviewArticle(
-                                articleUuid: e.articleUuid,
-                                userUuid: e.userUuid,
-                                bookUuid: e.bookUuid,
-                                data: e.data,
-                                createdAt: e.createdAt,
-                              );
-                            } else if (e.type == 'phrase') {
-                              return PhraseArticle(
-                                articleUuid: e.articleUuid,
-                                userUuid: e.userUuid,
-                                bookUuid: e.bookUuid,
-                                data: e.data,
-                                createdAt: e.createdAt,
-                              );
-                            } else {
-                              return Container();
-                            }
-                          }).toList(),
-                        ),
-                        const SizedBox(height: 30),
-                      ],
+                      ),
                     ),
-              if (isLoading && hasMore)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 10),
-                  child: CupertinoActivityIndicator(
-                    radius: 15,
-                    animating: true,
-                  ),
+                    const SizedBox(height: 20),
+                    SizedBox(
+                      width: Scaler.width(0.85, context),
+                      child: const Row(
+                        children: [
+                          Text(
+                            '퀘스트',
+                            style: TextStyles.socialSubTitleStyle,
+                          ),
+                        ],
+                      ),
+                    ),
+                    ActiveQuestsWidget(
+                      activeQuests: activeQuests,
+                      isLoading: isLoading && activeQuests.isEmpty,
+                    ),
+                    const SizedBox(height: 15),
+                    SizedBox(
+                      width: Scaler.width(0.85, context),
+                      child: const Row(
+                        children: [
+                          Text(
+                            '게시물',
+                            style: TextStyles.socialSubTitleStyle,
+                          ),
+                        ],
+                      ),
+                    ),
+                    Column(
+                      children: articleInfo.map((e) {
+                        if (e.type == 'record') {
+                          return StartArticle(
+                            articleUuid: e.articleUuid,
+                            userUuid: e.userUuid,
+                            bookUuid: e.bookUuid,
+                            createdAt: e.createdAt,
+                          );
+                        } else if (e.type == 'review') {
+                          return ReviewArticle(
+                            articleUuid: e.articleUuid,
+                            userUuid: e.userUuid,
+                            bookUuid: e.bookUuid,
+                            data: e.data,
+                            createdAt: e.createdAt,
+                          );
+                        } else if (e.type == 'phrase') {
+                          return PhraseArticle(
+                            articleUuid: e.articleUuid,
+                            userUuid: e.userUuid,
+                            bookUuid: e.bookUuid,
+                            data: e.data,
+                            createdAt: e.createdAt,
+                          );
+                        } else {
+                          return Container();
+                        }
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 30),
+                  ],
                 ),
-            ],
-          ),
-        ),
-        SliverFillRemaining(
-          hasScrollBody: false,
-          child: Container(),
-        ),
-      ],
-    );
-
-    if (Platform.isAndroid) {
-      scrollView = RefreshIndicator(
-        onRefresh: () async {
-          currentPage = 1;
-          hasMore = true;
-          await _fetchData();
-        },
-        color: ColorSet.primary,
-        child: scrollView,
-      );
-    }
-
-    return SafeArea(
-      maintainBottomViewPadding: true,
-      child: Column(
-        children: [
-          Expanded(
-            child: ScrollConfiguration(
-              behavior: RemoveGlow(),
-              child: ScrollsToTop(
-                onScrollsToTop: (event) async {
-                  if (!mounted || !_scrollController.hasClients) return;
-                  try {
-                    await _scrollController.animateTo(
-                      _scrollController.position.minScrollExtent,
-                      duration: const Duration(milliseconds: 300),
-                      curve: Curves.easeOut,
-                    );
-                  } catch (e) {
-                    debugPrint("scroll-to-top failed: $e");
-                  }
-                },
-                child: scrollView,
-              ),
+          if (isLoading && hasMore)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 10),
+              child: PlatformSpinner(radius: 15),
             ),
-          ),
         ],
       ),
     );

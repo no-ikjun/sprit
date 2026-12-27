@@ -74,6 +74,7 @@ class _ReviewArticleState extends State<ReviewArticle> {
       ArticleService.getLikeCount(widget.articleUuid),
       ArticleService.checkLike(widget.articleUuid, myUserUuid),
     ]);
+    if (!mounted) return;
     setState(() {
       profileInfo = results[0] as ProfileInfo;
       bookInfo = results[1] as BookInfo;
@@ -214,7 +215,7 @@ class _ReviewArticleState extends State<ReviewArticle> {
                 Text(
                   '님이 리뷰를 남겼어요',
                   style: TextStyles.articleMentStyle.copyWith(
-                    color: ColorSet.semiDarkGrey,
+                    color: ColorSet.secondary(ColorSet.semiDarkGrey),
                   ),
                 ),
               ],

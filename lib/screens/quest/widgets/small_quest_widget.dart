@@ -64,7 +64,9 @@ class SmallQuestWidget extends StatelessWidget {
                         Text(
                           '${getQuestStatusMent(questApplyInfo)}  ',
                           style: TextStyles.questWidgetDescriptionStyle
-                              .copyWith(color: ColorSet.semiDarkGrey),
+                              .copyWith(
+                                  color: ColorSet.secondary(
+                                      ColorSet.semiDarkGrey)),
                         ),
                         Text(
                           getQuestStatusData(questInfo, questApplyInfo),

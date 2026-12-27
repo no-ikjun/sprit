@@ -1,37 +1,19 @@
 import 'dart:async';
-import 'dart:io';
+import 'package:sprit/widgets/ios/native_control.dart';
+import 'package:sprit/screens/search/widgets/search_feedback.dart';
 
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:scaler/scaler.dart';
+import 'package:sprit/widgets/scroll_edge_layout.dart';
 import 'package:sprit/apis/services/profile.dart';
 import 'package:sprit/common/ui/color_set.dart';
 import 'package:sprit/common/ui/text_styles.dart';
 import 'package:sprit/providers/user_info.dart';
 import 'package:sprit/screens/social/widgets/profile_widget.dart';
 import 'package:sprit/widgets/custom_app_bar.dart';
-
-Future<List<ProfileInfo>> getProfileList(
-  String userUuid,
-) async {
-  try {
-    return await ProfileService.getRecommendProfile(userUuid);
-  } catch (e) {
-    return [];
-  }
-}
-
-Future<List<ProfileInfo>> searchProfile(
-  String searchValue,
-  String userUuid,
-) async {
-  try {
-    return await ProfileService.searchProfile(searchValue, userUuid);
-  } catch (e) {
-    return [];
-  }
-}
+import 'package:sprit/widgets/ios/native_components.dart';
+import 'package:sprit/widgets/ios/native_input.dart';
 
 class SearchUserScreen extends StatefulWidget {
   const SearchUserScreen({
@@ -44,137 +26,138 @@ class SearchUserScreen extends StatefulWidget {
 
 class _SearchUserScreenState extends State<SearchUserScreen> {
   final ScrollController _scrollController = ScrollController();
-  final TextEditingController _searchController = TextEditingController();
   List<ProfileInfo> profileList = [];
-  String searchValue = '';
-  bool isLoading = false;
+  String _query = '';
+  bool _loading = true;
+  bool _failed = false;
   Timer? _debounce;
+  int _request = 0;
 
-  // Debounce 메서드 추가
-  void _onSearchChanged(String query) {
-    if (_debounce?.isActive ?? false) _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 500), () {
-      if (mounted) {
-        setState(() {
-          searchValue = query;
-        });
-        fetchData();
-      }
+  void _changed(String value) {
+    final query = value.trim();
+    if (query == _query) return;
+    _debounce?.cancel();
+    ++_request;
+    setState(() {
+      _query = query;
+      _loading = true;
+      _failed = false;
+      profileList = [];
     });
+    if (query.isEmpty) {
+      _fetch();
+    } else {
+      _debounce = Timer(const Duration(milliseconds: 400), _fetch);
+    }
   }
 
-  Future<void> fetchData() async {
+  Future<void> _fetch() async {
+    _debounce?.cancel();
+    final request = ++_request;
+    final user = context.read<UserInfoState>().userInfo.userUuid;
     setState(() {
-      isLoading = true;
+      _loading = true;
+      _failed = false;
     });
-
-    String userUuid = context.read<UserInfoState>().userInfo.userUuid;
-    List<ProfileInfo> result = [];
-
-    if (searchValue.isEmpty) {
-      result = await getProfileList(userUuid);
-    } else {
-      result = await searchProfile(searchValue, userUuid);
-    }
-
-    if (mounted) {
+    try {
+      final profiles = _query.isEmpty
+          ? await ProfileService.getRecommendProfile(user)
+          : await ProfileService.searchProfile(_query, user);
+      if (!mounted || request != _request) return;
       setState(() {
-        profileList = result;
-        isLoading = false;
+        profileList = profiles;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted || request != _request) return;
+      setState(() {
+        _failed = true;
+        _loading = false;
+        profileList = [];
       });
     }
-  }
-
-  Future<void> _onRefresh() async {
-    await fetchData();
   }
 
   @override
   void initState() {
     super.initState();
-    fetchData();
-    _searchController.addListener(() {
-      _onSearchChanged(_searchController.text);
-    });
+    _fetch();
   }
 
   @override
   void dispose() {
     _debounce?.cancel();
-    _searchController.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    Widget scrollView = CustomScrollView(
-      controller: _scrollController,
-      physics: const AlwaysScrollableScrollPhysics(),
-      slivers: <Widget>[
-        if (Platform.isIOS)
-          CupertinoSliverRefreshControl(
-            onRefresh: () async {
-              await _onRefresh();
-            },
-          ),
-        profileList.isEmpty
-            ? SliverFillRemaining(
+    Widget buildList(EdgeInsets insets) {
+      Widget scrollView = CustomScrollView(
+        controller: _scrollController,
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: <Widget>[
+          if (usesUIKit)
+            PlatformRefresh(
+              indicatorOffset: insets.top,
+              onRefresh: _fetch,
+            ),
+          SliverToBoxAdapter(child: SizedBox(height: insets.top)),
+          if (_loading || profileList.isEmpty)
+            SliverFillRemaining(
                 hasScrollBody: false,
                 child: Center(
-                  child: Text(
-                    '검색 결과가 없습니다',
-                    style: TextStyles.socialSubTitleStyle.copyWith(
-                      fontSize: 16,
-                      color: ColorSet.grey,
-                    ),
-                  ),
-                ),
-              )
-            : isLoading
-                ? const SliverFillRemaining(
-                    child: Center(
-                      child: CupertinoActivityIndicator(
-                        radius: 15,
-                        animating: true,
-                      ),
-                    ),
-                  )
-                : SliverList(
-                    delegate: SliverChildBuilderDelegate(
-                      (BuildContext context, int index) {
-                        return ProfileWidget(
-                          profileInfo: profileList[index],
-                        );
-                      },
-                      childCount: profileList.length,
-                    ),
-                  ),
-        SliverFillRemaining(
-          hasScrollBody: false,
-          child: Container(
-            color: ColorSet.background,
-          ),
-        )
-      ],
-    );
-
-    if (Platform.isAndroid) {
-      scrollView = RefreshIndicator(
-        onRefresh: () async {
-          await _onRefresh();
-        },
-        color: ColorSet.primary,
-        child: scrollView,
+                    child: _loading
+                        ? const PlatformSpinner(radius: 15)
+                        : _failed
+                            ? SearchFeedback(
+                                title: '사용자 정보를 불러오지 못했어요', retry: _fetch)
+                            : SearchFeedback(
+                                title: _query.isEmpty
+                                    ? '아직 추천할 독자가 없어요'
+                                    : '검색 결과가 없어요',
+                                message: _query.isEmpty
+                                    ? '닉네임을 입력해 독자를 찾아보세요.'
+                                    : '닉네임을 다시 확인해 보세요.',
+                              )))
+          else ...[
+            if (usesUIKit && _query.isEmpty)
+              SliverToBoxAdapter(
+                  child: Padding(
+                      padding: EdgeInsets.only(
+                          left: Scaler.width(.075, context), top: 12),
+                      child: const Text('추천 독자',
+                          style: TextStyles.socialSubTitleStyle))),
+            SliverList(
+                delegate: SliverChildBuilderDelegate((context, index) {
+              final profile = profileList[index];
+              return ProfileWidget(
+                  key: ValueKey(profile.userUuid), profileInfo: profile);
+            }, childCount: profileList.length)),
+            SliverToBoxAdapter(child: SizedBox(height: insets.bottom)),
+          ],
+        ],
       );
+
+      if (!usesUIKit) {
+        scrollView = RefreshIndicator(
+          onRefresh: _fetch,
+          color: ColorSet.primary,
+          child: scrollView,
+        );
+      }
+
+      return ScrollEdgeScrollbar(
+          insets: insets, controller: _scrollController, child: scrollView);
     }
 
     return Scaffold(
-      resizeToAvoidBottomInset: false,
+      resizeToAvoidBottomInset: usesUIKit,
       backgroundColor: ColorSet.background,
-      body: SafeArea(
-        maintainBottomViewPadding: true,
-        child: Column(
-          children: [
+      body: ScrollEdgeLayout(
+          headerHeight: kToolbarHeight + 63,
+          header: Column(mainAxisSize: MainAxisSize.min, children: [
             const CustomAppBar(
               label: '사용자 검색',
             ),
@@ -185,16 +168,17 @@ class _SearchUserScreenState extends State<SearchUserScreen> {
               width: Scaler.width(0.85, context),
               height: 45,
               child: TextField(
-                controller: _searchController,
+                onChanged: _changed,
                 textInputAction: TextInputAction.search,
-                onSubmitted: (value) async {
-                  await fetchData();
+                onSubmitted: (value) {
+                  _changed(value);
+                  if (_debounce?.isActive == true || !_loading) _fetch();
                 },
                 autofocus: true,
                 decoration: InputDecoration(
                   hintText: '닉네임 검색',
                   hintStyle: TextStyles.textFieldStyle.copyWith(
-                    color: ColorSet.grey,
+                    color: ColorSet.secondary(ColorSet.grey),
                   ),
                   focusedBorder: const OutlineInputBorder(
                     borderSide: BorderSide(color: ColorSet.grey, width: 1.0),
@@ -216,20 +200,13 @@ class _SearchUserScreenState extends State<SearchUserScreen> {
                     color: ColorSet.grey,
                   ),
                 ),
-              ),
+              ).platformInput(),
             ),
             const SizedBox(
               height: 10,
             ),
-            Expanded(
-              child: Scrollbar(
-                controller: _scrollController,
-                child: scrollView,
-              ),
-            ),
-          ],
-        ),
-      ),
+          ]),
+          body: buildList),
     );
   }
 }

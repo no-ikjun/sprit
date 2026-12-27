@@ -1,8 +1,7 @@
-import 'dart:io';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:scaler/scaler.dart';
+import 'package:sprit/widgets/scroll_edge_layout.dart';
 import 'package:sprit/apis/services/article.dart';
 import 'package:sprit/apis/services/follow.dart';
 import 'package:sprit/apis/services/profile.dart';
@@ -12,20 +11,8 @@ import 'package:sprit/screens/social/widgets/phrase_article.dart';
 import 'package:sprit/screens/social/widgets/review_article.dart';
 import 'package:sprit/screens/social/widgets/start_article.dart';
 import 'package:sprit/widgets/custom_app_bar.dart';
-
-Future<ProfileInfo> getProfileInfo(String profileUuid) async {
-  try {
-    return await ProfileService.getProfileInfo(profileUuid);
-  } catch (e) {
-    return const ProfileInfo(
-      userUuid: '',
-      nickname: '',
-      image: '',
-      description: '',
-      recommendList: [],
-    );
-  }
-}
+import 'package:sprit/widgets/ios/native_components.dart';
+import 'package:sprit/widgets/ios/native_control.dart';
 
 Future<List<ArticleInfo>> getUserArticleList(
   String profileUuid,
@@ -63,40 +50,31 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
   int followingCount = 0;
   List<ArticleInfo> articleList = [];
   bool hasMore = true;
-  int page = 1;
+  int page = 2;
   bool isLoading = false;
   bool articleLoading = false;
 
   Future<void> _fetchData() async {
-    page = 1;
-    hasMore = true;
+    if (isLoading) return;
+    setState(() => isLoading = true);
     try {
-      final newProfileInfo = await getProfileInfo(widget.profileUuid);
-      final newArticles = await getUserArticleList(
-        widget.profileUuid,
-        page,
-      );
-      final followCounts = await getFollowCount(widget.profileUuid);
-
-      profileInfo = newProfileInfo;
-      followerCount = followCounts[0];
-      followingCount = followCounts[1];
-      articleList = newArticles;
-
-      if (newArticles.length < 10) {
-        hasMore = false;
-      }
-      setState(() {
-        page = 2;
-      });
+      final id = widget.profileUuid;
+      final (profile, articles, counts) = await (
+        ProfileService.getProfileInfo(id),
+        getUserArticleList(id, 1),
+        getFollowCount(id),
+      ).wait;
+      if (!mounted) return;
+      profileInfo = profile;
+      followerCount = counts.firstOrNull ?? 0;
+      followingCount = counts.elementAtOrNull(1) ?? 0;
+      articleList = articles;
+      hasMore = articles.length >= 10;
+      page = 2;
     } catch (e) {
       debugPrint('프로필 정보 조회 실패 $e');
     } finally {
-      if (mounted) {
-        setState(() {
-          isLoading = false;
-        });
-      }
+      if (mounted) setState(() => isLoading = false);
     }
   }
 
@@ -106,17 +84,12 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       articleLoading = true;
     });
     try {
-      debugPrint("page: $page");
+      final current = articleList;
       final newArticles = await getUserArticleList(widget.profileUuid, page);
-
-      if (newArticles.isEmpty) {
-        hasMore = false;
-      } else {
-        articleList.addAll(newArticles);
-        setState(() {
-          page++;
-        });
-      }
+      if (!mounted || current != articleList) return;
+      articleList.addAll(newArticles);
+      hasMore = newArticles.length >= 10;
+      page++;
     } catch (e) {
       debugPrint('프로필 정보 조회 실패 $e');
     } finally {
@@ -152,44 +125,41 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (isLoading || profileInfo == null) {
-      return const Scaffold(
-        backgroundColor: ColorSet.background,
-        body: SafeArea(
-          child: Column(
-            children: [
-              CustomAppBar(label: ''),
-              Expanded(
-                child: Center(
-                  child: CupertinoActivityIndicator(
-                    radius: 18,
-                    animating: true,
-                  ),
-                ),
-              ),
-            ],
-          ),
+    // Keep the same native bar mounted while data loads or refreshes.
+    return Scaffold(
+      resizeToAvoidBottomInset: false,
+      backgroundColor: ColorSet.background,
+      body: ScrollEdgeLayout(
+          header: CustomAppBar(label: profileInfo?.nickname ?? '프로필'),
+          body: (insets) => _buildBody(context, insets)),
+    );
+  }
+
+  Widget _buildBody(BuildContext context, EdgeInsets insets) {
+    if (profileInfo == null) {
+      if (isLoading) return const Center(child: PlatformSpinner(radius: 18));
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('프로필을 불러오지 못했어요',
+                style: TextStyles.myLibraryDescriptionStyle
+                    .copyWith(color: ColorSet.textSecondary)),
+            TextButton(
+                onPressed: _fetchData,
+                child: const Text('다시 시도',
+                    style: TextStyle(color: ColorSet.textAction))),
+          ],
         ),
       );
     }
-    Widget scrollView = CustomScrollView(
+    final scrollView = CustomScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
       controller: _scrollController,
       slivers: [
-        SliverPersistentHeader(
-          pinned: true,
-          delegate: _CustomAppBarDelegate(
-            child: CustomAppBar(
-              label: profileInfo?.nickname ?? '',
-            ),
-          ),
-        ),
-        CupertinoSliverRefreshControl(
-          onRefresh: () async {
-            hasMore = true;
-            await _fetchData();
-          },
-        ),
+        if (usesUIKit)
+          PlatformRefresh(onRefresh: _fetchData, indicatorOffset: insets.top),
+        SliverToBoxAdapter(child: SizedBox(height: insets.top)),
         SliverToBoxAdapter(
           child: Column(
             children: [
@@ -216,65 +186,73 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                     const SizedBox(
                       width: 20,
                     ),
-                    SizedBox(
-                      width: Scaler.width(0.85, context) - 120,
-                      height: 95,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        children: [
-                          Text(
-                            profileInfo?.nickname ?? '',
-                            style: TextStyles.myLibraryNicknameStyle,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          Text(
-                            profileInfo?.description ?? '',
-                            style: TextStyles.myLibraryDescriptionStyle,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          Row(
-                            children: [
-                              Row(
-                                children: [
-                                  const Text(
-                                    "팔로워 ",
-                                    style: TextStyles.myLibraryFollowerStyle,
-                                  ),
-                                  Text(
-                                    "$followerCount명",
-                                    style: TextStyles.myLibraryFollowerStyle
-                                        .copyWith(
-                                      fontWeight: FontWeight.w600,
+                    Expanded(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 95),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              profileInfo?.nickname ?? '',
+                              style: TextStyles.myLibraryNicknameStyle,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            Text(
+                              profileInfo?.description ?? '',
+                              style: TextStyles.myLibraryDescriptionStyle,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Row(
+                                  children: [
+                                    Row(
+                                      children: [
+                                        const Text(
+                                          "팔로워 ",
+                                          style:
+                                              TextStyles.myLibraryFollowerStyle,
+                                        ),
+                                        Text(
+                                          "$followerCount명",
+                                          style: TextStyles
+                                              .myLibraryFollowerStyle
+                                              .copyWith(
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                  ),
-                                ],
-                              ),
-                              const Text(
-                                " · ",
-                                style: TextStyles.myLibraryFollowerStyle,
-                              ),
-                              Row(
-                                children: [
-                                  const Text(
-                                    "팔로잉 ",
-                                    style: TextStyles.myLibraryFollowerStyle,
-                                  ),
-                                  Text(
-                                    "$followingCount명",
-                                    style: TextStyles.myLibraryFollowerStyle
-                                        .copyWith(
-                                      fontWeight: FontWeight.w600,
+                                    const Text(
+                                      " · ",
+                                      style: TextStyles.myLibraryFollowerStyle,
                                     ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ],
+                                    Row(
+                                      children: [
+                                        const Text(
+                                          "팔로잉 ",
+                                          style:
+                                              TextStyles.myLibraryFollowerStyle,
+                                        ),
+                                        Text(
+                                          "$followingCount명",
+                                          style: TextStyles
+                                              .myLibraryFollowerStyle
+                                              .copyWith(
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                )),
+                          ],
+                        ),
                       ),
-                    )
+                    ),
                   ],
                 ),
               ),
@@ -331,67 +309,19 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
               if (articleLoading)
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 10),
-                  child: CupertinoActivityIndicator(
-                    radius: 15,
-                    animating: true,
-                  ),
+                  child: PlatformSpinner(radius: 15),
                 ),
             ],
           ),
         ),
-        SliverFillRemaining(
-          hasScrollBody: false,
-          child: Container(
-            color: Colors.transparent,
-          ),
-        ),
+        SliverToBoxAdapter(child: SizedBox(height: insets.bottom)),
       ],
     );
-
-    if (Platform.isAndroid) {
-      scrollView = RefreshIndicator(
-        onRefresh: () async {
-          hasMore = true;
-          await _fetchData();
-        },
-        color: ColorSet.primary,
-        child: scrollView,
-      );
-    }
-
-    return Scaffold(
-      resizeToAvoidBottomInset: false,
-      backgroundColor: ColorSet.background,
-      body: SafeArea(
-        maintainBottomViewPadding: true,
-        child: scrollView,
-      ),
+    if (usesUIKit) return scrollView;
+    return RefreshIndicator(
+      onRefresh: _fetchData,
+      color: ColorSet.primary,
+      child: scrollView,
     );
-  }
-}
-
-class _CustomAppBarDelegate extends SliverPersistentHeaderDelegate {
-  final Widget child;
-
-  _CustomAppBarDelegate({required this.child});
-
-  @override
-  Widget build(
-      BuildContext context, double shrinkOffset, bool overlapsContent) {
-    return Container(
-      color: ColorSet.background, // 앱바 배경색 지정
-      child: child,
-    );
-  }
-
-  @override
-  double get maxExtent => 60.0;
-
-  @override
-  double get minExtent => 60.0;
-
-  @override
-  bool shouldRebuild(covariant SliverPersistentHeaderDelegate oldDelegate) {
-    return true;
   }
 }

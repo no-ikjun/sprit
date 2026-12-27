@@ -10,6 +10,8 @@ import 'package:sprit/common/value/amplitude_events.dart';
 import 'package:sprit/common/value/router.dart';
 import 'package:sprit/providers/user_info.dart';
 import 'package:sprit/widgets/custom_button.dart';
+import 'package:sprit/widgets/ios/native_input.dart';
+import 'package:sprit/widgets/ios/native_components.dart';
 
 class QuestApplyPhone extends StatefulWidget {
   final String questUuid;
@@ -87,7 +89,7 @@ class _QuestApplyPhoneState extends State<QuestApplyPhone> {
                   autofocus: true,
                   keyboardType: TextInputType.number,
                   maxLines: 1,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     hintText: "010-0000-0000",
                     hintStyle: TextStyles.timerBottomSheetHintTextStyle,
                     contentPadding: EdgeInsets.all(15),
@@ -110,7 +112,7 @@ class _QuestApplyPhoneState extends State<QuestApplyPhone> {
                       ),
                     ),
                   ),
-                ),
+                ).platformInput(),
               ),
               const SizedBox(
                 height: 20,
@@ -153,11 +155,16 @@ class _QuestApplyPhoneState extends State<QuestApplyPhone> {
                     ),
                   ],
                 ),
-              ),
+              ).platformButton(
+                  title: '개인정보 수집 및 이용 동의',
+                  symbol: isAllowed ? 'checkmark.circle.fill' : 'circle',
+                  checked: isAllowed,
+                  plain: true,
+                  width: 220),
               const SizedBox(
                 height: 10,
               ),
-              const Text(
+              Text(
                 '전화번호는 퀘스트 리워드 지급을 위해서만 사용되며\n퀘스트 종료 즉시 삭제됩니다.',
                 style: TextStyles.myLibraryWarningStyle,
                 textAlign: TextAlign.center,
@@ -171,6 +178,7 @@ class _QuestApplyPhoneState extends State<QuestApplyPhone> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     CustomButton(
+                      role: ButtonRole.secondary,
                       width: Scaler.width(0.8, context) * 0.5 - 5,
                       height: 50,
                       color: ColorSet.lightGrey,

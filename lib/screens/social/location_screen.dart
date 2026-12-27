@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_naver_map/flutter_naver_map.dart';
 import 'package:flutter_svg/svg.dart';
@@ -10,6 +9,8 @@ import 'package:sprit/apis/services/location.dart';
 import 'package:sprit/common/ui/color_set.dart';
 import 'package:sprit/common/ui/text_styles.dart';
 import 'package:sprit/widgets/custom_app_bar.dart';
+import 'package:sprit/widgets/ios/native_components.dart';
+import 'package:sprit/widgets/ios/native_control.dart';
 import 'package:sprit/widgets/map_marker.dart';
 
 class LocationScreen extends StatefulWidget {
@@ -77,7 +78,10 @@ class _LocationScreenState extends State<LocationScreen> {
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(12),
                         child: (_isInitLoading || _initialPosition == null)
-                            ? const Center(child: CircularProgressIndicator())
+                            ? Center(
+                                child: usesUIKit
+                                    ? const PlatformSpinner(radius: 18)
+                                    : const CircularProgressIndicator())
                             : Stack(
                                 children: [
                                   NaverMap(
@@ -272,15 +276,12 @@ class _LocationScreenState extends State<LocationScreen> {
                               ? const SizedBox(
                                   width: 100,
                                   height: 16,
-                                  child: CupertinoActivityIndicator(
-                                    radius: 8,
-                                    animating: true,
-                                  ),
+                                  child: PlatformSpinner(radius: 8),
                                 )
                               : Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    const Text(
+                                    Text(
                                       '현재 위치에서 검색',
                                       style: TextStyles.timerLeaveButtonStyle,
                                     ),
@@ -354,7 +355,6 @@ class _LocationScreenState extends State<LocationScreen> {
         );
         return;
       }
-      debugPrint('위치 목록: ${list.length}건');
       // 마커 생성 및 지도에 추가
       for (int i = 0; i < list.length; i++) {
         final item = list[i];
@@ -418,7 +418,6 @@ class _LocationScreenState extends State<LocationScreen> {
           desiredAccuracy: LocationAccuracy.best,
         );
         _initialPosition = NLatLng(pos.latitude, pos.longitude);
-        debugPrint('초기 위치 설정: ${pos.latitude}, ${pos.longitude}');
       }
     } catch (e) {
       debugPrint('초기 위치 가져오기 실패: $e');

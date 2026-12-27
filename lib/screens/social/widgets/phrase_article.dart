@@ -73,6 +73,7 @@ class _PhraseArticleState extends State<PhraseArticle> {
       ArticleService.getLikeCount(widget.articleUuid),
       ArticleService.checkLike(widget.articleUuid, myUserUuid),
     ]);
+    if (!mounted) return;
     setState(() {
       profileInfo = results[0] as ProfileInfo;
       bookInfo = results[1] as BookInfo;
@@ -213,7 +214,7 @@ class _PhraseArticleState extends State<PhraseArticle> {
                 Text(
                   '님이 문구를 공유했어요',
                   style: TextStyles.articleMentStyle.copyWith(
-                    color: ColorSet.semiDarkGrey,
+                    color: ColorSet.secondary(ColorSet.semiDarkGrey),
                   ),
                 ),
               ],
