@@ -55,7 +55,6 @@ class MyApp extends StatelessWidget {
         },
         debugShowCheckedModeBanner: false,
         title: 'SPRIT',
-        //home: const SplashScreen(),
         initialRoute: RouteName.splash,
         routes: namedRoutes,
         onGenerateRoute: AppRouter.generateRoute,

@@ -82,14 +82,4 @@ class ApiClient {
   void reset() {
     _dio = null;
   }
-
-  /// 토큰 삭제
-  Future<void> clearTokens() async {
-    await _storage.deleteAll();
-  }
-
-  /// 액세스 토큰 가져오기
-  Future<String?> getAccessToken() async {
-    return await _storage.read(key: 'access_token');
-  }
 }

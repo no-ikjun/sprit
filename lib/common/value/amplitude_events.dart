@@ -3,8 +3,6 @@ class AmplitudeEvent {
   static const String menuHomeClick = "MENU_HOME_CLICK";
   static const String menuLibraryClick = "MENU_LIBRARY_CLICK";
   static const String menuRecordClick = "MENU_RECORD_CLICK";
-  // 퀘스트 사용 안함
-  static const String menuQuestClick = "MENU_QUEST_CLICK";
   static const String menuSocialClick = "MENU_SOCIAL_CLICK";
   static const String menuAnalyticsClick = "MENU_ANALYTICS_CLICK";
 
@@ -49,7 +47,6 @@ class AmplitudeEvent {
   static const String recordSelectButton = "RECORD_SELECT_BUTTON";
   static const String recordSelectSearch = "RECORD_SELECT_SEARCH";
   static const String recordGoalType = "RECORD_GOAL_TYPE";
-  static const String recordGoalScale = "RECORD_GOAL_SCALE";
   static const String recordStartButton = "RECORD_START_BUTTON";
   static const String recordCloseButton = "RECORD_CLOSE_BUTTON";
   static const String recordPauseButton = "RECORD_PAUSE_BUTTON";
@@ -68,11 +65,9 @@ class AmplitudeEvent {
 
   //Analytics Screen
   static const String analyticsToggleValue = "ANALYTICS_TOGGLE_VALUE";
-  static const String analyticsSelectIndex = "ANALYTICS_SELECT_INDEX";
 
   //Quest Screen
   static const String questDetailClick = "QUEST_DETAIL_CLICK";
-  static const String questShowAll = "QUEST_SHOW_ALL";
   static const String questApplyButton = "QUEST_APPLY_BUTTON";
   static const String questAgreePhoneNumber = "QUEST_AGREE_PHONE_NUMBER";
   static const String questInputPhoneNumber = "QUEST_INPUT_PHONE_NUMBER";
