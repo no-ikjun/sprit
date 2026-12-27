@@ -1,30 +1,45 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
-import 'package:provider/provider.dart';
-import 'package:sprit/amplitude_service.dart';
 import 'package:sprit/common/ui/color_set.dart';
 import 'package:sprit/common/ui/text_styles.dart';
-import 'package:sprit/common/value/amplitude_events.dart';
-import 'package:sprit/common/value/router.dart';
-import 'package:sprit/providers/user_info.dart';
 import 'package:sprit/widgets/scalable_inkwell.dart';
 
-class CustomBottomNavigationBar extends StatefulWidget {
+class CustomBottomNavigationBar extends StatelessWidget {
   final int selectedIndex;
-  final Function(int) onItemTapped;
+  final ValueChanged<int> onTab;
+  final VoidCallback onRecord;
 
   const CustomBottomNavigationBar({
     super.key,
     required this.selectedIndex,
-    required this.onItemTapped,
+    required this.onTab,
+    required this.onRecord,
   });
 
-  @override
-  _CustomBottomNavigationBarState createState() =>
-      _CustomBottomNavigationBarState();
-}
+  Widget _tab(int index, String title, String asset, double height) {
+    final selected = selectedIndex == index;
+    final variant = selected ? 'blue' : 'grey';
+    return ScalableInkWell(
+      onTap: () => onTab(index),
+      scale: 0.85,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SizedBox(height: 10),
+          SvgPicture.asset('assets/images/${asset}_icon_$variant.svg',
+              height: height),
+          const SizedBox(height: 4),
+          Text(title,
+              style: TextStyles.bottomAppBarLabelStyle.copyWith(
+                color: selected ? ColorSet.primaryLight : ColorSet.grey,
+                fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+              )),
+          const SizedBox(height: 2),
+        ],
+      ),
+    );
+  }
 
-class _CustomBottomNavigationBarState extends State<CustomBottomNavigationBar> {
   @override
   Widget build(BuildContext context) {
     return BottomAppBar(
@@ -39,194 +54,18 @@ class _CustomBottomNavigationBarState extends State<CustomBottomNavigationBar> {
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: <Widget>[
-              ScalableInkWell(
-                onTap: () {
-                  AmplitudeService().logEvent(
-                    AmplitudeEvent.menuHomeClick,
-                    properties: {
-                      'userUuid':
-                          context.read<UserInfoState>().userInfo.userUuid,
-                    },
-                  );
-                  if (widget.selectedIndex == 0) {
-                    widget.onItemTapped(0);
-                  } else {
-                    widget.onItemTapped(0);
-                  }
-                },
-                scale: 0.85,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const SizedBox(height: 10),
-                    SvgPicture.asset(
-                      widget.selectedIndex == 0
-                          ? 'assets/images/home_icon_blue.svg'
-                          : 'assets/images/home_icon_grey.svg',
-                      height: 26,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '홈',
-                      style: TextStyles.bottomAppBarLabelStyle.copyWith(
-                        color: (widget.selectedIndex == 0)
-                            ? ColorSet.primaryLight
-                            : ColorSet.grey,
-                        fontWeight: (widget.selectedIndex == 0)
-                            ? FontWeight.w800
-                            : FontWeight.w500,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                  ],
-                ),
-              ),
-              ScalableInkWell(
-                onTap: () {
-                  AmplitudeService().logEvent(
-                    AmplitudeEvent.menuAnalyticsClick,
-                    properties: {
-                      'userUuid':
-                          context.read<UserInfoState>().userInfo.userUuid,
-                    },
-                  );
-                  if (widget.selectedIndex == 1) {
-                    widget.onItemTapped(1);
-                  } else {
-                    widget.onItemTapped(1);
-                  }
-                },
-                scale: 0.85,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const SizedBox(height: 10),
-                    SvgPicture.asset(
-                      widget.selectedIndex == 1
-                          ? 'assets/images/graph_icon_blue.svg'
-                          : 'assets/images/graph_icon_grey.svg',
-                      height: 26,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '기록',
-                      style: TextStyles.bottomAppBarLabelStyle.copyWith(
-                        color: (widget.selectedIndex == 1)
-                            ? ColorSet.primaryLight
-                            : ColorSet.grey,
-                        fontWeight: (widget.selectedIndex == 1)
-                            ? FontWeight.w800
-                            : FontWeight.w500,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                  ],
-                ),
-              ),
+            children: [
+              _tab(0, '홈', 'home', 26),
+              _tab(1, '기록', 'graph', 26),
               const SizedBox(width: 23),
-              ScalableInkWell(
-                onTap: () {
-                  AmplitudeService().logEvent(
-                    AmplitudeEvent.menuSocialClick,
-                    properties: {
-                      'userUuid':
-                          context.read<UserInfoState>().userInfo.userUuid,
-                    },
-                  );
-                  if (widget.selectedIndex == 2) {
-                    widget.onItemTapped(2);
-                  } else {
-                    widget.onItemTapped(2);
-                  }
-                },
-                scale: 0.85,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const SizedBox(height: 10),
-                    SvgPicture.asset(
-                      widget.selectedIndex == 2
-                          ? 'assets/images/social_icon_blue.svg'
-                          : 'assets/images/social_icon_grey.svg',
-                      height: 24,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '소셜',
-                      style: TextStyles.bottomAppBarLabelStyle.copyWith(
-                        color: (widget.selectedIndex == 2)
-                            ? ColorSet.primaryLight
-                            : ColorSet.grey,
-                        fontWeight: (widget.selectedIndex == 2)
-                            ? FontWeight.w800
-                            : FontWeight.w500,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                  ],
-                ),
-              ),
-              ScalableInkWell(
-                onTap: () {
-                  AmplitudeService().logEvent(
-                    AmplitudeEvent.menuLibraryClick,
-                    properties: {
-                      'userUuid':
-                          context.read<UserInfoState>().userInfo.userUuid,
-                    },
-                  );
-                  if (widget.selectedIndex == 3) {
-                    widget.onItemTapped(3);
-                  } else {
-                    widget.onItemTapped(3);
-                  }
-                },
-                scale: 0.85,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const SizedBox(height: 10),
-                    SvgPicture.asset(
-                      widget.selectedIndex == 3
-                          ? 'assets/images/bookmark_icon_blue.svg'
-                          : 'assets/images/bookmark_icon_grey.svg',
-                      height: 24,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '내 서재',
-                      style: TextStyles.bottomAppBarLabelStyle.copyWith(
-                        color: (widget.selectedIndex == 3)
-                            ? ColorSet.primaryLight
-                            : ColorSet.grey,
-                        fontWeight: (widget.selectedIndex == 3)
-                            ? FontWeight.w800
-                            : FontWeight.w500,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                  ],
-                ),
-              ),
+              _tab(2, '소셜', 'social', 24),
+              _tab(3, '내 서재', 'bookmark', 24),
             ],
           ),
           Positioned(
             top: -10,
             child: ScalableInkWell(
-              onTap: () {
-                AmplitudeService().logEvent(
-                  AmplitudeEvent.menuRecordClick,
-                  properties: {
-                    'userUuid': context.read<UserInfoState>().userInfo.userUuid,
-                  },
-                );
-                Navigator.pushNamed(
-                  context,
-                  RouteName.recordSetting,
-                  arguments: '',
-                );
-              },
+              onTap: onRecord,
               child: Container(
                 width: 60,
                 height: 60,
@@ -236,7 +75,7 @@ class _CustomBottomNavigationBarState extends State<CustomBottomNavigationBar> {
                   color: ColorSet.primary,
                   boxShadow: [
                     BoxShadow(
-                      color: ColorSet.primary.withOpacity(0.3),
+                      color: ColorSet.primary.withValues(alpha: 0.3),
                       spreadRadius: 0,
                       blurRadius: 4,
                       offset: const Offset(0, 4),

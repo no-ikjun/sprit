@@ -1,12 +1,13 @@
+import 'package:flutter/cupertino.dart' show CupertinoButton, CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:provider/provider.dart';
 import 'package:scaler/scaler.dart';
 import 'package:sprit/amplitude_service.dart';
-import 'package:sprit/apis/services/notice.dart';
 import 'package:sprit/common/ui/color_set.dart';
 import 'package:sprit/common/ui/text_styles.dart';
 import 'package:sprit/common/util/functions.dart';
+import 'package:sprit/common/util/platform.dart';
 import 'package:sprit/common/value/amplitude_events.dart';
 import 'package:sprit/common/value/router.dart';
 import 'package:sprit/popups/policy/logout.dart';
@@ -14,11 +15,71 @@ import 'package:sprit/providers/new_notice.dart';
 import 'package:sprit/providers/user_info.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-Future<String> getLatestNoticeUuid(BuildContext context) async {
-  try {
-    return await NoticeService.getlatestNoticeUuid();
-  } catch (e) {
-    return '';
+/// Keep the home menu and the drawer's close action under the same fingertip.
+class HomeDrawerButton extends StatelessWidget {
+  const HomeDrawerButton({super.key, required this.onPressed}) : _close = false;
+  const HomeDrawerButton.close({super.key, required this.onPressed})
+      : _close = true;
+
+  final VoidCallback onPressed;
+  final bool _close;
+
+  @override
+  Widget build(BuildContext context) {
+    const iconSize = 30.0;
+    const targetSize = 44.0;
+    final inset = Scaler.width(0.075, context);
+    if (_close && !usesUIKit) {
+      return InkWell(
+        highlightColor: Colors.transparent,
+        splashColor: Colors.transparent,
+        onTap: onPressed,
+        child: const Icon(Icons.close_rounded, color: ColorSet.grey, size: 28),
+      );
+    }
+    final hasNotice = !_close && context.watch<NewNoticeState>().newNotice;
+    final label = hasNotice ? '메뉴, 새 공지 있음' : '메뉴';
+    final menu = Stack(
+      alignment: Alignment.topRight,
+      children: [
+        if (hasNotice)
+          const DecoratedBox(
+            decoration:
+                BoxDecoration(shape: BoxShape.circle, color: ColorSet.primary),
+            child: SizedBox.square(dimension: 5),
+          ),
+        SvgPicture.asset('assets/images/hamburger_icon.svg', width: iconSize),
+      ],
+    );
+    if (!usesUIKit) {
+      return IconButton(
+        tooltip: label,
+        iconSize: iconSize,
+        splashColor: Colors.transparent,
+        hoverColor: Colors.transparent,
+        highlightColor: Colors.transparent,
+        padding: EdgeInsets.only(right: inset),
+        icon: menu,
+        onPressed: onPressed,
+      );
+    }
+
+    // Keep the original icon inset while expanding the hit area on both sides.
+    // An embedded UIKit view here can obscure the Flutter rows in the drawer.
+    return Padding(
+      padding: EdgeInsets.only(right: inset - (targetSize - iconSize) / 2),
+      child: SizedBox.square(
+        dimension: targetSize,
+        child: CupertinoButton(
+          padding: EdgeInsets.zero,
+          onPressed: onPressed,
+          child: _close
+              ? const Icon(CupertinoIcons.xmark,
+                  size: 22, color: ColorSet.textPrimary, semanticLabel: '닫기')
+              : Tooltip(message: label, child: menu),
+        ),
+      ),
+    );
   }
 }
 
@@ -31,38 +92,34 @@ class NavDrawer extends StatelessWidget {
       width: Scaler.width(0.66, context),
       elevation: 0,
       backgroundColor: ColorSet.white,
-      child: ListView(
-        padding: EdgeInsets.zero,
-        children: [
-          SafeArea(
-            child: Container(
-              padding: EdgeInsets.symmetric(
-                horizontal: Scaler.width(0.075, context),
-                vertical: Scaler.height(0.01, context),
+      child: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            if (usesUIKit)
+              SizedBox(
+                height: kToolbarHeight,
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: HomeDrawerButton.close(
+                      onPressed: () => Navigator.pop(context)),
+                ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            Expanded(
+              child: ListView(
+                padding: EdgeInsets.symmetric(
+                  horizontal: Scaler.width(0.075, context),
+                  vertical: Scaler.height(0.01, context),
+                ),
                 children: [
-                  const SizedBox(
-                    height: 10,
-                  ),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      InkWell(
-                        highlightColor: Colors.transparent,
-                        splashColor: Colors.transparent,
-                        onTap: () {
-                          Navigator.pop(context);
-                        },
-                        child: const Icon(
-                          Icons.close_rounded,
-                          color: ColorSet.grey,
-                          size: 28,
-                        ),
-                      ),
-                    ],
-                  ),
+                  if (!usesUIKit) ...[
+                    const SizedBox(height: 10),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: HomeDrawerButton.close(
+                          onPressed: () => Navigator.pop(context)),
+                    ),
+                  ],
                   const SizedBox(
                     height: 20,
                   ),
@@ -264,8 +321,8 @@ class NavDrawer extends StatelessWidget {
                 ],
               ),
             ),
-          )
-        ],
+          ],
+        ),
       ),
     );
   }
