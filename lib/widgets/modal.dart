@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:scaler/scaler.dart';
 import 'package:sprit/common/ui/color_set.dart';
+import 'package:sprit/widgets/ios/modal_style.dart';
 import 'package:sprit/widgets/ios/native_components.dart';
 import 'package:sprit/widgets/ios/native_control.dart';
 
@@ -13,8 +14,8 @@ class Modal extends StatelessWidget {
     super.key,
     required this.content,
     this.closeButton = false,
-    this.verticalPadding = 12,
-    this.horizontalPadding = 12,
+    this.verticalPadding = ModalStyle.inset,
+    this.horizontalPadding = ModalStyle.inset,
   });
 
   @override
@@ -29,9 +30,7 @@ class Modal extends StatelessWidget {
           child: NativeSurface(
             child: SingleChildScrollView(
               padding: EdgeInsets.symmetric(
-                horizontal: horizontalPadding
-                    .clamp(0.0, Scaler.width(0.025, context))
-                    .toDouble(),
+                horizontal: horizontalPadding,
                 vertical: verticalPadding,
               ),
               child: Column(

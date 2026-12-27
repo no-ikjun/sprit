@@ -130,7 +130,10 @@ final class SpritControl: NSObject, FlutterPlatformView {
     update?(properties)
     channel.setMethodCallHandler { [weak self] call, result in
       switch call.method {
-      case "update": self?.update?(call.arguments as? Properties ?? [:])
+      case "update":
+        let values = call.arguments as? Properties ?? [:]
+        if let tint = values["tint"] as? NSNumber { self?.host.tintColor = UIColor(argb: tint) }
+        self?.update?(values)
       case "blur": self?.host.endEditing(true)
       default: result(FlutterMethodNotImplemented); return
       }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:sprit/common/ui/color_set.dart';
+import 'package:sprit/widgets/ios/modal_style.dart';
 import 'package:sprit/widgets/ios/native_components.dart';
 import 'package:sprit/widgets/ios/native_control.dart';
 
@@ -38,13 +39,15 @@ class CustomButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final title = nativeTitle ?? (child is Text ? (child as Text).data : null);
     if (usesUIKit && title != null) {
-      // Small buttons and Increase Contrast retain the darker fill.
+      // A paired modal action has the same prominence as a full-width action.
+      final modalAccent = ModalStyle.accentOf(context);
       final prominent = role == ButtonRole.primary &&
-          width >= 200 &&
-          !MediaQuery.highContrastOf(context);
+          (modalAccent != null ||
+              (width >= 200 && !MediaQuery.highContrastOf(context)));
       final (fill, foreground) = switch (role) {
         ButtonRole.primary => (
-            prominent ? ColorSet.actionProminent : ColorSet.actionFilled,
+            modalAccent ??
+                (prominent ? ColorSet.actionProminent : ColorSet.actionFilled),
             ColorSet.textOnFilled
           ),
         ButtonRole.selection => (ColorSet.surfaceCard, ColorSet.textPrimary),
@@ -59,7 +62,9 @@ class CustomButton extends StatelessWidget {
         title: title,
         asset: nativeAsset,
         pickerSymbol: role == ButtonRole.selection ? pickerSymbol : null,
-        radius: role == ButtonRole.provider ? borderRadius : 10,
+        radius: role == ButtonRole.provider
+            ? borderRadius
+            : ModalStyle.buttonRadius,
         foregroundColor: foreground,
         fontSize: prominent
             ? 18

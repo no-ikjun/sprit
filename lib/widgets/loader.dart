@@ -18,7 +18,6 @@ class Loader extends StatelessWidget {
     if (usesUIKit) {
       return Center(
         child: NativeSurface(
-          radius: 22,
           child: Padding(
             padding: const EdgeInsets.all(20),
             child: Column(

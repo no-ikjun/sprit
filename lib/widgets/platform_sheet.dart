@@ -14,6 +14,7 @@ Future<void> showPlatformSheet(BuildContext context, Widget child,
           ? BorderRadius.circular(20)
           : const BorderRadius.vertical(top: Radius.circular(20)),
     ),
-    builder: (_) => usesUIKit ? NativeSurface(child: child) : child,
+    builder: (_) =>
+        usesUIKit ? NativeSurface(sheet: true, child: child) : child,
   );
 }

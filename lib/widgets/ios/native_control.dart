@@ -3,6 +3,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:sprit/common/ui/color_set.dart';
+import 'package:sprit/widgets/ios/modal_style.dart';
 
 export 'package:sprit/common/util/platform.dart';
 
@@ -30,6 +31,16 @@ class _NativeControlState extends State<NativeControl> {
   static const _type = 'sprit/controls';
   MethodChannel? _channel;
   bool _pendingUpdate = false;
+  Color? _tint;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final tint = ModalStyle.accentOf(context) ?? ColorSet.actionPrimary;
+    final changed = _tint != null && _tint != tint;
+    _tint = tint;
+    if (changed) _update();
+  }
 
   void _connect(int id) {
     if (!mounted) return;
@@ -42,10 +53,15 @@ class _NativeControlState extends State<NativeControl> {
     if (_pendingUpdate) _update();
   }
 
+  Map<String, Object?> get _properties => {
+        'tint': _tint!.toARGB32(),
+        ...widget.properties,
+      };
+
   void _update() {
     // The Flutter state may change while iOS is creating the view.
     _pendingUpdate = _channel == null;
-    _channel?.invokeMethod<void>('update', widget.properties);
+    _channel?.invokeMethod<void>('update', _properties);
   }
 
   @override
@@ -72,11 +88,7 @@ class _NativeControlState extends State<NativeControl> {
       key: ValueKey(widget.kind),
       viewType: _type,
       creationParamsCodec: const StandardMessageCodec(),
-      creationParams: {
-        'kind': widget.kind,
-        'tint': ColorSet.actionPrimary.toARGB32(),
-        ...widget.properties,
-      },
+      creationParams: {'kind': widget.kind, ..._properties},
       onPlatformViewCreated: _connect,
       gestureRecognizers: widget.captureDrag
           ? {Factory<EagerGestureRecognizer>(EagerGestureRecognizer.new)}

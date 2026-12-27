@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart' show InkWell;
 import 'package:sprit/common/ui/color_set.dart';
+import 'package:sprit/widgets/ios/modal_style.dart';
 import 'package:sprit/widgets/ios/native_control.dart';
 
 class NativeButton extends StatelessWidget {
@@ -138,19 +139,23 @@ class NativeMenu<T> extends StatelessWidget {
 }
 
 class NativeSurface extends StatelessWidget {
-  const NativeSurface({super.key, required this.child, this.radius = 28});
+  const NativeSurface({super.key, required this.child, this.sheet = false});
   final Widget child;
-  final double radius;
+  final bool sheet;
 
   @override
   Widget build(BuildContext context) {
     // The sheet and its content move together during the route transition.
-    return DecoratedBox(
+    return Container(
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: ColorSet.surfaceCard,
-        borderRadius: BorderRadius.circular(radius),
+        borderRadius: sheet
+            ? const BorderRadius.vertical(
+                top: Radius.circular(ModalStyle.radius))
+            : BorderRadius.circular(ModalStyle.radius),
       ),
-      child: child,
+      child: ModalStyle(child: child),
     );
   }
 }
