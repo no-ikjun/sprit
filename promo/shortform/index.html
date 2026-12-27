@@ -1,0 +1,708 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Sprit Shortform</title>
+<style>
+@font-face{font-family:Plex;src:url(fonts/IBMPlexSansKR-Thin.ttf);font-weight:100}
+@font-face{font-family:Plex;src:url(fonts/IBMPlexSansKR-ExtraLight.ttf);font-weight:200}
+@font-face{font-family:Plex;src:url(fonts/IBMPlexSansKR-Light.ttf);font-weight:300}
+@font-face{font-family:Plex;src:url(fonts/IBMPlexSansKR-Regular.ttf);font-weight:400}
+@font-face{font-family:Plex;src:url(fonts/IBMPlexSansKR-Medium.ttf);font-weight:500}
+@font-face{font-family:Plex;src:url(fonts/IBMPlexSansKR-SemiBold.ttf);font-weight:600}
+@font-face{font-family:Plex;src:url(fonts/IBMPlexSansKR-Bold.ttf);font-weight:700}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#111}
+body{font-family:Plex,'Apple SD Gothic Neo',sans-serif;-webkit-font-smoothing:antialiased;color:#2B2B2B}
+#stage{position:relative;width:540px;height:960px;overflow:hidden;background:#0D1517}
+.layer{position:absolute;inset:0}
+.abs{position:absolute}
+em{font-style:normal;color:#36CED8}
+img{display:block}
+.mask{overflow:hidden;padding-bottom:6px}
+.mask>span{display:inline-block}
+
+/* ---------- S1 dark intro ---------- */
+#s1{background:#0D1517;color:#fff;z-index:10}
+#s1 .t1{left:44px;top:282px;font-size:58px;font-weight:200;letter-spacing:-1px}
+#s1 .t2{left:36px;top:352px;font-size:120px;font-weight:700;letter-spacing:-6px;line-height:1.15;display:flex}
+#s1 .t3{left:44px;top:512px;font-size:50px;font-weight:300;letter-spacing:-1px}
+#s1 .strike{left:30px;top:410px;width:470px;height:18px;background:#36CED8;transform-origin:0 50%;border-radius:3px}
+#s1 .t4{left:44px;top:640px;font-size:24px;font-weight:300;color:#8fa3a7}
+
+/* ---------- S2 cyan ---------- */
+#s2{background:#36CED8;color:#fff;z-index:20}
+#s2 .c{position:absolute;left:0;right:0;text-align:center}
+#s2 .a{top:150px;font-size:56px;font-weight:300}
+#s2 .big{top:338px;font-weight:700;line-height:1;letter-spacing:-8px;display:flex;justify-content:center;align-items:baseline}
+#s2 .big .n{font-size:196px;font-variant-numeric:tabular-nums}
+#s2 .big .u{font-size:82px;letter-spacing:0;margin-left:8px}
+#s2 .b{top:686px;font-size:48px;font-weight:500;letter-spacing:-1px}
+#s2 .d{top:770px;font-size:22px;font-weight:300;opacity:.9}
+#s2 svg{position:absolute;left:0;top:0}
+
+/* ---------- light world ---------- */
+#world{z-index:30;background:#F2F8FA}
+.glow{position:absolute;border-radius:50%;pointer-events:none}
+#g1{width:620px;height:620px;left:-260px;top:-160px;background:radial-gradient(closest-side,rgba(114,247,255,.5),rgba(114,247,255,0))}
+#g2{width:560px;height:560px;left:260px;top:520px;background:radial-gradient(closest-side,rgba(54,206,216,.22),rgba(54,206,216,0))}
+#tint{background:#E3F6F8}
+.bw{position:absolute;top:470px;left:0;font-size:200px;font-weight:700;letter-spacing:-6px;color:transparent;-webkit-text-stroke:2px rgba(54,206,216,.25);white-space:nowrap;line-height:1}
+
+.lockup svg{width:100%;height:auto;overflow:visible}
+.lockup path{transform-box:fill-box}
+#s3 .lockup{left:90px;top:362px;width:360px}
+#s3 .tag{left:0;right:0;top:500px;text-align:center;font-size:26px;font-weight:300;color:#474747}
+#s3 .tag span{display:inline-block;white-space:pre}
+
+.head{position:absolute;left:38px;top:58px;z-index:6}
+.head .kick{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;letter-spacing:.24em;color:#36CED8;margin-bottom:12px}
+.head .kick b{display:inline-flex;align-items:center;justify-content:center;width:34px;height:24px;border-radius:12px;background:#36CED8;color:#fff;letter-spacing:0;font-size:13px}
+.head .ln{overflow:hidden;font-size:46px;font-weight:700;letter-spacing:-1.5px;line-height:1.2;color:#1B2A2D;padding-bottom:2px}
+.head .ln span{display:inline-block;white-space:nowrap}
+.head .sub{font-size:17px;font-weight:400;color:#5d7175;margin-top:8px;letter-spacing:-.2px}
+
+/* ---------- iPhone 15 Pro mockup (screen 393x852pt @ .7277) ---------- */
+#p3dWrap{perspective:1500px;perspective-origin:270px 560px}
+#p3d{transform-style:preserve-3d}
+.iphone{position:absolute;left:115px;top:270px;width:310px;height:644px}
+.iphone .btn{position:absolute;width:4px;border-radius:2px;background:linear-gradient(90deg,#55595e,#c9ccd0 45%,#7b7f84)}
+.iphone .bl{left:-2.5px}.iphone .br{right:-2.5px}
+.iphone .rim{position:absolute;inset:0;border-radius:55px;padding:3px;background:linear-gradient(145deg,#c7c9cc 0%,#7c8085 18%,#e2e3e5 34%,#6d7176 52%,#b9bcbf 70%,#5a5e63 88%,#a7aaae 100%);box-shadow:0 60px 80px -36px rgba(10,60,70,.5),0 24px 40px -22px rgba(0,0,0,.4)}
+.iphone .bezel{width:100%;height:100%;border-radius:52px;background:#030405;padding:9px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.iphone .screen{position:relative;width:286px;height:620px;border-radius:43px;overflow:hidden;background:#F2F8FA;transform:translateZ(0)}
+.sc{position:absolute;left:0;top:0;width:286px;height:620px;background-size:100% auto;background-repeat:no-repeat}
+.sc .shade{position:absolute;inset:0;background:#000;opacity:0}
+.sbar{position:absolute;left:0;top:0;width:286px;height:40px;z-index:8;pointer-events:none}
+.island{position:absolute;left:97px;top:8px;width:92px;height:27px;border-radius:14px;background:#000;z-index:9}
+.island:after{content:'';position:absolute;right:9px;top:8.5px;width:10px;height:10px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#2a3550,#0b0e16 60%)}
+.glare{position:absolute;inset:0;z-index:7;pointer-events:none;background:linear-gradient(118deg,rgba(255,255,255,0) 38%,rgba(255,255,255,.07) 47%,rgba(255,255,255,0) 58%)}
+.tt{position:absolute;left:68.4px;top:299px;width:148.5px;height:51px;display:flex;align-items:center;justify-content:center;font-size:29.1px;font-weight:500;color:#474747;font-variant-numeric:tabular-nums;letter-spacing:.3px}
+.gcell{position:absolute;width:9.46px;height:9.46px;border-radius:2.2px;background:#F4F4F4}
+.sheet{position:absolute;left:0;top:169.6px;width:286px;height:450.4px;background-size:100% 100%}
+.slot{position:absolute;border-radius:4px;background:#F2F8FA}
+.slot:before{content:'';position:absolute;inset:3px;border:1.5px dashed #b8dde2;border-radius:4px}
+.slotcv{position:absolute;border-radius:3px;box-shadow:1px 2px 3px rgba(0,0,0,.15)}
+.slotglow{position:absolute;border-radius:6px;box-shadow:0 0 0 2px #36CED8,0 0 24px 6px rgba(54,206,216,.7);opacity:0}
+.tap{position:absolute;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:rgba(255,255,255,.5);border:2px solid rgba(255,255,255,.95);box-shadow:0 4px 16px rgba(0,40,50,.35);z-index:50;opacity:0}
+.tap i{position:absolute;inset:-2px;border-radius:50%;border:2px solid rgba(54,206,216,.9)}
+
+/* ---------- pop-out widgets (built in pt, scaled on stage) ---------- */
+.pop{position:absolute;left:0;top:0;z-index:40;transform-origin:0 0}
+.chipx{display:flex;align-items:center;gap:8px;background:#fff;border-radius:999px;padding:12px 20px;font-size:18px;font-weight:500;white-space:nowrap;box-shadow:0 14px 30px -10px rgba(20,80,90,.3)}
+.shadow{box-shadow:0 30px 60px -18px rgba(20,80,90,.38),0 4px 14px rgba(0,0,0,.06)}
+.cv{border-radius:3px;box-shadow:1px 2px 3px rgba(0,0,0,.15);object-fit:cover}
+.g{color:#BABABA}
+.w-share{width:322px;height:427px;background:#F2F8FA;border-radius:30px;position:relative;overflow:hidden;text-align:center;padding-top:24px}
+.ws-pill{display:inline-block;background:#36CED8;color:#fff;font-size:16px;font-weight:700;border-radius:20px;padding:6px 18px}
+.ws-date{font-size:14px;font-weight:500;margin-top:14px}
+.ws-amt{font-size:30px;font-weight:600;margin-top:8px;font-variant-numeric:tabular-nums}
+.ws-book{display:flex;gap:12px;align-items:center;text-align:left;margin:16px 0 0 30px}
+.ws-book b,.wf-row b{display:block;font-size:16px;font-weight:600;margin-bottom:4px}
+.ws-book small,.wf-row small{display:block;font-size:10px;font-weight:500;color:#2B2B2B;line-height:1.5}
+.ws-book small i,.wf-row small i{font-style:normal;color:#BABABA}
+.ws-illu{position:absolute;left:0;bottom:0;width:322px}
+.w-grass{width:343px;height:130px;background:#fff;border-radius:12px;position:relative}
+.w-grass .c{position:absolute;width:13px;height:13px;border-radius:3px;background:#F4F4F4}
+.wg-r{position:absolute;left:183px;top:12px;bottom:12px;display:flex;flex-direction:column;justify-content:space-between;font-size:13px;color:#474747}
+.wg-r .k{font-size:14px;font-weight:500;color:#2B2B2B}.wg-r .k b{font-variant-numeric:tabular-nums}.wg-r .k span{font-size:12px;color:#969696;font-weight:400}
+.wg-r .l{font-size:14px;font-weight:400}
+.wg-r .v{display:flex;align-items:center;gap:5px;font-size:12px}.wg-r .v s{width:6px;height:6px;border-radius:50%}.wg-r .v b{font-weight:500}.wg-r .v small{font-size:10px;color:#BABABA}
+.w-feed{width:353px}
+.wf-h{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500;margin:0 0 8px 4px}
+.wf-h span{color:#969696;font-weight:400}
+.wf-av{width:28px;height:28px;border-radius:50%;position:relative;background:#E8E8E8}
+.wf-av img{width:100%;height:100%}
+.wf-av i{position:absolute;right:-2px;bottom:-1px;width:11px;height:11px;border-radius:50%;border:2px solid #F2F8FA}
+.wf-card{background:#fff;border-radius:12px;padding:12px 14px;box-shadow:0 0 4px rgba(0,0,0,.08)}
+.wf-row{display:flex;gap:12px;align-items:center}
+.wf-q{font-size:12.5px;font-weight:400;color:#474747;line-height:1.6;margin-top:10px}
+.wf-f{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:13px}
+.hrt{display:flex;align-items:center;gap:6px;color:#D9D9D9;font-weight:500;font-variant-numeric:tabular-nums}
+.hrt svg{width:22px;height:22px}
+.when{color:#BABABA}
+.onecv{width:34px;height:50px;background:#151515;color:#fff;font-weight:700;font-size:9px;line-height:.95;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:2px}
+.wrapf{background:#F2F8FA;border-radius:18px;padding:12px 10px}
+.w-quest{width:360px;background:#fff;border-radius:20px;padding:16px 18px}
+.wq-t{font-size:14px;font-weight:600;color:#2B2B2B;display:flex;align-items:center;gap:8px}
+.wq-t b{background:#FF6B6B;color:#fff;font-size:10px;font-weight:600;border-radius:8px;padding:1px 7px}
+.wq-row{display:flex;align-items:center;margin-top:14px}
+.wq-c{flex:1;display:flex;align-items:center;gap:10px}
+.wq-c img{width:26px}
+.wq-c small{display:block;font-size:12px;color:#474747}.wq-c b{font-size:15px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wq-div{width:1px;height:38px;background:#D9D9D9;margin:0 14px}
+.wq-bar{height:8px;border-radius:4px;background:#E8E8E8;margin-top:14px;overflow:hidden}
+.wq-bar i{display:block;height:100%;width:0;border-radius:4px;background:linear-gradient(90deg,#36CED8,#FF6B6B)}
+.wq-hot{font-size:11px;color:#FF6B6B;margin-top:6px;display:flex;justify-content:space-between}
+.wq-btn{height:46px;border-radius:10px;background:#36CED8;color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:500;margin-top:12px}
+.w-bm{width:353px;background:#F2F8FA;border-radius:20px;padding:16px 16px 18px}
+.wb-h{font-size:19px;font-weight:500}.wb-s{font-size:10px;color:#BABABA;margin-top:2px}
+.wb-g{display:flex;justify-content:space-between;margin-top:14px}
+.wb-g .it{width:97px;text-align:center}
+.wb-g .it img{width:97px;height:141px}
+.wb-g .pb{height:5px;border-radius:3px;background:#E3EAEC;margin:8px 4px 4px;overflow:hidden}.wb-g .pb i{display:block;height:100%;width:0;background:#36CED8;border-radius:3px}
+.wb-g small{display:block;font-size:13px;color:#969696}.wb-g b{font-size:13px;font-weight:500;font-variant-numeric:tabular-nums}
+.w-state{width:353px;background:#fff;border-radius:16px;padding:14px 16px}
+.wst-h{font-size:16px;font-weight:500;margin-bottom:10px;display:flex;justify-content:space-between}.wst-h small{font-size:12px;color:#969696;font-weight:400}
+.wst-row{display:flex;gap:12px;align-items:center}
+.wst-row b{display:block;font-size:15px;font-weight:600}.wst-row small{display:block;font-size:10px;color:#969696;margin-top:2px}
+.wst-row .rc{font-size:13px;color:#474747;margin-top:10px}
+.chip{margin-left:auto;border-radius:8px;padding:7px 12px;font-size:14px;font-weight:500;white-space:nowrap;background:#F4F4F4;color:#474747}
+.confetti{position:absolute;left:0;top:0;z-index:45;pointer-events:none}
+.confetti i{position:absolute;left:0;top:0;border-radius:2px}
+.heart{position:absolute;left:0;top:0;z-index:46;width:30px;height:30px}
+.fly{position:absolute;left:0;top:0;z-index:44;transform-origin:50% 50%;border-radius:4px;box-shadow:0 16px 30px -8px rgba(0,0,0,.35)}
+
+/* ---------- shutters / end ---------- */
+#shut{z-index:60;display:flex;pointer-events:none}
+#shut i{flex:1;background:#0D1517;transform-origin:50% 0;transform:scaleY(0)}
+#end{z-index:61;background:#0D1517;color:#fff;text-align:center}
+#end .eg{left:-90px;top:40px;width:720px;height:720px;background:radial-gradient(closest-side,rgba(54,206,216,.28),rgba(54,206,216,0))}
+#end .tg{left:0;right:0;top:300px;font-size:28px;font-weight:200;color:rgba(255,255,255,.88)}
+#end .lockup{left:95px;top:368px;width:350px}
+#end .ko{left:0;right:0;top:470px;font-size:20px;font-weight:300;letter-spacing:.5em;color:rgba(255,255,255,.6);padding-left:.5em}
+#end .cta{left:50%;top:640px;white-space:nowrap;background:#36CED8;color:#fff;font-size:21px;font-weight:500;border-radius:999px;padding:16px 30px;box-shadow:0 10px 30px rgba(54,206,216,.35)}
+#end .st{left:0;right:0;top:722px;font-size:15px;color:#7d9195;letter-spacing:.06em}
+
+#ui{position:fixed;left:560px;top:20px;color:#ddd;font:13px system-ui;width:300px}
+#ui input{width:100%}
+</style>
+</head>
+<body>
+<div id="stage">
+
+  <!-- ===== S1 · dark kinetic intro ===== -->
+  <div class="layer" id="s1">
+    <div class="abs mask t1"><span>책 읽기,</span></div>
+    <div class="abs mask t2" id="t2"></div>
+    <div class="abs strike" id="strike"></div>
+    <div class="abs mask t3"><span>로 끝났나요?</span></div>
+    <div class="abs t4" id="t4">괜찮아요. 방법이 틀렸을 뿐이에요.</div>
+  </div>
+
+  <!-- ===== S2 · cyan "하루 10분" ===== -->
+  <div class="layer" id="s2">
+    <svg width="540" height="960"><circle id="ringc" cx="270" cy="445" r="195" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="5" stroke-linecap="round" transform="rotate(-90 270 445)"/><circle id="ringd" r="10" fill="#fff"/></svg>
+    <div class="c a mask"><span>하루</span></div>
+    <div class="c big" id="big"><span class="n" id="n10">10</span><span class="u">분</span></div>
+    <div class="c b mask"><span>이면 충분해요</span></div>
+    <div class="c d" id="s2d">꾸준한 독서, 이제 쉬워져요</div>
+  </div>
+
+  <!-- ===== light world ===== -->
+  <div class="layer" id="world">
+    <div class="layer" id="tint"></div>
+    <div class="glow" id="g1"></div><div class="glow" id="g2"></div>
+    <div class="bw" id="bw4">FOCUS</div><div class="bw" id="bw5">DONE!</div><div class="bw" id="bw6">GROW</div><div class="bw" id="bw7">TOGETHER</div><div class="bw" id="bw8">MY LIBRARY</div><div class="bw" id="bw9">EVERYDAY</div>
+
+    <div class="layer" id="s3">
+      <div class="abs lockup" id="lk1"><svg viewBox="0 0 431 94" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g>
+<g>
+<g>
+<g>
+<path class="lg-l" d="M163.27 83.8975C157.1 83.8975 151.88 82.8375 147.59 80.7275C143.3 78.6175 139.65 75.8775 136.63 72.5275C141.59 67.5075 149.05 66.1475 155.61 68.7475C158.28 69.8075 161.17 70.3275 164.27 70.3275C168.02 70.3275 170.8 69.5675 172.61 68.0375C174.42 66.5075 175.32 64.4875 175.32 61.9575C175.32 60.0275 174.78 58.4175 173.71 57.1275C172.64 55.8375 170.46 54.9475 167.18 54.4875L160.24 53.5875C152.8 52.6475 147.36 50.3975 143.91 46.8475C140.46 43.2875 138.73 38.5675 138.73 32.6575C138.73 29.5075 139.33 26.6175 140.54 23.9975C141.75 21.3775 143.47 19.1375 145.72 17.2575C147.96 15.3775 150.71 13.9175 153.96 12.8775C157.21 11.8375 160.91 11.3175 165.07 11.3175C170.36 11.3175 175.02 12.1575 179.04 13.8375C183.06 15.5175 186.51 17.9675 189.39 21.1875L179.24 31.4575C177.56 29.5375 175.54 27.9575 173.16 26.7275C170.78 25.4975 167.78 24.8875 164.16 24.8875C160.74 24.8875 158.2 25.4875 156.52 26.6775C154.84 27.8675 154.01 29.5275 154.01 31.6475C154.01 34.0375 154.66 35.7575 155.97 36.8175C157.28 37.8775 159.4 38.6375 162.35 39.1075L169.29 40.2175C176.53 41.3575 181.89 43.5875 185.37 46.9075C188.85 50.2275 190.6 54.9375 190.6 61.0475C190.6 64.3975 190 67.4875 188.79 70.3075C187.58 73.1275 185.82 75.5375 183.51 77.5475C181.2 79.5575 178.33 81.1175 174.92 82.2275C171.5 83.3375 167.62 83.8875 163.26 83.8875L163.27 83.8975Z" fill="#35CED8"/>
+<path class="lg-l" d="M202.57 84.6275V12.5275H235.74C239.02 12.5275 241.97 13.0775 244.58 14.1875C247.19 15.2975 249.42 16.8175 251.26 18.7575C253.1 20.6975 254.53 23.0675 255.53 25.8475C256.53 28.6275 257.04 31.6575 257.04 34.9475C257.04 38.2375 256.54 41.3475 255.53 44.0975C254.53 46.8475 253.1 49.1875 251.26 51.1375C249.42 53.0775 247.19 54.6075 244.58 55.7075C241.97 56.8175 239.02 57.3675 235.74 57.3675H217.85V69.3575C217.85 77.7975 211.01 84.6375 202.57 84.6375V84.6275ZM217.85 44.0875H233.93C236.21 44.0875 238 43.4975 239.31 42.3275C240.62 41.1575 241.27 39.4275 241.27 37.1475V32.7275C241.27 30.4475 240.62 28.7275 239.31 27.5475C238 26.3775 236.21 25.7875 233.93 25.7875H217.85V44.0775V44.0875Z" fill="#35CED8"/>
+<path class="lg-l" d="M267.8 84.6275V12.5275H301.07C304.29 12.5275 307.2 13.0675 309.81 14.1375C312.42 15.2075 314.65 16.7375 316.49 18.7075C318.33 20.6875 319.76 23.0475 320.76 25.7975C321.76 28.5475 322.27 31.5975 322.27 34.9475C322.27 39.7075 321.21 43.8575 319.1 47.4075C316.99 50.9575 313.79 53.5375 309.5 55.1475L323.27 82.6875H306.28L294.02 56.9575H283.06V69.3475C283.06 77.7875 276.22 84.6275 267.78 84.6275H267.8ZM299.16 44.0875C301.44 44.0875 303.23 43.4975 304.54 42.3275C305.85 41.1575 306.5 39.4275 306.5 37.1475V32.7275C306.5 30.4475 305.85 28.7275 304.54 27.5475C303.23 26.3775 301.44 25.7875 299.16 25.7875H283.08V44.0775H299.16V44.0875Z" fill="#35CED8"/>
+<path class="lg-l" d="M332.12 82.6875V70.5275H343.14V24.6975H332.12V12.5375H369.43V24.6975H358.41V70.5275H372.79C372.79 77.2475 366.34 82.6875 359.63 82.6875H332.11H332.12Z" fill="#35CED8"/>
+<path class="lg-l" d="M410.33 26.1075V69.3575C410.33 77.7975 403.49 84.6375 395.05 84.6375V26.1075H376.05V12.5375H430.32C430.32 20.0275 424.25 26.1075 416.75 26.1075H410.32H410.33Z" fill="#35CED8"/>
+</g>
+<path class="lg-big" d="M76.0799 92.4175C72.9499 92.4175 69.81 91.2174 67.42 88.8274L4.39994 25.8075C-0.380059 21.0275 -0.380059 13.2675 4.39994 8.48747C9.17994 3.70747 16.9399 3.70747 21.7199 8.48747L84.7399 71.5075C89.5199 76.2875 89.5199 84.0474 84.7399 88.8274C82.3499 91.2174 79.2099 92.4175 76.0799 92.4175Z" fill="#35CED8"/>
+<path class="lg-small" d="M81.2299 40.2975C78.1599 40.2975 75.0899 39.1275 72.7399 36.7875L56.4399 20.4875C51.7499 15.7975 51.7499 8.2075 56.4399 3.5175C61.1299 -1.1725 68.7199 -1.1725 73.4099 3.5175L89.7099 19.8175C94.3999 24.5075 94.3999 32.0975 89.7099 36.7875C87.3699 39.1275 84.2999 40.2975 81.2199 40.2975H81.2299Z" fill="#35CED8"/>
+<path class="lg-dot" d="M14.06 93.2275C21.8251 93.2275 28.12 86.9326 28.12 79.1675C28.12 71.4024 21.8251 65.1075 14.06 65.1075C6.29487 65.1075 0 71.4024 0 79.1675C0 86.9326 6.29487 93.2275 14.06 93.2275Z" fill="#35CED8"/>
+</g>
+</g>
+</g>
+</svg></div>
+      <div class="abs tag" id="tag"></div>
+    </div>
+
+    <div class="head" id="h4"><div class="kick"><b>01</b>TIMER</div><div class="ln"><span>타이머 켜고</span></div><div class="ln"><span><em>읽기만</em> 하세요</span></div><div class="sub">목표만 정하면, 시간은 스프릿이 기록해요</div></div>
+    <div class="head" id="h5"><div class="kick"><b>02</b>RECORD</div><div class="ln"><span>다 읽으면</span></div><div class="ln"><span>기록이 <em>완성</em>돼요</span></div><div class="sub">오늘의 독서를 카드로 남기고 공유해요</div></div>
+    <div class="head" id="h6"><div class="kick"><b>03</b>ANALYTICS</div><div class="ln"><span>매일 쌓이는</span></div><div class="ln"><span><em>독서 잔디</em> 🌱</span></div><div class="sub">하루하루의 기록이 한눈에 보여요</div></div>
+    <div class="head" id="h7"><div class="kick"><b>04</b>SOCIAL · QUEST</div><div class="ln"><span>함께 읽으면</span></div><div class="ln"><span><em>더 멀리</em> 가요</span></div><div class="sub">친구의 독서 소식과 퀘스트로 동기부여</div></div>
+    <div class="head" id="h8"><div class="kick"><b>05</b>LIBRARY</div><div class="ln"><span>읽은 만큼 채워지는</span></div><div class="ln"><span><em>나만의 서재</em> 📚</span></div><div class="sub">어디까지 읽었는지 스프릿이 기억해요</div></div>
+    <div class="head" id="h9"><div class="kick">SPRIT</div><div class="ln"><span>작심삼일 말고,</span></div><div class="ln"><span><em>작심 365일</em></span></div></div>
+
+    <div class="layer" id="p3dWrap"><div class="layer" id="p3d">
+      <div class="iphone" id="phL" data-screens="home"></div>
+      <div class="iphone" id="phR" data-screens="anal"></div>
+      <div class="iphone" id="phA" data-screens="timer,anal"></div>
+      <div class="iphone" id="phB" data-screens="social"></div>
+      <div class="iphone" id="phC" data-screens="lib"></div>
+    </div></div>
+
+    <!-- pop-outs -->
+    <div class="pop chipx" id="pc1">⏱ 독서 목표 <em>1시간</em></div>
+    <div class="pop chipx" id="pc2">독서 기록 중 🔥</div>
+    <img class="pop" id="clk" src="assets/3d_clock.png" style="width:64px">
+    <div class="pop chipx" id="pc3">🎉 목표 독서량 달성!</div>
+    <div class="pop" id="wShare"><div class="w-share shadow">
+      <div class="ws-pill">SPRIT 독서 기록</div><div class="ws-date">2026년 10월 18일</div><div class="ws-amt">0분</div>
+      <div class="ws-book"><img class="cv" src="assets/covers/bada.jpg" style="width:55px;height:80px"><div><b>바다가 들리는 편의점</b><small>마치다 소노코 <i>저자</i> 황국영 <i>번역</i></small><small class="g">모모 · 2023년 03월 24일</small></div></div>
+      <img class="ws-illu" src="assets/scr/share_illu.png"></div></div>
+    <div class="confetti" id="conf"></div>
+    <div class="pop" id="wGrass"><div class="w-grass shadow" id="wgCard"></div></div>
+    <div class="pop" id="wF1"><div class="wrapf shadow"><div class="w-feed">
+      <div class="wf-h"><div class="wf-av"><img src="assets/default_profile.svg"><i style="background:#7AF45C"></i></div>스프릿<span>님이 독서를 시작했어요</span></div>
+      <div class="wf-card"><div class="wf-row"><img class="cv" src="assets/covers/bada.jpg" style="width:62px;height:90px"><div><b>바다가 들리는 편의점</b><small>마치다 소노코 <i>저자</i> 황국영 <i>번역</i></small><small class="g">모모 · 2023년 03월 24일</small></div></div>
+      <div class="wf-f"><span class="hrt"><span class="hs"></span><span class="lk">11</span></span><span class="when">30분 전</span></div></div></div></div></div>
+    <div class="pop" id="wF2"><div class="wrapf shadow"><div class="w-feed">
+      <div class="wf-h"><div class="wf-av"><img src="assets/default_profile.svg"><i style="background:#B49CFF"></i></div>User234<span>님이 문구를 공유했어요</span></div>
+      <div class="wf-card"><div class="wf-row"><div class="onecv"><span>THE</span><span style="font-size:13px">ONE</span><span style="font-size:7px">THING</span></div><div><b>원씽 The One Thing</b><small class="g">p. 142</small></div></div>
+      <div class="wf-q">인생의 복잡한 길을 걷다 보면, 때때로 우리는 자신이 어디로 가고 있는지, 무엇을 위해 걷고 있는지 잊곤 한다. 그러나 진정한 목적지는 결국 내면의 평화와 자기 자신과의 조화에 있다.</div>
+      <div class="wf-f"><span class="hrt"><span class="hs"></span><span class="lk">1</span></span><span class="when">1시간 전</span></div></div></div></div></div>
+    <div class="pop" id="wQ"><div class="w-quest shadow">
+      <div class="wq-t">[스프릿 신규 이벤트] 얼리버드 퀘스트 <b>모집 중</b></div>
+      <div class="wq-row"><div class="wq-c"><img src="assets/clock_icon.svg"><div><small>마감까지</small><b class="qtime">3일 6시간 10분</b></div></div><i class="wq-div"></i><div class="wq-c"><img src="assets/people_icon.svg"><div><small>실시간 참여자</small><b><span class="qn">32</span>명</b></div></div></div>
+      <div class="wq-bar"><i></i></div><div class="wq-hot"><span class="qhot">● 마감 임박!</span><span style="color:#969696">100명 한정</span></div>
+      <div class="wq-btn">참여 신청하기</div></div></div>
+    <div class="pop" id="wBm"><div class="w-bm shadow">
+      <div class="wb-h">어디까지 읽었는지 알려드려요 🔖</div><div class="wb-s">책갈피 기능을 사용하려면 페이지를 기준으로 독서를 기록해주세요</div>
+      <div class="wb-g">
+        <div class="it"><img class="cv" src="assets/covers/diary.jpg"><div class="pb"><i></i></div><small>마지막 기록</small><b><span class="pg">0</span>쪽</b></div>
+        <div class="it"><img class="cv" src="assets/covers/hypo.jpg"><div class="pb"><i></i></div><small>마지막 기록</small><b><span class="pg">0</span>쪽</b></div>
+        <div class="it"><img class="cv" src="assets/covers/nature.jpg"><div class="pb"><i></i></div><small>마지막 기록</small><b><span class="pg">0</span>쪽</b></div>
+      </div></div></div>
+    <div class="pop" id="wSt"><div class="w-state shadow">
+      <div class="wst-h">나의 책 정보 <small>읽고 있는 책 ⌄</small></div>
+      <div class="wst-row"><img class="cv" src="assets/covers/success.jpg" style="width:55px;height:80px"><div><b>The Path to Success</b><small>나폴레온 힐 · 스프릿북스</small><div class="rc">독서기록 <span class="rcn">3</span>개</div></div><div class="chip" id="chip">읽을 책 ⌄</div></div></div></div>
+    <div class="tap" id="tapS"><i></i></div>
+    <div id="flyers"></div>
+    <div id="hearts"></div>
+  </div>
+
+  <div class="layer" id="shut"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="layer" id="end">
+    <div class="abs eg glow"></div>
+    <div class="abs tg mask"><span>꾸준한 독서를 위해,</span></div>
+    <div class="abs lockup" id="lk2"><svg viewBox="0 0 431 94" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g>
+<g>
+<g>
+<g>
+<path class="lg-l" d="M163.27 83.8975C157.1 83.8975 151.88 82.8375 147.59 80.7275C143.3 78.6175 139.65 75.8775 136.63 72.5275C141.59 67.5075 149.05 66.1475 155.61 68.7475C158.28 69.8075 161.17 70.3275 164.27 70.3275C168.02 70.3275 170.8 69.5675 172.61 68.0375C174.42 66.5075 175.32 64.4875 175.32 61.9575C175.32 60.0275 174.78 58.4175 173.71 57.1275C172.64 55.8375 170.46 54.9475 167.18 54.4875L160.24 53.5875C152.8 52.6475 147.36 50.3975 143.91 46.8475C140.46 43.2875 138.73 38.5675 138.73 32.6575C138.73 29.5075 139.33 26.6175 140.54 23.9975C141.75 21.3775 143.47 19.1375 145.72 17.2575C147.96 15.3775 150.71 13.9175 153.96 12.8775C157.21 11.8375 160.91 11.3175 165.07 11.3175C170.36 11.3175 175.02 12.1575 179.04 13.8375C183.06 15.5175 186.51 17.9675 189.39 21.1875L179.24 31.4575C177.56 29.5375 175.54 27.9575 173.16 26.7275C170.78 25.4975 167.78 24.8875 164.16 24.8875C160.74 24.8875 158.2 25.4875 156.52 26.6775C154.84 27.8675 154.01 29.5275 154.01 31.6475C154.01 34.0375 154.66 35.7575 155.97 36.8175C157.28 37.8775 159.4 38.6375 162.35 39.1075L169.29 40.2175C176.53 41.3575 181.89 43.5875 185.37 46.9075C188.85 50.2275 190.6 54.9375 190.6 61.0475C190.6 64.3975 190 67.4875 188.79 70.3075C187.58 73.1275 185.82 75.5375 183.51 77.5475C181.2 79.5575 178.33 81.1175 174.92 82.2275C171.5 83.3375 167.62 83.8875 163.26 83.8875L163.27 83.8975Z" fill="#35CED8"/>
+<path class="lg-l" d="M202.57 84.6275V12.5275H235.74C239.02 12.5275 241.97 13.0775 244.58 14.1875C247.19 15.2975 249.42 16.8175 251.26 18.7575C253.1 20.6975 254.53 23.0675 255.53 25.8475C256.53 28.6275 257.04 31.6575 257.04 34.9475C257.04 38.2375 256.54 41.3475 255.53 44.0975C254.53 46.8475 253.1 49.1875 251.26 51.1375C249.42 53.0775 247.19 54.6075 244.58 55.7075C241.97 56.8175 239.02 57.3675 235.74 57.3675H217.85V69.3575C217.85 77.7975 211.01 84.6375 202.57 84.6375V84.6275ZM217.85 44.0875H233.93C236.21 44.0875 238 43.4975 239.31 42.3275C240.62 41.1575 241.27 39.4275 241.27 37.1475V32.7275C241.27 30.4475 240.62 28.7275 239.31 27.5475C238 26.3775 236.21 25.7875 233.93 25.7875H217.85V44.0775V44.0875Z" fill="#35CED8"/>
+<path class="lg-l" d="M267.8 84.6275V12.5275H301.07C304.29 12.5275 307.2 13.0675 309.81 14.1375C312.42 15.2075 314.65 16.7375 316.49 18.7075C318.33 20.6875 319.76 23.0475 320.76 25.7975C321.76 28.5475 322.27 31.5975 322.27 34.9475C322.27 39.7075 321.21 43.8575 319.1 47.4075C316.99 50.9575 313.79 53.5375 309.5 55.1475L323.27 82.6875H306.28L294.02 56.9575H283.06V69.3475C283.06 77.7875 276.22 84.6275 267.78 84.6275H267.8ZM299.16 44.0875C301.44 44.0875 303.23 43.4975 304.54 42.3275C305.85 41.1575 306.5 39.4275 306.5 37.1475V32.7275C306.5 30.4475 305.85 28.7275 304.54 27.5475C303.23 26.3775 301.44 25.7875 299.16 25.7875H283.08V44.0775H299.16V44.0875Z" fill="#35CED8"/>
+<path class="lg-l" d="M332.12 82.6875V70.5275H343.14V24.6975H332.12V12.5375H369.43V24.6975H358.41V70.5275H372.79C372.79 77.2475 366.34 82.6875 359.63 82.6875H332.11H332.12Z" fill="#35CED8"/>
+<path class="lg-l" d="M410.33 26.1075V69.3575C410.33 77.7975 403.49 84.6375 395.05 84.6375V26.1075H376.05V12.5375H430.32C430.32 20.0275 424.25 26.1075 416.75 26.1075H410.32H410.33Z" fill="#35CED8"/>
+</g>
+<path class="lg-big" d="M76.0799 92.4175C72.9499 92.4175 69.81 91.2174 67.42 88.8274L4.39994 25.8075C-0.380059 21.0275 -0.380059 13.2675 4.39994 8.48747C9.17994 3.70747 16.9399 3.70747 21.7199 8.48747L84.7399 71.5075C89.5199 76.2875 89.5199 84.0474 84.7399 88.8274C82.3499 91.2174 79.2099 92.4175 76.0799 92.4175Z" fill="#35CED8"/>
+<path class="lg-small" d="M81.2299 40.2975C78.1599 40.2975 75.0899 39.1275 72.7399 36.7875L56.4399 20.4875C51.7499 15.7975 51.7499 8.2075 56.4399 3.5175C61.1299 -1.1725 68.7199 -1.1725 73.4099 3.5175L89.7099 19.8175C94.3999 24.5075 94.3999 32.0975 89.7099 36.7875C87.3699 39.1275 84.2999 40.2975 81.2199 40.2975H81.2299Z" fill="#35CED8"/>
+<path class="lg-dot" d="M14.06 93.2275C21.8251 93.2275 28.12 86.9326 28.12 79.1675C28.12 71.4024 21.8251 65.1075 14.06 65.1075C6.29487 65.1075 0 71.4024 0 79.1675C0 86.9326 6.29487 93.2275 14.06 93.2275Z" fill="#35CED8"/>
+</g>
+</g>
+</g>
+</svg></div>
+    <div class="abs ko" id="ko">스프릿</div>
+    <div class="abs cta" id="cta">🔍 지금 ‘스프릿’ 검색하기</div>
+    <div class="abs st" id="st">App Store · Google Play</div>
+  </div>
+</div>
+<div id="ui"><div id="tl">0.00s</div><input type="range" id="sc" min="0" max="48.5" step="0.0333" value="0"><button id="pp">play / pause</button></div>
+
+<script>
+const DUR = 48.5;
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const P = (t, a, b) => clamp((t - a) / (b - a));
+const lerp = (a, b, x) => a + (b - a) * x;
+const E = {
+  o3: x => 1 - Math.pow(1 - x, 3),
+  o5: x => 1 - Math.pow(1 - x, 5),
+  oX: x => x >= 1 ? 1 : 1 - Math.pow(2, -10 * x),
+  iX: x => x <= 0 ? 0 : Math.pow(2, 10 * x - 10),
+  i3: x => x * x * x,
+  io3: x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2,
+  ioX: x => x <= 0 ? 0 : x >= 1 ? 1 : x < .5 ? Math.pow(2, 20 * x - 10) / 2 : (2 - Math.pow(2, -20 * x + 10)) / 2,
+  oB: x => { const c1 = 1.7, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); },
+  el: x => x <= 0 ? 0 : x >= 1 ? 1 : Math.pow(2, -9 * x) * Math.sin((x * 10 - .75) * (2 * Math.PI) / 3.2) + 1,
+};
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+function S(el, o) {
+  if (typeof el === 'string') el = $(el);
+  if (!el) return;
+  const st = el.style;
+  if ('v' in o) st.display = o.v ? '' : 'none';
+  if ('o' in o) st.opacity = o.o;
+  if ('tf' in o) st.transform = o.tf;
+  if ('f' in o) st.filter = o.f;
+  if ('cp' in o) st.clipPath = o.cp;
+}
+const HEART = c => `<svg viewBox="0 0 24 24"><path fill="${c}" d="M12 21.35 10.55 20C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54z"/></svg>`;
+
+/* ---------------- iPhone build ---------------- */
+const K = 286 / 393; // px per pt
+const PH0 = [127, 282]; // screen origin on stage when a phone is at rest
+const SBAR = `<svg class="sbar" viewBox="0 0 393 55"><text x="72" y="36" text-anchor="middle" font-family="-apple-system,'SF Pro Text',system-ui" font-weight="600" font-size="17" fill="#000">9:41</text>
+  <g transform="translate(293,24)" fill="#000"><rect x="0" y="7" width="3.2" height="4.6" rx="1"/><rect x="4.8" y="5" width="3.2" height="6.6" rx="1"/><rect x="9.6" y="2.6" width="3.2" height="9" rx="1"/><rect x="14.4" y="0" width="3.2" height="11.6" rx="1"/></g>
+  <path transform="translate(316,23.5)" d="M7.7 11.6 5.2 9a3.6 3.6 0 0 1 5 0zM2.9 6.5a6.8 6.8 0 0 1 9.6 0l-1.4 1.4a4.8 4.8 0 0 0-6.8 0zM.4 4.1a10.3 10.3 0 0 1 14.6 0l-1.4 1.4a8.3 8.3 0 0 0-11.8 0z" fill="#000"/>
+  <g transform="translate(337,23)"><rect x=".5" y=".5" width="24" height="12" rx="3.6" fill="none" stroke="#000" stroke-opacity=".4"/><rect x="2" y="2" width="19" height="9" rx="2.2" fill="#000"/><path d="M26 4.5v4a2 2 0 0 0 0-4z" fill="#000" fill-opacity=".45"/><text x="11.5" y="10" text-anchor="middle" font-family="-apple-system,system-ui" font-weight="700" font-size="8.5" fill="#fff">80</text></g></svg>`;
+// grass cells of the 기록 분석 screen (pt coords from Figma)
+const GALL = '37,143,f4f4f4;37,159,f4f4f4;37,175,f4f4f4;37,191,f4f4f4;37,207,f4f4f4;37,223,f4f4f4;37,239,f4f4f4;53,143,f4f4f4;53,159,f4f4f4;53,175,f4f4f4;53,191,f4f4f4;53,207,f4f4f4;53,223,f4f4f4;53,239,f4f4f4;69,143,f4f4f4;69,159,f4f4f4;69,175,f4f4f4;69,191,f4f4f4;69,207,8eeff3;69,223,f4f4f4;69,239,f4f4f4;85,143,f4f4f4;85,159,c6f4f6;85,175,f4f4f4;85,191,18d3dc;85,207,f4f4f4;85,223,f4f4f4;85,239,f4f4f4;101,143,f4f4f4;101,159,f4f4f4;101,175,47e6ed;101,191,f4f4f4;101,207,c6f4f6;101,223,f4f4f4;101,239,8eeff3;117,143,8eeff3;117,159,f4f4f4;117,175,8eeff3;117,191,c6f4f6;117,207,00bac2;117,223,c6f4f6;117,239,f4f4f4;133,143,f4f4f4;133,159,8eeff3;133,175,47e6ed;133,191,47e6ed;133,207,c6f4f6;133,223,18d3dc;133,239,8eeff3;149,143,47e6ed;149,159,00bac2;149,175,c6f4f6;149,191,c6f4f6;149,207,47e6ed;149,223,47e6ed;149,239,c6f4f6;165,143,8eeff3;165,159,8eeff3;165,175,47e6ed;165,191,8eeff3;165,207,18d3dc;165,223,8eeff3;165,239,47e6ed;181,143,f4f4f4;181,159,f4f4f4;181,175,c6f4f6'
+  .split(';').map(s => { const [x, y, c] = s.split(','); return { x: +x, y: +y, c: '#' + c }; });
+const GRASS = GALL.filter(g => g.c !== '#f4f4f4');
+const GRASS_T0 = 23.7, GRASS_SPAN = 1.8;
+// bookmark slots on the 내 서재 screen (pt)
+const SLOTS = [{ cv: 'diary', x: 25.5, y: 293 }, { cv: 'hypo', x: 146.5, y: 293 }, { cv: 'nature', x: 267.5, y: 293 }];
+const SLOT_W = 97.5, SLOT_H = 141;
+function screenHTML(n) {
+  let extra = '';
+  if (n === 'timer') extra = `<div class="tt">00:00:00</div><div class="sheet" style="background-image:url(assets/scr/done_sheet.png)"></div>`;
+  if (n === 'anal') extra = GRASS.map(g => `<i class="gcell" style="left:${g.x * K}px;top:${g.y * K}px"></i>`).join('');
+  if (n === 'lib') extra = SLOTS.map(s => `<div class="slot" style="left:${(s.x - 1.5) * K}px;top:${(s.y - 1.5) * K}px;width:${(SLOT_W + 3) * K}px;height:${(SLOT_H + 6) * K}px"></div><img class="slotcv" src="assets/covers/${s.cv}.jpg" style="left:${s.x * K}px;top:${s.y * K}px;width:${SLOT_W * K}px;height:${SLOT_H * K}px"><div class="slotglow" style="left:${s.x * K}px;top:${s.y * K}px;width:${SLOT_W * K}px;height:${SLOT_H * K}px"></div>`).join('');
+  return `<div class="sc sc-${n}" style="background-image:url(assets/scr/${n}.png)">${extra}<div class="shade"></div></div>`;
+}
+$$('.iphone').forEach(ph => {
+  ph.innerHTML = `<i class="btn bl" style="top:122px;height:26px"></i><i class="btn bl" style="top:176px;height:50px"></i><i class="btn bl" style="top:238px;height:50px"></i><i class="btn br" style="top:196px;height:80px"></i>
+  <div class="rim"><div class="bezel"><div class="screen">${ph.dataset.screens.split(',').map(screenHTML).join('')}${SBAR}<div class="island"></div><div class="glare"></div><div class="tap"><i></i></div></div></div></div>`;
+});
+const scr = (ph, n) => $(`${ph} .sc-${n}`);
+
+/* ---------------- widgets & particles ---------------- */
+$('#wgCard').innerHTML = GALL.map(g => `<i class="c" style="left:${g.x - 25}px;top:${g.y - 133}px"></i>`).join('') +
+  `<div class="wg-r"><div class="k">독서기록 <b class="cnt">0</b>개<span> / 64일</span></div>
+   <div><div class="l">가장 많이 읽은 날</div><div class="v"><s style="background:#00BAC2"></s><b>10시간</b><small>2024년 1월 26일</small></div></div>
+   <div><div class="l">가장 적게 읽은 날</div><div class="v"><s style="background:#C6F4F6"></s><b>18초</b><small>2024년 1월 12일</small></div></div></div>`;
+$$('.hs').forEach(h => h.innerHTML = HEART('#D9D9D9'));
+$('#t2').innerHTML = [...'작심삼일'].map(c => `<span class="mask" style="display:inline-block"><span>${c}</span></span>`).join('');
+$('#tag').innerHTML = [...'꾸준한 독서를 위해,'].map(c => `<span>${c}</span>`).join('');
+const FLY = SLOTS.map((s, i) => ({ ...s, d: i * .2 }));
+$('#flyers').innerHTML = FLY.map(f => `<img class="fly" src="assets/covers/${f.cv}.jpg" style="width:${SLOT_W * K}px;height:${SLOT_H * K}px">`).join('');
+seed = 3;
+const CONF = [...Array(56)].map(() => {
+  const ang = (-90 + (rnd() - .5) * 150) * Math.PI / 180, sp = 420 + rnd() * 520;
+  return { vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, w: 6 + rnd() * 6, h: 10 + rnd() * 10, c: ['#36CED8', '#7AF45C', '#FFD66B', '#FF5F5F', '#83D1D6', '#B49CFF'][Math.floor(rnd() * 6)], spin: (rnd() - .5) * 1400, d: rnd() * .12 };
+});
+$('#conf').innerHTML = CONF.map(c => `<i style="width:${c.w}px;height:${c.h}px;background:${c.c}"></i>`).join('');
+const HEARTS = [...Array(12)].map((_, i) => ({ x: i % 2 ? 300 + rnd() * 80 : 20 + rnd() * 70, y: i % 2 ? 860 : 640, d: i * .14 + rnd() * .1, s: .7 + rnd() * .7, sw: rnd() * 6 }));
+$('#hearts').innerHTML = HEARTS.map(() => `<div class="heart">${HEART('#FF5F5F')}</div>`).join('');
+
+/* ---------------- helpers ---------------- */
+function headAnim(id, tin, tout) {
+  const h = $(id);
+  const kick = h.querySelector('.kick'), lns = h.querySelectorAll('.ln > span'), sub = h.querySelector('.sub');
+  return t => {
+    if (t < tin - .01 || t > tout + .8) { S(h, { v: 0 }); return; }
+    S(h, { v: 1 });
+    const ki = E.o3(P(t, tin, tin + .5)), ko = E.i3(P(t, tout, tout + .35));
+    S(kick, { o: ki * (1 - ko), tf: `translateX(${(1 - ki) * -30}px)` });
+    lns.forEach((s, i) => {
+      const a = E.oX(P(t, tin + .1 + i * .12, tin + .9 + i * .12));
+      const b = E.iX(P(t, tout + i * .07, tout + .45 + i * .07));
+      S(s, { tf: `translateY(${(1 - a) * 110 - b * 110}%) rotate(${(1 - a) * 4}deg)` });
+    });
+    if (sub) { const a = E.o3(P(t, tin + .45, tin + 1.0)), b = E.i3(P(t, tout, tout + .3)); S(sub, { o: a * (1 - b), tf: `translateY(${(1 - a) * 12}px)` }); }
+  };
+}
+const heads = [headAnim('#h4', 11.4, 17.1), headAnim('#h5', 17.6, 22.7), headAnim('#h6', 23.4, 28.5), headAnim('#h7', 29.4, 34.7), headAnim('#h8', 35.6, 41.0), headAnim('#h9', 41.8, 44.2)];
+function bigword(id, tin, tout) {
+  const el = $(id);
+  return t => {
+    if (t < tin - .1 || t > tout + .5) { S(el, { v: 0 }); return; }
+    const a = E.o3(P(t, tin, tin + .6)) * (1 - P(t, tout, tout + .45));
+    S(el, { v: 1, o: a, tf: `translateX(${lerp(80, -340, P(t, tin, tout + .45))}px)` });
+  };
+}
+const bws = [bigword('#bw4', 11.5, 17.2), bigword('#bw5', 17.6, 22.8), bigword('#bw6', 23.4, 28.6), bigword('#bw7', 29.4, 34.8), bigword('#bw8', 35.6, 41.1), bigword('#bw9', 41.8, 44.1)];
+const fmt = s => { s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60; return [h, m, x].map(v => String(v).padStart(2, '0')).join(':'); };
+const phoneTf = (x, y, z, rx, ry, rz, s) => `translate3d(${x}px,${y}px,${z}px) rotateX(${rx}deg) rotateY(${ry}deg) rotateZ(${rz}deg) scale(${s})`;
+// pop a widget out of the phone: from → to (stage px), final scale sc
+function popIn(id, t, tin, tout, from, to, rot, sc = 1, o = {}) {
+  const a = E.oB(P(t, tin, tin + .65)), b = o.exit ? E.iX(P(t, tout, tout + .45)) : E.i3(P(t, tout, tout + .4));
+  const vis = t > tin - .01 && t < tout + .45;
+  const fl = Math.sin(t * (o.fq || 1.8)) * 4, dx = (o.dx || 0) + (o.exit ? o.exit[0] * b : 0), dy = o.exit ? o.exit[1] * b : -b * 30;
+  const fade = o.exit ? 1 : 1 - b, shrink = o.exit ? 1 : 1 - b * .15;
+  S(id, { v: vis, o: clamp(a * 3) * fade, tf: `translate(${lerp(from[0], to[0], a) + dx}px, ${lerp(from[1], to[1], a) + fl + dy}px) rotate(${lerp(0, rot, a)}deg) scale(${lerp(.3, 1, a) * sc * shrink})`, f: o.blur ? `blur(${o.blur}px)` : 'none' });
+}
+// touch indicator: press at t0
+function tapAt(el, t, t0, x, y) {
+  const a = P(t, t0 - .35, t0 - .1), r = P(t, t0, t0 + .45), out = P(t, t0 + .25, t0 + .5);
+  if (t < t0 - .35 || t > t0 + .5) { el.style.opacity = 0; return; }
+  if (typeof x === 'function') [x, y] = x();
+  el.style.left = x + 'px'; el.style.top = y + 'px';
+  const press = t < t0 ? lerp(1.3, 1, E.o3(a)) : lerp(.8, 1, E.o3(P(t, t0, t0 + .2)));
+  el.style.opacity = E.o3(a) * (1 - out);
+  el.style.transform = `scale(${press})`;
+  el.firstChild.style.transform = `scale(${1 + r * 1.4})`; el.firstChild.style.opacity = 1 - r;
+}
+// logo lockup animation (mark pieces + letters)
+function logoAnim(root, t, t0) {
+  const big = root.querySelector('.lg-big'), sm = root.querySelector('.lg-small'), dot = root.querySelector('.lg-dot');
+  const a = E.o5(P(t, t0, t0 + .6)), b = E.oB(P(t, t0 + .2, t0 + .75)), c = E.el(P(t, t0 + .35, t0 + 1.2));
+  big.style.transformOrigin = '0% 0%'; dot.style.transformOrigin = '50% 50%';
+  S(big, { tf: `scale(${a})`, o: P(t, t0, t0 + .05) });
+  S(sm, { tf: `translate(${(1 - b) * 40}px, ${(1 - b) * -40}px)`, o: clamp(b * 2) });
+  S(dot, { tf: `translateY(${(1 - c) * -70}px) scale(${.4 + .6 * clamp(c)})`, o: P(t, t0 + .35, t0 + .45) });
+  root.querySelectorAll('.lg-l').forEach((l, i) => { const q = E.oX(P(t, t0 + .55 + i * .08, t0 + 1.2 + i * .08)); S(l, { o: q, tf: `translateY(${(1 - q) * 40}px)` }); });
+}
+const center = sel => { const r = $(sel).getBoundingClientRect(), s = $('#stage').getBoundingClientRect(); return [r.left + r.width / 2 - s.left, r.top + r.height / 2 - s.top]; };
+const grassQ = (i, n, t) => { const at = GRASS_T0 + (i / n) * GRASS_SPAN; return P(t, at, at + .25); };
+function likeAnim(root, t, t0, a, b) {
+  const hr = root.querySelector('.hrt'), on = t > t0;
+  hr.style.color = on ? '#FF5F5F' : '#D9D9D9';
+  hr.querySelector('path').setAttribute('fill', on ? '#FF5F5F' : '#D9D9D9');
+  const pop = P(t, t0, t0 + .35); hr.querySelector('svg').style.transform = `scale(${1 + Math.sin(pop * Math.PI) * .7})`;
+  hr.querySelector('.lk').textContent = on ? Math.round(lerp(a + 1, b, E.o3(P(t, t0 + .3, t0 + 2.2)))) : a;
+}
+
+/* ---------------- timeline ---------------- */
+function render(t) {
+  // ===== S1 dark intro (0 – 4.3)
+  S('#s1', { v: t < 4.35 });
+  if (t < 4.35) {
+    const m = (sel, a) => { const q = E.oX(P(t, a, a + .7)); S($(sel), { tf: `translateY(${(1 - q) * 105}%)` }); };
+    m('#s1 .t1 span', .2);
+    $$('#t2 > span > span').forEach((s, i) => { const q = E.oX(P(t, .55 + i * .09, 1.25 + i * .09)); S(s, { tf: `translateY(${(1 - q) * 105}%)` }); });
+    m('#s1 .t3 span', 1.2);
+    const st = E.ioX(P(t, 2.0, 2.45));
+    S('#strike', { tf: `scaleX(${st})` });
+    $('#t2').style.color = st > .5 ? '#3d5054' : '#fff';
+    const f4 = E.o3(P(t, 2.6, 3.05));
+    S('#t4', { o: f4, tf: `translateY(${(1 - f4) * 14}px)` });
+  }
+  // ===== S2 cyan (wipe 3.6 – 4.3, until 8.1)
+  S('#s2', { v: t >= 3.6 && t < 8.1 });
+  if (t >= 3.6 && t < 8.1) {
+    const r = E.io3(P(t, 3.6, 4.3)) * 1150;
+    const up = E.io3(P(t, 7.35, 8.05));
+    S('#s2', { cp: `circle(${r}px at 270px 470px)`, tf: `translateY(${-up * 160}px) scale(${1 - up * .08})`, f: `brightness(${1 - up * .35})` });
+    const a = E.oX(P(t, 4.2, 4.8)); S('#s2 .a span', { tf: `translateY(${(1 - a) * 105}%)` });
+    const sl = P(t, 4.4, 4.95);
+    S('#big', { o: E.o3(sl), tf: `scale(${lerp(1.9, 1, E.o5(sl))})`, f: `blur(${(1 - E.o3(sl)) * 14}px)` });
+    $('#n10').textContent = String(Math.round(lerp(0, 10, E.o3(P(t, 4.4, 5.1))))).padStart(2, '0');
+    const sh = P(t, 4.9, 5.15); $('#big').style.marginLeft = Math.sin(sh * 40) * (1 - sh) * 6 + 'px';
+    const rc = E.io3(P(t, 4.6, 6.6)), C = 2 * Math.PI * 195;
+    $('#ringc').setAttribute('stroke-dasharray', `${C * rc} ${C}`);
+    const ang = -Math.PI / 2 + rc * 2 * Math.PI;
+    $('#ringd').setAttribute('cx', 270 + Math.cos(ang) * 195); $('#ringd').setAttribute('cy', 445 + Math.sin(ang) * 195);
+    $('#ringd').setAttribute('opacity', rc > 0 ? 1 : 0);
+    const b = E.oX(P(t, 5.2, 5.85)); S('#s2 .b span', { tf: `translateY(${(1 - b) * 105}%)` });
+    const d = E.o3(P(t, 5.9, 6.5)); S('#s2d', { o: d * .9, tf: `translateY(${(1 - d) * 16}px)` });
+  }
+  // ===== light world (sheet from 7.35)
+  const W = t >= 7.35 && t < 44.5;
+  S('#world', { v: W });
+  if (!W) { renderEnd(t); return; }
+  const sh = E.io3(P(t, 7.35, 8.05));
+  S('#world', { cp: `inset(${(1 - sh) * 960}px 0 0 0 round ${(1 - sh) * 44}px ${(1 - sh) * 44}px 0 0)` });
+  S('#g1', { tf: `translate(${Math.sin(t * .6) * 40}px,${Math.cos(t * .5) * 30}px)` });
+  S('#g2', { tf: `translate(${Math.cos(t * .45) * 50}px,${Math.sin(t * .55) * 40}px)` });
+  const tw = E.io3(P(t, 22.7, 23.4)), tw2 = E.io3(P(t, 28.6, 29.1));
+  S('#tint', { v: tw > 0 && tw2 < 1, cp: `polygon(${-40 + tw * 1200}px 0, ${-400 + tw * 1200}px 960px, -800px 960px, -800px 0)`, o: 1 - tw2 });
+
+  // ---- S3 logo (7.6 – 11.6)
+  S('#s3', { v: t < 11.7 });
+  if (t < 11.7) {
+    logoAnim($('#lk1'), t, 8.1);
+    $$('#tag span').forEach((s, i) => { const q = P(t, 9.45 + i * .04, 9.7 + i * .04); S(s, { o: q, tf: `translateY(${(1 - E.o3(q)) * 12}px)` }); });
+    const ex = E.io3(P(t, 10.8, 11.6));
+    S('#s3', { tf: `translateY(${-ex * 260}px) scale(${1 - ex * .35})`, o: 1 - E.i3(P(t, 11.05, 11.6)) });
+  }
+  heads.forEach(f => f(t)); bws.forEach(f => f(t));
+
+  // ---- phone A: timer → done sheet → analytics (10.9 – 29.3)
+  const A = $('#phA');
+  S(A, { v: t >= 10.9 && t < 29.3 });
+  if (t >= 10.9 && t < 29.3) {
+    const en = E.oX(P(t, 10.9, 12.0));
+    let y = (1 - en) * 760 + Math.sin(t * 1.4) * 5, rx = (1 - en) * 35, ry = lerp(-24, -10, en) + Math.sin(t * .7) * 3, rz = (1 - en) * -8, s = 1;
+    const sw = E.io3(P(t, 17.2, 18.0)); ry = lerp(ry, 9 + Math.sin(t * .7) * 3, sw);
+    if (t >= 22.6) { const f1 = E.i3(P(t, 22.6, 23.0)), f2 = E.o3(P(t, 23.0, 23.5)); ry = t < 23.0 ? lerp(ry, 90, f1) : lerp(-90, -8 + Math.sin(t * .7) * 3, f2); s = 1 - .08 * Math.sin(Math.PI * P(t, 22.6, 23.5)); }
+    const zt = E.iX(P(t, 28.7, 29.25)); s *= 1 + zt * 3; y -= zt * 120;
+    S(A, { tf: phoneTf(0, y, 0, rx, ry, rz, s), o: 1 - P(t, 29.0, 29.25), f: zt > .02 ? `blur(${zt * 10}px)` : 'none' });
+    const ts = scr('#phA', 'timer');
+    S(ts, { v: t < 23.0 }); S(scr('#phA', 'anal'), { v: t >= 23.0 });
+    const tc = E.io3(P(t, 12.4, 16.2)), tt = ts.querySelector('.tt');
+    tt.textContent = fmt(tc * 3600);
+    const hit = P(t, 16.2, 16.6); tt.style.transform = `scale(${1 + Math.sin(hit * Math.PI) * .12})`;
+    tt.style.color = hit > 0 && hit < 1 ? '#36CED8' : '#474747';
+    tapAt(A.querySelector('.tap'), t, 16.95, 261 * K, 731 * K); // "저장 및 독서 종료"
+    const dim = E.o3(P(t, 17.2, 17.6)); ts.querySelector('.shade').style.opacity = dim * .35;
+    const sv = E.o5(P(t, 17.35, 18.05));
+    S(ts.querySelector('.sheet'), { v: sv > 0, tf: `translateY(${(1 - sv) * 460}px)` });
+    A.querySelectorAll('.gcell').forEach((c, i) => {
+      const q = grassQ(i, GRASS.length, t);
+      c.style.background = q > 0 ? GRASS[i].c : '#F4F4F4';
+      c.style.transform = `scale(${q > 0 ? lerp(1.6, 1, E.o3(q)) : 1})`;
+    });
+  }
+
+  // ---- S4 pop-outs
+  popIn('#pc1', t, 12.3, 16.6, [150, 520], [12, 470], -3);
+  popIn('#pc2', t, 12.8, 16.6, [200, 720], [338, 690], 3, 1, { fq: 2.1 });
+  const ck = E.oB(P(t, 12.0, 12.6)) * (1 - E.i3(P(t, 16.6, 16.9)));
+  S('#clk', { v: t > 11.9 && t < 17.0, tf: `translate(410px, ${292 + Math.sin(t * 2.4) * 8}px) rotate(${Math.sin(t * 3) * 12}deg) scale(${ck * 1.2})` });
+
+  // ---- S5 share card (HTML)
+  popIn('#pc3', t, 18.6, 22.4, [160, 460], [16, 438], -4);
+  popIn('#wShare', t, 18.85, 22.4, [180, 560], [250, 470], 6, .8, { fq: 1.6 });
+  if (t > 18.8 && t < 23) {
+    const w = $('#wShare');
+    const p1 = E.oB(P(t, 19.1, 19.5)); S(w.querySelector('.ws-pill'), { o: clamp(p1 * 2), tf: `translateY(${(1 - p1) * -20}px) scale(${.6 + .4 * p1})` });
+    const p2 = E.o3(P(t, 19.3, 19.7)); S(w.querySelector('.ws-date'), { o: p2, tf: `translateY(${(1 - p2) * 10}px)` });
+    const m = Math.round(E.o3(P(t, 19.4, 20.6)) * 199); w.querySelector('.ws-amt').textContent = m >= 60 ? `${Math.floor(m / 60)}시간 ${m % 60}분` : `${m}분`;
+    const pop = P(t, 20.6, 20.9); S(w.querySelector('.ws-amt'), { tf: `scale(${1 + Math.sin(pop * Math.PI) * .12})` });
+    w.querySelector('.ws-amt').style.color = pop > 0 && pop < 1 ? '#36CED8' : '#2B2B2B';
+    const p3 = E.o5(P(t, 19.7, 20.3)); S(w.querySelector('.ws-book'), { o: p3, tf: `translateX(${(1 - p3) * -40}px)` });
+    const p4 = E.o3(P(t, 19.9, 20.6)); S(w.querySelector('.ws-illu'), { o: p4, tf: `translateY(${(1 - p4) * 40}px)` });
+  }
+  const ct = t - 18.25;
+  S('#conf', { v: ct > 0 && ct < 2.8 });
+  if (ct > 0 && ct < 2.8) [...$('#conf').children].forEach((el, i) => {
+    const c = CONF[i], tt = Math.max(0, ct - c.d);
+    el.style.transform = `translate(${270 + c.vx * tt * .9}px,${560 + c.vy * tt + 900 * tt * tt * .5}px) rotate(${c.spin * tt}deg) rotateX(${c.spin * tt * 1.3}deg)`;
+    el.style.opacity = tt > 0 ? clamp(2.6 - ct) : 0;
+  });
+
+  // ---- S6 grass widget (HTML, fills in sync with the phone)
+  const gpo = E.iX(P(t, 28.5, 28.95));
+  if (t <= 28.5) popIn('#wGrass', t, 24.0, 99, [110, 470], [52, 690], -3, 1.27);
+  else S('#wGrass', { v: t < 29.0, o: 1 - gpo, tf: `translate(52px, ${690 - gpo * 80}px) rotate(-3deg) scale(${1.27 * (1 + gpo * 1.4)})`, f: `blur(${gpo * 8}px)` });
+  if (t > 23.9 && t < 29.1) {
+    let n = 0;
+    $$('#wgCard .c').forEach((c, i) => {
+      const g = GALL[i]; if (g.c === '#f4f4f4') return;
+      const k = GRASS.indexOf(g), q = grassQ(k, GRASS.length, t);
+      if (q > 0) n++;
+      c.style.background = q > 0 ? g.c : '#F4F4F4';
+      c.style.transform = `scale(${q > 0 ? lerp(1.7, 1, E.o3(q)) : 1})`;
+    });
+    $('#wgCard .cnt').textContent = Math.round(n / GRASS.length * 45);
+  }
+
+  // ---- phone B: social (29.0 – 35.6)
+  const B = $('#phB');
+  S(B, { v: t >= 29.0 && t < 35.2 });
+  const wh = E.iX(P(t, 34.7, 35.15));
+  if (t >= 29.0 && t < 35.2) {
+    const zi = E.o5(P(t, 29.0, 29.7));
+    const ry = -9 + Math.sin(t * .7) * 3 - wh * 30;
+    S(B, { tf: phoneTf(-wh * 640, Math.sin(t * 1.4) * 5, 0, 0, ry, -wh * 6, lerp(.45, 1, zi)), o: clamp(zi * 1.6), f: (zi < .98 || wh > .02) ? `blur(${(1 - zi) * 12 + wh * 10}px)` : 'none' });
+  }
+  const wb = wh > .02 ? wh * 8 : 0, wx = -wh * 640;
+  popIn('#wF1', t, 30.0, 99, [150, 520], [10, 446], -4, .86, { dx: wx, blur: wb });
+  popIn('#wF2', t, 30.6, 99, [150, 620], [196, 580], 4, .86, { fq: 1.6, dx: wx * 1.1, blur: wb });
+  popIn('#wQ', t, 31.5, 99, [150, 760], [92, 752], -2, .95, { fq: 2.2, dx: wx * 1.2, blur: wb });
+  ['#wF1', '#wF2', '#wQ'].forEach(id => { if (t > 35.15) S(id, { v: 0 }); });
+  if (t > 29.9 && t < 35.6) {
+    likeAnim($('#wF1'), t, 31.25, 11, 128);
+    likeAnim($('#wF2'), t, 32.0, 1, 57);
+    const rem = Math.max(0, Math.floor(3 * 86400 + 6 * 3600 + 10 * 60 + 42 - (t - 29) * 1));
+    $('#wQ .qtime').textContent = `${Math.floor(rem / 86400)}일 ${Math.floor(rem / 3600) % 24}시간 ${Math.floor(rem / 60) % 60}분 ${String(rem % 60).padStart(2, '0')}초`;
+    const qn = E.o3(P(t, 31.9, 33.2)); $('#wQ .qn').textContent = Math.round(lerp(32, 87, qn) + (t > 33.75 ? 1 : 0));
+    $('#wQ .wq-bar i').style.width = lerp(32, 87, qn) + (t > 33.75 ? 1 : 0) + '%';
+    $('#wQ .qhot').style.opacity = P(t, 32.9, 33.0) * (.65 + .35 * Math.sin(t * 10));
+    const btn = $('#wQ .wq-btn'), done = t > 33.75;
+    btn.textContent = done ? '신청 완료 ✓' : '참여 신청하기'; btn.style.background = done ? '#1B2A2D' : '#36CED8';
+    btn.style.transform = `scale(${t > 33.6 && t < 33.95 ? 1 - Math.sin(P(t, 33.6, 33.95) * Math.PI) * .05 : 1})`;
+  }
+  // stage taps: heart on feed 1, heart on feed 2, quest button (positions follow the widgets' resting spots)
+  const tapS = $('#tapS'), [tSel, tT] = t < 31.7 ? ['#wF1 .hrt svg', 31.25] : t < 33.0 ? ['#wF2 .hrt svg', 32.0] : ['#wQ .wq-btn', 33.7];
+  tapAt(tapS, t, tT, () => center(tSel));
+
+  $$('#hearts .heart').forEach((el, i) => {
+    const h = HEARTS[i], ht = t - 31.3 - h.d;
+    if (ht < 0 || ht > 1.8 || t > 34.7) { el.style.display = 'none'; return; }
+    el.style.display = '';
+    el.style.transform = `translate(${h.x + Math.sin(ht * 5 + h.sw) * 14}px, ${h.y - ht * 220}px) scale(${h.s * E.oB(clamp(ht * 4))})`;
+    el.style.opacity = clamp(1.8 - ht);
+  });
+
+  // ---- phone C: library (34.9 – ) — covers flying into bookmark slots, widgets
+  const C = $('#phC');
+  S(C, { v: t >= 35.05 });
+  const fan = E.io3(P(t, 41.2, 42.3));
+  const calm = P(t, 36.0, 36.5) * (1 - P(t, 38.4, 39.0)); // hold still while covers land
+  if (t >= 35.05) {
+    const en = E.o5(P(t, 35.05, 35.8));
+    const wob = (1 - calm) * (1 - fan);
+    const ry = lerp(22, 0, en) + (Math.sin(t * .7) * 3 - 4) * wob;
+    const land = FLY.reduce((s, f) => s + Math.sin(Math.PI * P(t, 37.0 + f.d, 37.25 + f.d)) * .012, 0);
+    S(C, { tf: phoneTf((1 - en) * 640, Math.sin(t * 1.4) * 5 * wob + fan * 70, fan * 40, 0, ry, (1 - en) * 6, (1 - fan * .2) * (1 + land)), f: en < .98 ? `blur(${(1 - en) * 6}px)` : 'none' });
+  }
+  // covers fly into the bookmark slots
+  [...$('#flyers').children].forEach((el, i) => {
+    const f = FLY[i], a = P(t, 36.3 + f.d, 37.05 + f.d), e = E.oB(a);
+    if (a <= 0 || a >= 1) { el.style.display = 'none'; return; }
+    el.style.display = '';
+    const tx = PH0[0] + f.x * K, ty = PH0[1] + f.y * K;
+    el.style.opacity = clamp(a * 4);
+    el.style.boxShadow = `0 ${lerp(30, 4, e)}px ${lerp(40, 8, e)}px rgba(0,0,0,${lerp(.35, .15, e)})`;
+    el.style.transform = `translate(${tx}px, ${ty - (1 - e) * 24}px) rotate(${(1 - e) * (i - 1) * 10}deg) scale(${lerp(1.9, 1, e)})`;
+  });
+  if (t >= 35.05) C.querySelectorAll('.slotcv').forEach((c, i) => {
+    const landed = t >= 37.05 + FLY[i].d;
+    c.style.opacity = landed ? 1 : 0;
+    const g = C.querySelectorAll('.slotglow')[i], gp = P(t, 37.05 + FLY[i].d, 37.6 + FLY[i].d);
+    g.style.opacity = gp > 0 && gp < 1 ? 1 - gp : 0; g.style.transform = `scale(${1 + gp * .25})`;
+  });
+  // widgets: bookmarks with page counters, book status chip
+  popIn('#wBm', t, 38.1, 40.45, [130, 520], [80, 616], -2, 1.08, { exit: [-600, 40] });
+  if (t > 38 && t < 41.5) {
+    const pages = [145, 15, 62], tot = [260, 300, 210];
+    $$('#wBm .it').forEach((it, i) => {
+      const q = E.o3(P(t, 38.6 + i * .15, 39.8 + i * .15));
+      it.querySelector('.pg').textContent = Math.round(pages[i] * q);
+      it.querySelector('.pb i').style.width = (pages[i] / tot[i]) * 100 * q + '%';
+      const bob = E.oB(P(t, 38.3 + i * .1, 38.8 + i * .1)); it.querySelector('img').style.transform = `translateY(${(1 - bob) * 30}px) rotate(${(1 - bob) * (i - 1) * 8}deg)`;
+    });
+  }
+  popIn('#wSt', t, 38.6, 40.45, [200, 420], [150, 262], 3, .9, { fq: 2, exit: [600, -20] });
+  if (t > 38.5 && t < 41.5) {
+    const chip = $('#chip'), stg = t < 39.4 ? 0 : t < 40.1 ? 1 : 2;
+    const st = [['읽을 책 ⌄', '#F4F4F4', '#474747'], ['읽는 중 ⌄', '#83D1D6', '#fff'], ['독서 완료 🎉', '#36CED8', '#fff']][stg];
+    chip.textContent = st[0]; chip.style.background = st[1]; chip.style.color = st[2];
+    const cp = Math.max(P(t, 39.4, 39.7), 0) * (t < 40.1 ? 1 : 0) + P(t, 40.1, 40.4) * (t >= 40.1 ? 1 : 0);
+    chip.style.transform = `scale(${1 + Math.sin(cp * Math.PI) * .15})`;
+    $('#wSt .rcn').textContent = t < 40.1 ? 3 : 4;
+  }
+
+  // ---- fan of three phones
+  const L = $('#phL'), R = $('#phR');
+  S(L, { v: fan > 0 }); S(R, { v: fan > 0 });
+  if (fan > 0) {
+    const fl = Math.sin(t * 1.4) * 4 * fan;
+    S(L, { tf: phoneTf(-fan * 142, 100 + fl, -60, 0, fan * 16, -fan * 8, .8 - fan * .1) });
+    S(R, { tf: phoneTf(fan * 142, 100 - fl, -60, 0, -fan * 16, fan * 8, .8 - fan * .1) });
+    R.querySelectorAll('.gcell').forEach((c, i) => c.style.background = GRASS[i].c);
+  }
+  renderEnd(t);
+}
+function renderEnd(t) {
+  const sht = t >= 43.8 && t < 44.6;
+  S('#shut', { v: sht });
+  if (sht) $$('#shut i').forEach((s, i) => s.style.transform = `scaleY(${E.io3(P(t, 43.8 + i * .05, 44.25 + i * .05))})`);
+  S('#end', { v: t >= 44.5 });
+  if (t >= 44.5) {
+    S('#end .eg', { o: E.o3(P(t, 44.5, 45.5)), tf: `scale(${.6 + .4 * E.o3(P(t, 44.5, 45.5)) + Math.sin(t * 2) * .03})` });
+    const tg = E.oX(P(t, 44.65, 45.3)); S('#end .tg span', { tf: `translateY(${(1 - tg) * 105}%)` });
+    logoAnim($('#lk2'), t, 44.95);
+    const ko = E.o3(P(t, 46.1, 46.6)); S('#ko', { o: ko, tf: `translateY(${(1 - ko) * 10}px)` });
+    const ca = E.oB(P(t, 46.4, 47.0)); S('#cta', { o: clamp(ca * 2), tf: `translateX(-50%) scale(${ca})` });
+    S('#st', { o: E.o3(P(t, 46.7, 47.2)) });
+  }
+}
+
+/* ---------------- boot ---------------- */
+const RENDER = location.search.includes('render');
+if (RENDER) $('#ui').remove();
+Promise.all([document.fonts.ready, ...[...document.images].map(i => i.complete ? 1 : new Promise(r => { i.onload = i.onerror = r; })),
+  ...['home', 'timer', 'anal', 'social', 'lib', 'done_sheet'].map(n => new Promise(r => { const im = new Image(); im.onload = im.onerror = r; im.src = `assets/scr/${n}.png`; }))])
+  .then(() => document.fonts.load('700 20px Plex'))
+  .then(() => { render(0); window.READY = true; if (!RENDER) preview(); });
+window.render = render;
+function preview() {
+  let playing = true, t0 = performance.now(), base = 0;
+  const sc = $('#sc');
+  sc.oninput = () => { base = +sc.value; t0 = performance.now(); render(base); $('#tl').textContent = base.toFixed(2) + 's'; };
+  $('#pp').onclick = () => { playing = !playing; base = +sc.value; t0 = performance.now(); };
+  (function loop() {
+    if (playing) { const t = (base + (performance.now() - t0) / 1000) % DUR; sc.value = t; $('#tl').textContent = t.toFixed(2) + 's'; render(t); }
+    requestAnimationFrame(loop);
+  })();
+}
+</script>
+</body>
+</html>
