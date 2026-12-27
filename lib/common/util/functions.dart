@@ -5,18 +5,18 @@ import 'package:sprit/widgets/ios/native_alert.dart';
 import 'package:sprit/widgets/ios/native_control.dart';
 import 'package:sprit/widgets/modal.dart';
 
-showModal(BuildContext context, Widget content, bool closeButton) async {
+Future<T?> showModal<T>(
+    BuildContext context, Widget content, bool closeButton) {
   final modal = Modal(content: content, closeButton: closeButton);
   if (usesUIKit && content is SystemAlert && !closeButton) {
-    await showDialog<String>(
+    return showDialog<T>(
       context: context,
       barrierColor: Colors.transparent,
       barrierDismissible: false,
       builder: (_) => NativeAlert(alert: content, fallback: modal),
     );
-    return;
   }
-  await showDialog<String>(context: context, builder: (_) => modal);
+  return showDialog<T>(context: context, builder: (_) => modal);
 }
 
 getColorForValue(int value, int maxValue) {
@@ -34,6 +34,12 @@ String getFormattedTime(int time) {
   if (time < 60) return '($time초)';
   if (time < 3600) return '(${time ~/ 60}분)';
   return '(${(time / 3600).toStringAsFixed(1)}시간)';
+}
+
+String formatReadingDuration(int seconds) {
+  if (seconds < 60) return '$seconds초';
+  if (seconds < 3600) return '${seconds ~/ 60}분 ${seconds % 60}초';
+  return '${seconds ~/ 3600}시간 ${seconds ~/ 60 % 60}분';
 }
 
 String getFormattedTimeWithUnit(int time) {

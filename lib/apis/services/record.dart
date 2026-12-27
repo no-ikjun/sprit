@@ -31,7 +31,8 @@ class RecordInfo {
     required this.createdAt,
   });
 
-  RecordInfo copyWith({int? pageEnd, bool? goalAchieved}) => RecordInfo(
+  RecordInfo copyWith({int? pageEnd, int? totalTime, bool? goalAchieved}) =>
+      RecordInfo(
         recordUuid: recordUuid,
         bookUuid: bookUuid,
         userUuid: userUuid,
@@ -39,7 +40,7 @@ class RecordInfo {
         goalScale: goalScale,
         pageStart: pageStart,
         pageEnd: pageEnd ?? this.pageEnd,
-        totalTime: totalTime,
+        totalTime: totalTime ?? this.totalTime,
         start: start,
         end: end,
         goalAchieved: goalAchieved ?? this.goalAchieved,
@@ -187,8 +188,20 @@ class RecordService {
     }
   }
 
+  /// Save the goal first so a failed request cannot close an active session.
+  static Future<RecordInfo> finishReading(RecordInfo record,
+      {required int seconds, int? endPage}) async {
+    final amount =
+        endPage == null ? seconds ~/ 60 : endPage - record.pageStart + 1;
+    final achieved = amount >= record.goalScale;
+    await _updateGoalAchieved(record.recordUuid, achieved);
+    await _stopRecord(record.recordUuid, endPage ?? 0, seconds);
+    return record.copyWith(
+        pageEnd: endPage ?? 0, totalTime: seconds, goalAchieved: achieved);
+  }
+
   /// 기록 종료
-  static Future<void> stopRecord(
+  static Future<void> _stopRecord(
     String recordUuid,
     int pageEnd,
     int totalTime,
@@ -216,7 +229,7 @@ class RecordService {
   }
 
   /// 목표 달성 여부 업데이트
-  static Future<void> updateGoalAchieved(
+  static Future<void> _updateGoalAchieved(
     String recordUuid,
     bool goalAchieved,
   ) async {
