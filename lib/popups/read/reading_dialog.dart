@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:scaler/scaler.dart';
 import 'package:sprit/common/ui/color_set.dart';
 import 'package:sprit/common/ui/text_styles.dart';
 import 'package:sprit/widgets/custom_button.dart';
+import 'package:sprit/widgets/modal_actions.dart';
 
 class ReadingDialog extends StatelessWidget {
   const ReadingDialog({
@@ -28,7 +28,6 @@ class ReadingDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final buttonWidth = Scaler.width(0.8, context) * 0.5 - 5;
     return PopScope(
         canPop: canPop && !saving,
         child: AbsorbPointer(
@@ -46,29 +45,21 @@ class ReadingDialog extends StatelessWidget {
                     child: Text(error!,
                         style: TextStyles.endReadingPageValidationStyle),
                   ),
-                SizedBox(
-                  width: Scaler.width(0.85, context),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      CustomButton(
-                        role: ButtonRole.secondary,
-                        width: buttonWidth,
-                        height: 50,
-                        color: ColorSet.lightGrey,
-                        borderColor: ColorSet.lightGrey,
-                        onPressed: onSecondary,
-                        child: Text(secondaryLabel,
-                            style: TextStyles.buttonLabelStyle),
-                      ),
-                      CustomButton(
-                        width: buttonWidth,
-                        height: 50,
-                        onPressed: onPrimary,
-                        child: Text(primaryLabel,
-                            style: TextStyles.buttonLabelStyle),
-                      ),
-                    ],
+                ModalActions(
+                  left: CustomButton(
+                    role: ButtonRole.secondary,
+                    height: 50,
+                    color: ColorSet.lightGrey,
+                    borderColor: ColorSet.lightGrey,
+                    onPressed: onSecondary,
+                    child: Text(secondaryLabel,
+                        style: TextStyles.buttonLabelStyle),
+                  ),
+                  right: CustomButton(
+                    height: 50,
+                    onPressed: onPrimary,
+                    child:
+                        Text(primaryLabel, style: TextStyles.buttonLabelStyle),
                   ),
                 )
               ],

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:sprit/common/util/platform.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:provider/provider.dart';
-import 'package:scaler/scaler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sprit/apis/services/notification.dart';
 import 'package:sprit/common/ui/color_set.dart';
@@ -14,6 +13,7 @@ import 'package:sprit/providers/library_book_state.dart';
 import 'package:sprit/providers/user_info.dart';
 import 'package:sprit/widgets/custom_button.dart';
 import 'package:sprit/widgets/ios/native_alert.dart';
+import 'package:sprit/widgets/modal_actions.dart';
 
 class LogoutConfirm extends SystemAlert {
   const LogoutConfirm({super.key});
@@ -98,32 +98,24 @@ class LogoutConfirm extends SystemAlert {
         const SizedBox(
           height: 20,
         ),
-        SizedBox(
-          width: Scaler.width(0.85, context),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              CustomButton(
-                role: ButtonRole.secondary,
-                width: Scaler.width(0.8, context) * 0.5 - 5,
-                height: 50,
-                color: ColorSet.lightGrey,
-                borderColor: ColorSet.lightGrey,
-                onPressed: () {
-                  Navigator.pop(context);
-                },
-                child: const Text(
-                  '취소',
-                  style: TextStyles.buttonLabelStyle,
-                ),
-              ),
-              CustomButton(
-                width: Scaler.width(0.8, context) * 0.5 - 5,
-                height: 50,
-                onPressed: () => confirm(context),
-                child: const Text('로그아웃', style: TextStyles.buttonLabelStyle),
-              ),
-            ],
+        ModalActions(
+          left: CustomButton(
+            role: ButtonRole.secondary,
+            height: 50,
+            color: ColorSet.lightGrey,
+            borderColor: ColorSet.lightGrey,
+            onPressed: () {
+              Navigator.pop(context);
+            },
+            child: const Text(
+              '취소',
+              style: TextStyles.buttonLabelStyle,
+            ),
+          ),
+          right: CustomButton(
+            height: 50,
+            onPressed: () => confirm(context),
+            child: const Text('로그아웃', style: TextStyles.buttonLabelStyle),
           ),
         ),
       ],

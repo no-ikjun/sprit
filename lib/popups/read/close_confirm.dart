@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:scaler/scaler.dart';
 import 'package:sprit/common/ui/color_set.dart';
 import 'package:sprit/common/ui/text_styles.dart';
 import 'package:sprit/widgets/custom_button.dart';
 import 'package:sprit/widgets/ios/native_alert.dart';
+import 'package:sprit/widgets/modal_actions.dart';
 
 class CloseConfirm extends SystemAlert {
   final Function onLeftPressed;
@@ -52,31 +52,24 @@ class CloseConfirm extends SystemAlert {
         const SizedBox(
           height: 22,
         ),
-        SizedBox(
-          width: Scaler.width(0.85, context),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              CustomButton(
-                role: ButtonRole.secondary,
-                width: Scaler.width(0.8, context) * 0.5 - 5,
-                height: 50,
-                color: ColorSet.lightGrey,
-                borderColor: ColorSet.lightGrey,
-                onPressed: () {
-                  onLeftPressed();
-                },
-                child: const Text('취소', style: TextStyles.buttonLabelStyle),
-              ),
-              CustomButton(
-                width: Scaler.width(0.8, context) * 0.5 - 5,
-                height: 50,
-                onPressed: () {
-                  onRightPressed();
-                },
-                child: const Text('중지', style: TextStyles.buttonLabelStyle),
-              ),
-            ],
+        ModalActions(
+          left: CustomButton(
+            role: ButtonRole.secondary,
+            height: 50,
+            color: ColorSet.lightGrey,
+            borderColor: ColorSet.lightGrey,
+            onPressed: () {
+              onLeftPressed();
+            },
+            child: const Text('취소', style: TextStyles.buttonLabelStyle),
+          ),
+          right: CustomButton(
+            role: ButtonRole.destructive,
+            height: 50,
+            onPressed: () {
+              onRightPressed();
+            },
+            child: const Text('중지', style: TextStyles.buttonLabelStyle),
           ),
         )
       ],

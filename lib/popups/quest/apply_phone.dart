@@ -12,6 +12,7 @@ import 'package:sprit/providers/user_info.dart';
 import 'package:sprit/widgets/custom_button.dart';
 import 'package:sprit/widgets/ios/native_input.dart';
 import 'package:sprit/widgets/ios/native_components.dart';
+import 'package:sprit/widgets/modal_actions.dart';
 
 class QuestApplyPhone extends StatefulWidget {
   final String questUuid;
@@ -172,64 +173,54 @@ class _QuestApplyPhoneState extends State<QuestApplyPhone> {
               const SizedBox(
                 height: 20,
               ),
-              SizedBox(
-                width: Scaler.width(0.85, context),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    CustomButton(
-                      role: ButtonRole.secondary,
-                      width: Scaler.width(0.8, context) * 0.5 - 5,
-                      height: 50,
-                      color: ColorSet.lightGrey,
-                      borderColor: ColorSet.lightGrey,
-                      onPressed: () {
-                        Navigator.pop(context);
-                      },
-                      child: const Text(
-                        '취소',
-                        style: TextStyles.buttonLabelStyle,
-                      ),
-                    ),
-                    CustomButton(
-                      width: Scaler.width(0.8, context) * 0.5 - 5,
-                      height: 50,
-                      onPressed: () async {
-                        if (isAllowed) {
-                          AmplitudeService().logEvent(
-                            AmplitudeEvent.questInputPhoneNumber,
-                            properties: {
-                              'userUuid': context
-                                  .read<UserInfoState>()
-                                  .userInfo
-                                  .userUuid,
-                            },
-                          );
-                          await QuestService.applyQuest(
-                            widget.questUuid,
-                            phoneNumber,
-                          );
-                          if (!context.mounted ||
-                              ModalRoute.of(context)?.isCurrent != true) {
-                            return;
-                          }
-                          setState(() => isSubmitted = true);
-                          await Future<void>.delayed(
-                              const Duration(milliseconds: 400));
-                          if (!context.mounted ||
-                              ModalRoute.of(context)?.isCurrent != true) {
-                            return;
-                          }
-                          Navigator.pushNamedAndRemoveUntil(
-                              context, RouteName.home, (route) => false);
-                        }
-                      },
-                      child: const Text(
-                        '신청하기',
-                        style: TextStyles.buttonLabelStyle,
-                      ),
-                    ),
-                  ],
+              ModalActions(
+                left: CustomButton(
+                  role: ButtonRole.secondary,
+                  height: 50,
+                  color: ColorSet.lightGrey,
+                  borderColor: ColorSet.lightGrey,
+                  onPressed: () {
+                    Navigator.pop(context);
+                  },
+                  child: const Text(
+                    '취소',
+                    style: TextStyles.buttonLabelStyle,
+                  ),
+                ),
+                right: CustomButton(
+                  height: 50,
+                  onPressed: () async {
+                    if (isAllowed) {
+                      AmplitudeService().logEvent(
+                        AmplitudeEvent.questInputPhoneNumber,
+                        properties: {
+                          'userUuid':
+                              context.read<UserInfoState>().userInfo.userUuid,
+                        },
+                      );
+                      await QuestService.applyQuest(
+                        widget.questUuid,
+                        phoneNumber,
+                      );
+                      if (!context.mounted ||
+                          ModalRoute.of(context)?.isCurrent != true) {
+                        return;
+                      }
+                      setState(() => isSubmitted = true);
+                      await Future<void>.delayed(
+                          const Duration(milliseconds: 400));
+                      if (!context.mounted ||
+                          ModalRoute.of(context)?.isCurrent != true) {
+                        return;
+                      }
+                      Navigator.pushNamedAndRemoveUntil(
+                          context, RouteName.home, (route) => false);
+                    }
+                  },
+                  child: const Text(
+                    '신청하기',
+                    style: TextStyles.buttonLabelStyle,
+                  ),
                 ),
               ),
             ],

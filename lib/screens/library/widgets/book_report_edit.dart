@@ -5,6 +5,7 @@ import 'package:sprit/common/ui/color_set.dart';
 import 'package:sprit/common/ui/text_styles.dart';
 import 'package:sprit/widgets/custom_button.dart';
 import 'package:sprit/widgets/ios/native_input.dart';
+import 'package:sprit/widgets/modal_actions.dart';
 
 class BookReportEdit extends StatefulWidget {
   final String report;
@@ -103,54 +104,48 @@ class _BookReportEditState extends State<BookReportEdit> {
               ),
               SizedBox(
                 width: Scaler.width(0.8, context),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    CustomButton(
-                      role: ButtonRole.secondary,
-                      width: Scaler.width(0.8, context) * 0.5 - 5,
-                      height: 50,
-                      color: ColorSet.lightGrey,
-                      borderColor: ColorSet.lightGrey,
-                      onPressed: () {
-                        Navigator.pop(context);
-                      },
-                      child: const Text(
-                        '취소',
-                        style: TextStyles.buttonLabelStyle,
-                      ),
+                child: ModalActions(
+                  left: CustomButton(
+                    role: ButtonRole.secondary,
+                    height: 50,
+                    color: ColorSet.lightGrey,
+                    borderColor: ColorSet.lightGrey,
+                    onPressed: () {
+                      Navigator.pop(context);
+                    },
+                    child: const Text(
+                      '취소',
+                      style: TextStyles.buttonLabelStyle,
                     ),
-                    CustomButton(
-                      width: Scaler.width(0.8, context) * 0.5 - 5,
-                      height: 50,
-                      onPressed: () async {
-                        if (_controller.text.isEmpty) {
+                  ),
+                  right: CustomButton(
+                    height: 50,
+                    onPressed: () async {
+                      if (_controller.text.isEmpty) {
+                        return;
+                      }
+                      try {
+                        final saved = await BookReportService.updateBookReport(
+                          widget.reportUuid,
+                          _controller.text,
+                        );
+                        if (!saved ||
+                            !context.mounted ||
+                            ModalRoute.of(context)?.isCurrent != true) {
                           return;
                         }
-                        try {
-                          final saved =
-                              await BookReportService.updateBookReport(
-                            widget.reportUuid,
-                            _controller.text,
-                          );
-                          if (!saved ||
-                              !context.mounted ||
-                              ModalRoute.of(context)?.isCurrent != true) {
-                            return;
-                          }
-                          widget.callback();
-                          Navigator.pop(context);
-                        } catch (e) {
-                          // 에러 처리
-                          debugPrint('독후감 수정 실패: $e');
-                        }
-                      },
-                      child: const Text(
-                        '수정하기',
-                        style: TextStyles.buttonLabelStyle,
-                      ),
+                        widget.callback();
+                        Navigator.pop(context);
+                      } catch (e) {
+                        // 에러 처리
+                        debugPrint('독후감 수정 실패: $e');
+                      }
+                    },
+                    child: const Text(
+                      '수정하기',
+                      style: TextStyles.buttonLabelStyle,
                     ),
-                  ],
+                  ),
                 ),
               ),
             ],

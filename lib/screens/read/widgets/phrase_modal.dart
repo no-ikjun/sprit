@@ -12,6 +12,7 @@ import 'package:sprit/providers/user_info.dart';
 import 'package:sprit/screens/read/widgets/reading_submission.dart';
 import 'package:sprit/widgets/custom_button.dart';
 import 'package:sprit/widgets/ios/native_input.dart';
+import 'package:sprit/widgets/modal_actions.dart';
 import 'package:sprit/widgets/switch_button.dart';
 
 class PhraseModal extends StatefulWidget {
@@ -220,41 +221,35 @@ class _PhraseModalState extends State<PhraseModal>
                             ),
                             SizedBox(
                               width: Scaler.width(0.8, context),
-                              child: Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  CustomButton(
-                                    role: ButtonRole.secondary,
-                                    onPressed: () async {
-                                      setState(() {
-                                        pageText = '';
-                                      });
-                                      await submitPhrase();
-                                    },
-                                    width: Scaler.width(0.39, context),
-                                    height: 45,
-                                    borderColor: ColorSet.lightGrey,
-                                    color: ColorSet.lightGrey,
-                                    child: const Text(
-                                      '건너뛰기',
-                                      style: TextStyles.loginButtonStyle,
-                                    ),
+                              child: ModalActions(
+                                left: CustomButton(
+                                  role: ButtonRole.secondary,
+                                  onPressed: () async {
+                                    setState(() {
+                                      pageText = '';
+                                    });
+                                    await submitPhrase();
+                                  },
+                                  height: 45,
+                                  borderColor: ColorSet.lightGrey,
+                                  color: ColorSet.lightGrey,
+                                  child: const Text(
+                                    '건너뛰기',
+                                    style: TextStyles.loginButtonStyle,
                                   ),
-                                  CustomButton(
-                                    onPressed: () async {
-                                      await submitPhrase();
-                                    },
-                                    width: Scaler.width(0.39, context),
-                                    height: 45,
-                                    borderColor: ColorSet.primary,
-                                    color: ColorSet.primary,
-                                    child: const Text(
-                                      '저장하기',
-                                      style: TextStyles.loginButtonStyle,
-                                    ),
+                                ),
+                                right: CustomButton(
+                                  onPressed: () async {
+                                    await submitPhrase();
+                                  },
+                                  height: 45,
+                                  borderColor: ColorSet.primary,
+                                  color: ColorSet.primary,
+                                  child: const Text(
+                                    '저장하기',
+                                    style: TextStyles.loginButtonStyle,
                                   ),
-                                ],
+                                ),
                               ),
                             ),
                           ],
