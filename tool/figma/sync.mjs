@@ -75,11 +75,18 @@ if (mode === '--check' || mode === '--import') {
     writeFileSync(source, JSON.stringify(Object.fromEntries(keys.map((k) => [k, tokens[k]])), null, 2) + '\n');
   }
 } else {
-  assert(!mode || mode === '--design');
+  assert(!mode || mode === '--design' || mode === '--widgets');
   const out = resolve(root, 'build/sprit-design');
   mkdirSync(out, { recursive: true });
   const assets = {};
-  if (mode) {
+  if (mode === '--widgets') {
+    const logo = readFileSync(resolve(root, 'assets/images/logo_opacity.svg'), 'utf8');
+    const symbol = logo.match(/<path [^>]*\/>/g).slice(-3);
+    assert.equal(symbol.length, 3);
+    assets.sprit_mark = '<svg width="18" height="18" viewBox="0 0 18 18" xmlns="http://www.w3.org/2000/svg">' +
+      symbol.join('').replace(/ fill-opacity="[^"]*"/g, '').replaceAll('#35CED8', tokens['action/timer']) + '</svg>';
+    assets.book_icon = readFileSync(resolve(root, 'assets/images/book_icon.svg'), 'utf8');
+  } else if (mode === '--design') {
     for (const name of 'app_bar_icon timer_icon home_icon_grey graph_icon_grey social_icon_grey bookmark_icon_grey menu_icon hamburger_icon setting_gear add_friend_icon default_profile right_arrow_grey edit_icon trash_icon location_pin_icon check_blue'.split(
       ' '
     )) {
@@ -98,8 +105,8 @@ if (mode === '--check' || mode === '--import') {
     documentAccess: 'dynamic-page',
     networkAccess: { allowedDomains: ['none'] },
   };
-  const files = ['plugin.js'];
-  if (mode) files.unshift('design.js');
+  const files = [mode === '--widgets' ? 'widgets.js' : 'plugin.js'];
+  if (mode === '--design') files.unshift('design.js');
   const body = files.map((file) => readFileSync(resolve(here, file), 'utf8')).join('\n');
   writeFileSync(resolve(out, 'manifest.json'), JSON.stringify(manifest, null, 2));
   writeFileSync(

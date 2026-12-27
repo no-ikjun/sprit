@@ -44,3 +44,7 @@ node tool/figma/sync.mjs --check
 처음 설치하거나 Flutter의 build 디렉터리를 정리했다면 프로젝트 루트에서 `node tool/figma/sync.mjs`를 실행한다. 처음에는 Figma 데스크톱에서 **Plugins → Development → Import plugin from manifest**로 `build/sprit-design/manifest.json`을 선택한다.
 
 일반 빌드는 내보내기 전용이다. `design.js`와 `--design`은 보드 최초 생성에 사용한 코드다. 이후 편집한 보드와 레이어는 Figma에서 관리하며 일반적인 색상 변경에는 이 옵션을 사용하지 않는다.
+
+## 실시간 독서와 위젯
+
+[07 · 실시간 독서와 위젯](https://www.figma.com/design/PDFyHgMFTspSERElLHEoNU/SPRIT?node-id=2651-7471)은 Dynamic Island, 잠금 화면, 소형·중형 홈 화면 위젯 시안이다. 최초 생성에는 `node tool/figma/sync.mjs --widgets`로 빌드하고 SPRIT의 UI Design 페이지에서 플러그인을 실행한다. 같은 이름의 보드가 있으면 선택만 한다. 실행 후 `node tool/figma/sync.mjs`로 색상 내보내기 모드로 복구한다.
