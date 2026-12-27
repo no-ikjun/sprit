@@ -2,8 +2,9 @@ import 'package:flutter/cupertino.dart';
 import 'package:scaler/scaler.dart';
 import 'package:sprit/common/ui/text_styles.dart';
 import 'package:sprit/widgets/custom_button.dart';
+import 'package:sprit/widgets/ios/native_alert.dart';
 
-class NotificationConfirm extends StatelessWidget {
+class NotificationConfirm extends SystemAlert {
   final String title;
   final String description;
   final String notificationInfo;
@@ -13,6 +14,11 @@ class NotificationConfirm extends StatelessWidget {
     required this.description,
     required this.notificationInfo,
   });
+
+  @override
+  String get alertTitle => title;
+  @override
+  String get alertMessage => '$description\n$notificationInfo';
 
   @override
   Widget build(BuildContext context) {

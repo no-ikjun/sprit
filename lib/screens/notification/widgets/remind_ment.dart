@@ -1,79 +1,54 @@
 import 'package:flutter/cupertino.dart';
-import 'package:scaler/scaler.dart';
 import 'package:sprit/common/ui/color_set.dart';
 import 'package:sprit/common/ui/text_styles.dart';
+import 'package:sprit/common/util/platform.dart';
 import 'package:sprit/widgets/switch_button.dart';
 
 class RemindMentWidget extends StatelessWidget {
-  final String title;
-  final String description;
-  final bool switchValue;
-  final Function() onToggle;
+  final String title, description;
+  final bool switchValue, enabled, eligible;
+  final VoidCallback onToggle;
   const RemindMentWidget({
     super.key,
     required this.title,
     required this.description,
     required this.switchValue,
     required this.onToggle,
+    required this.eligible,
+    required this.enabled,
   });
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: Scaler.width(0.85, context),
-      padding: const EdgeInsets.symmetric(
-        horizontal: 12,
-        vertical: 10,
-      ),
+  Widget build(BuildContext context) => Container(
+      padding: EdgeInsets.all(usesUIKit ? 16 : 12),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(10),
-        color: ColorSet.white,
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(
-                width: Scaler.width(0.85, context) - 80,
-                child: Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        title,
-                        style: TextStyles.notificationMentBookTitleStyle,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(
-                height: 3,
-              ),
-              SizedBox(
-                width: Scaler.width(0.85, context) - 80,
-                child: Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        description,
-                        style: TextStyles.notificationMentBookDescriptionStyle,
-                        overflow: TextOverflow.clip,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          CustomSwitch(
-            onToggle: onToggle,
-            switchValue: switchValue,
-          ),
-        ],
-      ),
-    );
-  }
+          borderRadius: BorderRadius.circular(usesUIKit ? 14 : 10),
+          color: ColorSet.white),
+      child: Row(children: [
+        Expanded(
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyles.notificationMentBookTitleStyle
+                  .copyWith(fontWeight: FontWeight.w500)),
+          const SizedBox(height: 6),
+          Text(description,
+              style: TextStyles.notificationMentBookDescriptionStyle,
+              maxLines: eligible ? null : 3,
+              overflow: eligible ? null : TextOverflow.ellipsis),
+          if (!eligible)
+            Text('100자를 초과한 문구예요',
+                style: TextStyles.notificationControlDescriptionStyle),
+        ])),
+        const SizedBox(width: 10),
+        AbsorbPointer(
+            absorbing: !enabled,
+            child: CustomSwitch(
+                label: '$title 문구 리마인드',
+                onToggle: onToggle,
+                switchValue: switchValue,
+                enabled: enabled)),
+      ]));
 }

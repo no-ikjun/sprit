@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:sprit/apis/services/user_info.dart';
 
 class UserInfoState with ChangeNotifier {
-  UserInfo _userInfo = const UserInfo(
+  static const _empty = UserInfo(
     userUuid: '',
     userNickname: '',
     registerType: '',
   );
+  UserInfo _userInfo = _empty;
   UserInfo get userInfo => _userInfo;
 
   void updateUserInfo(UserInfo userInfo) {
@@ -23,12 +24,5 @@ class UserInfoState with ChangeNotifier {
     notifyListeners();
   }
 
-  void removeUserInfo() {
-    _userInfo = const UserInfo(
-      userUuid: '',
-      userNickname: '',
-      registerType: '',
-    );
-    notifyListeners();
-  }
+  void removeUserInfo() => updateUserInfo(_empty);
 }
