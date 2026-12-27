@@ -21,6 +21,7 @@
 		AC03EA0F1ED2DC5600515812 /* SpritInputs.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC03EA0E1ED2DC5600515812 /* SpritInputs.swift */; };
 		AC03EA0F1ED2DC5600515813 /* SpritLibrarySheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC03EA0E1ED2DC5600515813 /* SpritLibrarySheet.swift */; };
 		AC03EA0F1ED2DC5600515811 /* SpritComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC03EA0E1ED2DC5600515811 /* SpritComponents.swift */; };
+		A209E5206D90F3C04678628B /* ReadingWidgetsBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C0309D6D9700CEC949009EB /* ReadingWidgetsBridge.swift */; };
 		ABD5AB6B52D5C356450A7499 /* ReadingLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08044819CAB218DF715A0A16 /* ReadingLiveActivity.swift */; };
 		AC03EA0F1ED2DC5600515810 /* SpritControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC03EA0E1ED2DC5600515810 /* SpritControl.swift */; };
 		84EAE273A7900C4F10482C10 /* ReadingWidgetData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 151E1C35F56F41855E99EE99 /* ReadingWidgetData.swift */; };
@@ -86,6 +87,7 @@
 		331C8081294A63A400263BE5 /* RunnerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RunnerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = AppFrameworkInfo.plist; path = Flutter/AppFrameworkInfo.plist; sourceTree = "<group>"; };
 		3E7EFE0C1C95C5616C9CFAB3 /* Pods-RunnerTests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.release.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.release.xcconfig"; sourceTree = "<group>"; };
+		4C0309D6D9700CEC949009EB /* ReadingWidgetsBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ReadingWidgetsBridge.swift; sourceTree = "<group>"; };
 		56974935A0BAE0939A7F9A61 /* SpritWidgets.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SpritWidgets.swift; sourceTree = "<group>"; };
 		6F883D0F18A7A63281CC848D /* Pods_RunnerTests.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_RunnerTests.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Runner-Bridging-Header.h"; sourceTree = "<group>"; };
@@ -248,6 +250,7 @@
 				AC03EA0E1ED2DC5600515811 /* SpritComponents.swift */,
 				AC03EA0E1ED2DC5600515810 /* SpritControl.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
+				4C0309D6D9700CEC949009EB /* ReadingWidgetsBridge.swift */,
 			);
 			path = Runner;
 			sourceTree = "<group>";
@@ -547,6 +550,7 @@
 				AC03EA0F1ED2DC5600515811 /* SpritComponents.swift in Sources */,
 				AC03EA0F1ED2DC5600515810 /* SpritControl.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
+				A209E5206D90F3C04678628B /* ReadingWidgetsBridge.swift in Sources */,
 				84EAE273A7900C4F10482C10 /* ReadingWidgetData.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

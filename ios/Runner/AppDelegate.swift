@@ -19,6 +19,9 @@ import UIKit
   // 플러그인 등록도 엔진 초기화 시점에 한다.
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "SpritReadingWidgets") {
+      ReadingWidgetsBridge.register(with: registrar)
+    }
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "SpritControls") {
       _ = SpritControlFactory(registrar)
       let environment = FlutterMethodChannel(name: "sprit/environment", binaryMessenger: registrar.messenger())
