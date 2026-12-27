@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:scaler/scaler.dart';
@@ -9,6 +8,8 @@ import 'package:sprit/common/ui/text_styles.dart';
 import 'package:sprit/common/value/amplitude_events.dart';
 import 'package:sprit/providers/user_info.dart';
 import 'package:sprit/widgets/custom_button.dart';
+import 'package:sprit/widgets/ios/native_components.dart';
+import 'package:sprit/widgets/ios/native_input.dart';
 
 Future<bool> setBookReport(
   String bookUuid,
@@ -117,17 +118,14 @@ class _BookReportModalState extends State<BookReportModal> {
                               const SizedBox(
                                 height: 80,
                               ),
-                              const CupertinoActivityIndicator(
-                                radius: 17,
-                                animating: true,
-                              ),
+                              const PlatformSpinner(radius: 17),
                               const SizedBox(
                                 height: 5,
                               ),
                               Text(
                                 '독후감 저장 중...',
                                 style: TextStyles.phraseModalMentStyle.copyWith(
-                                  color: ColorSet.grey,
+                                  color: ColorSet.secondary(ColorSet.grey),
                                 ),
                               ),
                             ],
@@ -170,7 +168,7 @@ class _BookReportModalState extends State<BookReportModal> {
                       '독후감은 외부로 공개되지 않아요',
                       style:
                           TextStyles.timerBottomSheetDescriptionStyle.copyWith(
-                        color: ColorSet.semiDarkGrey,
+                        color: ColorSet.secondary(ColorSet.semiDarkGrey),
                         fontSize: 14,
                       ),
                     ),
@@ -189,7 +187,7 @@ class _BookReportModalState extends State<BookReportModal> {
                         autofocus: true,
                         keyboardType: TextInputType.multiline,
                         maxLines: 7,
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           hintText: "독후감을 입력하세요",
                           hintStyle: TextStyles.timerBottomSheetHintTextStyle,
                           contentPadding: EdgeInsets.all(15),
@@ -212,7 +210,7 @@ class _BookReportModalState extends State<BookReportModal> {
                             ),
                           ),
                         ),
-                      ),
+                      ).platformInput(),
                     ),
                     const SizedBox(
                       height: 15,

@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -6,10 +5,13 @@ import 'package:scaler/scaler.dart';
 import 'package:sprit/amplitude_service.dart';
 import 'package:sprit/apis/services/phrase.dart';
 import 'package:sprit/common/ui/color_set.dart';
+import 'package:sprit/common/util/platform.dart';
 import 'package:sprit/common/ui/text_styles.dart';
 import 'package:sprit/common/value/amplitude_events.dart';
 import 'package:sprit/providers/user_info.dart';
 import 'package:sprit/widgets/custom_button.dart';
+import 'package:sprit/widgets/ios/native_components.dart';
+import 'package:sprit/widgets/ios/native_input.dart';
 import 'package:sprit/widgets/switch_button.dart';
 
 Future<String> setPhrase(
@@ -31,11 +33,9 @@ Future<String> setPhrase(
 class PhraseModal extends StatefulWidget {
   const PhraseModal({
     super.key,
-    required this.textarea,
     required this.bookUuid,
   });
 
-  final TextEditingController textarea;
   final String bookUuid;
 
   @override
@@ -54,6 +54,7 @@ class _PhraseModalState extends State<PhraseModal> {
 
   String pageText = '';
 
+  final textarea = TextEditingController();
   late TextEditingController pageController;
 
   Future<void> submitPhrase() async {
@@ -88,6 +89,7 @@ class _PhraseModalState extends State<PhraseModal> {
 
   @override
   void dispose() {
+    textarea.dispose();
     pageController.dispose();
     super.dispose();
   }
@@ -146,17 +148,14 @@ class _PhraseModalState extends State<PhraseModal> {
                               const SizedBox(
                                 height: 80,
                               ),
-                              const CupertinoActivityIndicator(
-                                radius: 17,
-                                animating: true,
-                              ),
+                              const PlatformSpinner(radius: 17),
                               const SizedBox(
                                 height: 5,
                               ),
                               Text(
                                 '문구 기록 중...',
                                 style: TextStyles.phraseModalMentStyle.copyWith(
-                                  color: ColorSet.grey,
+                                  color: ColorSet.secondary(ColorSet.grey),
                                 ),
                               ),
                             ],
@@ -201,7 +200,7 @@ class _PhraseModalState extends State<PhraseModal> {
                             children: [
                               SizedBox(
                                 width: 130,
-                                height: 40,
+                                height: usesUIKit ? 44 : 40,
                                 child: TextField(
                                   controller: pageController,
                                   autofocus: true,
@@ -222,7 +221,7 @@ class _PhraseModalState extends State<PhraseModal> {
                                     hintText: '페이지 번호',
                                     hintStyle:
                                         TextStyles.textFieldStyle.copyWith(
-                                      color: ColorSet.grey,
+                                      color: ColorSet.secondary(ColorSet.grey),
                                     ),
                                     focusedBorder: const OutlineInputBorder(
                                       borderSide: BorderSide(
@@ -246,7 +245,7 @@ class _PhraseModalState extends State<PhraseModal> {
                                       ),
                                     ),
                                   ),
-                                ),
+                                ).platformInput(),
                               ),
                               const SizedBox(
                                 width: 5,
@@ -256,7 +255,8 @@ class _PhraseModalState extends State<PhraseModal> {
                                 style: TextStyles
                                     .timerBottomSheetDescriptionStyle
                                     .copyWith(
-                                  color: ColorSet.semiDarkGrey,
+                                  color:
+                                      ColorSet.secondary(ColorSet.semiDarkGrey),
                                 ),
                               ),
                             ],
@@ -264,9 +264,9 @@ class _PhraseModalState extends State<PhraseModal> {
                         : SizedBox(
                             width: Scaler.width(0.8, context),
                             child: TextField(
-                              controller: widget.textarea,
+                              controller: textarea,
                               onChanged: (value) {
-                                if (value.length > 50) {
+                                if (value.characters.length > 100) {
                                   setState(() {
                                     remind = false;
                                   });
@@ -278,7 +278,7 @@ class _PhraseModalState extends State<PhraseModal> {
                               autofocus: true,
                               keyboardType: TextInputType.multiline,
                               maxLines: 5,
-                              decoration: const InputDecoration(
+                              decoration: InputDecoration(
                                 hintText: "예) 선택. 집중. 몰입 대상을 정하자.",
                                 hintStyle:
                                     TextStyles.timerBottomSheetHintTextStyle,
@@ -302,7 +302,7 @@ class _PhraseModalState extends State<PhraseModal> {
                                   ),
                                 ),
                               ),
-                            ),
+                            ).platformInput(),
                           ),
                     nextStep
                         ? Column(
@@ -317,6 +317,7 @@ class _PhraseModalState extends State<PhraseModal> {
                                       MainAxisAlignment.spaceBetween,
                                   children: [
                                     CustomButton(
+                                      role: ButtonRole.secondary,
                                       onPressed: () async {
                                         setState(() {
                                           pageText = '';
@@ -362,7 +363,8 @@ class _PhraseModalState extends State<PhraseModal> {
                                       MainAxisAlignment.spaceBetween,
                                   crossAxisAlignment: CrossAxisAlignment.center,
                                   children: [
-                                    const Column(
+                                    Flexible(
+                                        child: Column(
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
                                       children: [
@@ -375,7 +377,7 @@ class _PhraseModalState extends State<PhraseModal> {
                                               .timerBottomSheetReminderMentStyle,
                                         ),
                                       ],
-                                    ),
+                                    )),
                                     CustomSwitch(
                                       onToggle: () {
                                         setState(() {
@@ -383,6 +385,7 @@ class _PhraseModalState extends State<PhraseModal> {
                                         });
                                       },
                                       switchValue: share,
+                                      label: '문구 공유하기',
                                     ),
                                   ],
                                 ),
@@ -397,7 +400,8 @@ class _PhraseModalState extends State<PhraseModal> {
                                       MainAxisAlignment.spaceBetween,
                                   crossAxisAlignment: CrossAxisAlignment.center,
                                   children: [
-                                    const Column(
+                                    Flexible(
+                                        child: Column(
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
                                       children: [
@@ -410,16 +414,18 @@ class _PhraseModalState extends State<PhraseModal> {
                                               .timerBottomSheetReminderMentStyle,
                                         ),
                                       ],
-                                    ),
+                                    )),
                                     CustomSwitch(
                                       onToggle: () {
-                                        if (phrase.length <= 100) {
+                                        if (phrase.characters.length <= 100) {
                                           setState(() {
                                             remind = !remind;
                                           });
                                         }
                                       },
                                       switchValue: remind,
+                                      label: '리마인드 알림 받기',
+                                      enabled: phrase.characters.length <= 100,
                                     ),
                                   ],
                                 ),

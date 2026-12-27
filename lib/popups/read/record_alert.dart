@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:scaler/scaler.dart';
 import 'package:sprit/common/ui/text_styles.dart';
 import 'package:sprit/widgets/custom_button.dart';
+import 'package:sprit/widgets/ios/native_alert.dart';
 
-class RecordAlert extends StatelessWidget {
+class RecordAlert extends SystemAlert {
   final String title;
   final String description;
   const RecordAlert({
@@ -11,6 +12,11 @@ class RecordAlert extends StatelessWidget {
     required this.title,
     required this.description,
   });
+
+  @override
+  String get alertTitle => title;
+  @override
+  String get alertMessage => description;
 
   @override
   Widget build(BuildContext context) {

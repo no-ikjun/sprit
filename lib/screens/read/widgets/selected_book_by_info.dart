@@ -1,20 +1,22 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:scaler/scaler.dart';
 import 'package:sprit/apis/services/book.dart';
 import 'package:sprit/common/ui/color_set.dart';
 import 'package:sprit/common/ui/text_styles.dart';
 import 'package:sprit/widgets/book_thumbnail.dart';
+import 'package:sprit/widgets/ios/native_components.dart';
 
 class SelectedBookByInfo extends StatelessWidget {
   const SelectedBookByInfo({
     super.key,
     this.padding = 15,
+    this.reserveCloseButton = false,
     required this.isLoading,
     required this.selectedBookInfo,
   });
 
   final double padding;
+  final bool reserveCloseButton;
   final bool isLoading;
   final BookInfo selectedBookInfo;
 
@@ -39,10 +41,7 @@ class SelectedBookByInfo extends StatelessWidget {
           ? const SizedBox(
               height: 110,
               child: Center(
-                child: CupertinoActivityIndicator(
-                  radius: 15,
-                  animating: true,
-                ),
+                child: PlatformSpinner(radius: 15),
               ))
           : Row(
               mainAxisAlignment: MainAxisAlignment.start,
@@ -55,75 +54,63 @@ class SelectedBookByInfo extends StatelessWidget {
                 const SizedBox(
                   width: 12,
                 ),
-                SizedBox(
-                  height: 110,
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SizedBox(
-                        width: Scaler.width(0.85, context) - 118.15,
-                        child: Text(
-                          selectedBookInfo.title,
-                          style: TextStyles.readBookSelectedTitleStyle,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Text(
-                                '저자 ',
-                                style: TextStyles
-                                    .readBookSelectedDescriptionStyle
-                                    .copyWith(
-                                  color: ColorSet.grey,
-                                ),
-                              ),
-                              Text(
-                                selectedBookInfo.authors.isNotEmpty
-                                    ? selectedBookInfo.authors[0]
-                                    : '',
-                                style:
-                                    TextStyles.readBookSelectedDescriptionStyle,
-                              ),
-                              selectedBookInfo.translators.isNotEmpty
-                                  ? Text(
-                                      ' 번역 ',
+                Expanded(
+                    child: SizedBox(
+                        height: 110,
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Padding(
+                                padding: EdgeInsets.only(
+                                    right: reserveCloseButton ? 32 : 0),
+                                child: Text(selectedBookInfo.title,
+                                    style:
+                                        TextStyles.readBookSelectedTitleStyle,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis)),
+                            Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text.rich(
+                                      TextSpan(children: [
+                                        TextSpan(
+                                            text: '저자 ',
+                                            style: TextStyle(
+                                                color: ColorSet.secondary(
+                                                    ColorSet.grey))),
+                                        if (selectedBookInfo.authors.isNotEmpty)
+                                          TextSpan(
+                                              text: selectedBookInfo
+                                                  .authors.first),
+                                        if (selectedBookInfo
+                                            .translators.isNotEmpty) ...[
+                                          TextSpan(
+                                              text: ' 번역 ',
+                                              style: TextStyle(
+                                                  color: ColorSet.secondary(
+                                                      ColorSet.grey))),
+                                          TextSpan(
+                                              text: selectedBookInfo
+                                                  .translators.first),
+                                        ],
+                                      ]),
+                                      style: TextStyles
+                                          .readBookSelectedDescriptionStyle,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis),
+                                  Text(
+                                      '${selectedBookInfo.publisher} · ${selectedBookInfo.publishedAt.split('T').first}',
                                       style: TextStyles
                                           .readBookSelectedDescriptionStyle
                                           .copyWith(
-                                        color: ColorSet.grey,
-                                      ),
-                                    )
-                                  : const SizedBox(),
-                              selectedBookInfo.translators.isNotEmpty
-                                  ? Text(
-                                      selectedBookInfo.translators[0],
-                                      style: TextStyles
-                                          .readBookSelectedDescriptionStyle,
-                                    )
-                                  : const SizedBox(),
-                            ],
-                          ),
-                          SizedBox(
-                            width: Scaler.width(0.85, context) - 118.15,
-                            child: Text(
-                              '${selectedBookInfo.publisher} · ${(selectedBookInfo.publishedAt.length > 9) ? selectedBookInfo.publishedAt.substring(0, 10) : selectedBookInfo.publishedAt}',
-                              style: TextStyles.readBookSelectedDescriptionStyle
-                                  .copyWith(
-                                color: ColorSet.grey,
-                              ),
-                              overflow: TextOverflow.clip,
-                            ),
-                          ),
-                        ],
-                      )
-                    ],
-                  ),
-                ),
+                                              color: ColorSet.secondary(
+                                                  ColorSet.grey)),
+                                      overflow: TextOverflow.ellipsis,
+                                      maxLines: 1),
+                                ]),
+                          ],
+                        ))),
               ],
             ),
     );

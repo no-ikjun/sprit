@@ -31,6 +31,21 @@ class RecordInfo {
     required this.createdAt,
   });
 
+  RecordInfo copyWith({int? pageEnd, bool? goalAchieved}) => RecordInfo(
+        recordUuid: recordUuid,
+        bookUuid: bookUuid,
+        userUuid: userUuid,
+        goalType: goalType,
+        goalScale: goalScale,
+        pageStart: pageStart,
+        pageEnd: pageEnd ?? this.pageEnd,
+        totalTime: totalTime,
+        start: start,
+        end: end,
+        goalAchieved: goalAchieved ?? this.goalAchieved,
+        createdAt: createdAt,
+      );
+
   factory RecordInfo.fromJson(Map<String, dynamic> json) {
     return RecordInfo(
       recordUuid: json['record_uuid'] as String,
@@ -62,29 +77,6 @@ class RecordInfo {
       'end': end,
       'goal_achieved': goalAchieved,
       'created_at': createdAt,
-    };
-  }
-}
-
-class MonthlyRecordInfo {
-  final int presentMonth;
-  final int pastMonth;
-  const MonthlyRecordInfo({
-    required this.presentMonth,
-    required this.pastMonth,
-  });
-
-  factory MonthlyRecordInfo.fromJson(Map<String, dynamic> json) {
-    return MonthlyRecordInfo(
-      presentMonth: json['present_month'] as int,
-      pastMonth: json['past_month'] as int,
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return {
-      'present_month': presentMonth,
-      'past_month': pastMonth,
     };
   }
 }
@@ -310,48 +302,6 @@ class RecordService {
     }
   }
 
-  /// 모든 기록 조회
-  static Future<List<RecordInfo>> getAllRecord() async {
-    try {
-      final dio = ApiClient.instance.dio;
-      final response = await dio.get('/record/all');
-
-      if (response.statusCode == 200) {
-        return (response.data as List)
-            .map((record) => RecordInfo.fromJson(record))
-            .toList();
-      } else {
-        throw ServerException.fromResponse(response);
-      }
-    } on DioException catch (e) {
-      throw handleDioException(e);
-    } catch (e, stackTrace) {
-      AppLogger.error('모든 기록 불러오기 실패', e, stackTrace);
-      rethrow;
-    }
-  }
-
-  /// 종료된 기록 조회
-  static Future<List<RecordInfo>> getEndedRecord() async {
-    try {
-      final dio = ApiClient.instance.dio;
-      final response = await dio.get('/record/ended');
-
-      if (response.statusCode == 200) {
-        return (response.data as List)
-            .map((record) => RecordInfo.fromJson(record))
-            .toList();
-      } else {
-        throw ServerException.fromResponse(response);
-      }
-    } on DioException catch (e) {
-      throw handleDioException(e);
-    } catch (e, stackTrace) {
-      AppLogger.error('지난 기록 불러오기 실패', e, stackTrace);
-      rethrow;
-    }
-  }
-
   /// 마지막 페이지 조회
   static Future<int> getLastPage(
     String bookUuid,
@@ -432,36 +382,6 @@ class RecordService {
     }
   }
 
-  /// 월별 기록 조회
-  static Future<MonthlyRecordInfo> getMonthlyRecord(
-    int year,
-    int month,
-    String kind,
-  ) async {
-    try {
-      final dio = ApiClient.instance.dio;
-      final response = await dio.get(
-        '/record/monthly-count',
-        queryParameters: {
-          'year': year,
-          'month': month,
-          'kind': kind,
-        },
-      );
-
-      if (response.statusCode == 200) {
-        return MonthlyRecordInfo.fromJson(response.data);
-      } else {
-        throw ServerException.fromResponse(response);
-      }
-    } on DioException catch (e) {
-      throw handleDioException(e);
-    } catch (e, stackTrace) {
-      AppLogger.error('월별 기록 불러오기 실패', e, stackTrace);
-      rethrow;
-    }
-  }
-
   /// 주별 기록 조회
   static Future<List<List<BookRecordHistory>>> getWeeklyRecord(
     int backWeek, // 몇주 전인지
@@ -480,7 +400,6 @@ class RecordService {
       );
 
       if (response.statusCode == 200) {
-        AppLogger.info('response.data: ${response.data}');
         return (response.data as List).map<List<BookRecordHistory>>((records) {
           return (records as List)
               .map((record) => BookRecordHistory.fromJson(record))

@@ -5,6 +5,7 @@ import 'package:flutter_svg/svg.dart';
 import 'package:provider/provider.dart';
 import 'package:scaler/scaler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sprit/widgets/scroll_edge_layout.dart';
 import 'package:sprit/amplitude_service.dart';
 import 'package:sprit/apis/services/record.dart';
 import 'package:sprit/common/ui/color_set.dart';
@@ -20,6 +21,9 @@ import 'package:sprit/providers/user_info.dart';
 import 'package:sprit/screens/read/widgets/phrase_modal.dart';
 import 'package:sprit/screens/read/widgets/selected_book.dart';
 import 'package:sprit/widgets/custom_app_bar.dart';
+import 'package:sprit/widgets/custom_button.dart';
+import 'package:sprit/widgets/ios/native_components.dart';
+import 'package:sprit/widgets/ios/native_control.dart';
 import 'package:sprit/widgets/remove_glow.dart';
 
 Future<void> deleteRecordByUuid(String recordUuid) async {
@@ -50,7 +54,7 @@ class _ReadTimerScreenState extends State<ReadTimerScreen>
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: usesUIKit ? Colors.transparent : Colors.white,
       constraints: BoxConstraints(
         minWidth: Scaler.width(1, context),
       ),
@@ -61,14 +65,12 @@ class _ReadTimerScreenState extends State<ReadTimerScreen>
         ),
       ),
       builder: (context) {
-        TextEditingController textarea = TextEditingController();
         return PhraseModal(
-          textarea: textarea,
           bookUuid: context
               .read<SelectedBookInfoState>()
               .getSelectedBookInfo
               .bookUuid,
-        );
+        ).platformSheet();
       },
     );
   }
@@ -102,11 +104,9 @@ class _ReadTimerScreenState extends State<ReadTimerScreen>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     super.didChangeAppLifecycleState(state);
     if (state == AppLifecycleState.paused) {
-      debugPrint('백그라운드 전환');
       _lastPausedTime = DateTime.now();
       _saveTimerState();
     } else if (state == AppLifecycleState.resumed) {
-      debugPrint('다시 돌아옴');
       _updateTimerAfterResume();
     }
   }
@@ -215,6 +215,59 @@ class _ReadTimerScreenState extends State<ReadTimerScreen>
   Widget build(BuildContext context) {
     final RecordInfo selectedRecordInfo =
         context.read<SelectedRecordInfoState>().getSelectedRecordInfo;
+
+    Future<void> confirmClose() async {
+      AmplitudeService().logEvent(
+        AmplitudeEvent.recordCloseButton,
+        properties: {
+          'userUuid': context.read<UserInfoState>().userInfo.userUuid,
+          'recordUuid': selectedRecordInfo.recordUuid,
+        },
+      );
+      await showModal(
+        context,
+        CloseConfirm(onLeftPressed: () {
+          Navigator.pop(context);
+        }, onRightPressed: () async {
+          await deleteRecordByUuid(
+            selectedRecordInfo.recordUuid,
+          );
+          context.read<SelectedRecordInfoState>().removeSelectedRecord();
+          _stopTimer();
+          _resetTimer();
+          Navigator.pop(context);
+          Navigator.pop(context);
+        }),
+        false,
+      );
+    }
+
+    void confirmEnd() {
+      AmplitudeService().logEvent(
+        AmplitudeEvent.recordEndButton,
+        properties: {
+          'userUuid': context.read<UserInfoState>().userInfo.userUuid,
+        },
+      );
+      if (selectedRecordInfo.goalType == 'TIME') {
+        showModal(
+          context,
+          EndTime(
+            time: _elapsedSeconds,
+          ),
+          false,
+        );
+      } else {
+        showModal(
+          context,
+          EndPage(
+            time: _elapsedSeconds,
+          ),
+          false,
+        );
+      }
+    }
+
     return WillPopScope(
       onWillPop: () async {
         return false;
@@ -222,336 +275,286 @@ class _ReadTimerScreenState extends State<ReadTimerScreen>
       child: Scaffold(
         resizeToAvoidBottomInset: false,
         backgroundColor: ColorSet.background,
-        body: SafeArea(
-          maintainBottomViewPadding: false,
+        body: ScrollEdgePage(
+          header: const CustomAppBar(
+            label: '독서 기록',
+            onlyLabel: true,
+          ),
+          behavior: RemoveGlow(),
           child: Column(
             children: [
-              const CustomAppBar(
-                label: '독서 기록',
-                onlyLabel: true,
+              SelectedBook(
+                padding: 10,
+                isLoading: isBookInfoLoading,
               ),
-              ScrollConfiguration(
-                behavior: RemoveGlow(),
-                child: SingleChildScrollView(
+              SizedBox(
+                height: Scaler.height(0.03, context),
+              ),
+              Text(
+                _isRunning ? '독서 기록 중 🔥' : '잠시 쉬는 중 😴',
+                style: TextStyles.readRecordTitleStyle,
+              ),
+              SizedBox(
+                height: Scaler.height(0.03, context),
+              ),
+              Container(
+                width: Scaler.width(0.6, context),
+                height: Scaler.width(0.6, context),
+                decoration: BoxDecoration(
+                  color: ColorSet.white,
+                  borderRadius: BorderRadius.circular(
+                    Scaler.width(0.63, context),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: ColorSet.primary.withOpacity(0.3),
+                      offset: const Offset(0, 0),
+                      blurRadius: 8,
+                      spreadRadius: 2,
+                    ),
+                  ],
+                ),
+                padding: const EdgeInsets.symmetric(vertical: 25),
+                child: Center(
                   child: Column(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      SelectedBook(
-                        padding: 10,
-                        isLoading: isBookInfoLoading,
-                      ),
-                      SizedBox(
-                        height: Scaler.height(0.03, context),
-                      ),
-                      Text(
-                        _isRunning ? '독서 기록 중 🔥' : '잠시 쉬는 중 😴',
-                        style: TextStyles.readRecordTitleStyle,
-                      ),
-                      SizedBox(
-                        height: Scaler.height(0.03, context),
-                      ),
-                      Container(
-                        width: Scaler.width(0.6, context),
-                        height: Scaler.width(0.6, context),
-                        decoration: BoxDecoration(
-                          color: ColorSet.white,
-                          borderRadius: BorderRadius.circular(
-                            Scaler.width(0.63, context),
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: ColorSet.primary.withOpacity(0.3),
-                              offset: const Offset(0, 0),
-                              blurRadius: 8,
-                              spreadRadius: 2,
-                            ),
-                          ],
-                        ),
-                        padding: const EdgeInsets.symmetric(vertical: 25),
-                        child: Center(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Column(
-                                children: [
-                                  const Text(
-                                    '독서 목표',
-                                    style: TextStyles.timerGoalTitleStyle,
-                                  ),
-                                  const SizedBox(
-                                    height: 2,
-                                  ),
-                                  Text(
-                                    getGoalString(
-                                      selectedRecordInfo.goalType,
-                                      selectedRecordInfo.goalScale,
-                                    ),
-                                    style: TextStyles.timerGoalDescriptionStyle,
-                                  ),
-                                ],
-                              ),
-                              Text(
-                                _formatTime(_elapsedSeconds),
-                                style: TextStyles.timerTimeStyle,
-                              ),
-                              Column(
-                                children: [
-                                  const SizedBox(
-                                    height: 6,
-                                  ),
-                                  InkWell(
-                                    onTap: () {
-                                      if (_isRunning) {
-                                        AmplitudeService().logEvent(
-                                          AmplitudeEvent.recordPauseButton,
-                                          properties: {
-                                            'userUuid': context
-                                                .read<UserInfoState>()
-                                                .userInfo
-                                                .userUuid,
-                                            'recordUuid':
-                                                selectedRecordInfo.recordUuid,
-                                          },
-                                        );
-                                        _stopTimer();
-                                      } else {
-                                        AmplitudeService().logEvent(
-                                          AmplitudeEvent.recordPlayButton,
-                                          properties: {
-                                            'userUuid': context
-                                                .read<UserInfoState>()
-                                                .userInfo
-                                                .userUuid,
-                                            'recordUuid':
-                                                selectedRecordInfo.recordUuid,
-                                          },
-                                        );
-                                        _startTimer();
-                                      }
-                                    },
-                                    splashColor: Colors.transparent,
-                                    highlightColor: Colors.transparent,
-                                    child: SvgPicture.asset(
-                                      _isRunning
-                                          ? 'assets/images/pause_button.svg'
-                                          : 'assets/images/play_button.svg',
-                                      width: Scaler.width(0.6, context) * 0.2,
-                                    ),
-                                  ),
-                                ],
-                              )
-                            ],
-                          ),
-                        ),
-                      ),
-                      SizedBox(
-                        height: Scaler.height(0.03, context),
-                      ),
                       Column(
                         children: [
                           const Text(
-                            '기억하고 싶은 내용이 있다면?',
-                            style: TextStyles.timerLeaveMentStyle,
+                            '독서 목표',
+                            style: TextStyles.timerGoalTitleStyle,
                           ),
                           const SizedBox(
-                            height: 9,
+                            height: 2,
                           ),
-                          InkWell(
-                            onTap: () {
-                              AmplitudeService().logEvent(
-                                AmplitudeEvent.recordAddPhraseButton,
-                                properties: {
-                                  'userUuid': context
-                                      .read<UserInfoState>()
-                                      .userInfo
-                                      .userUuid,
-                                  'recordUuid': selectedRecordInfo.recordUuid,
-                                },
-                              );
-                              _showBottomModal(context, phrase, remind,
-                                  (value) {
-                                setState(() {
-                                  phrase = value;
-                                });
-                              }, () {
-                                setState(() {
-                                  remind = !remind;
-                                });
-                              }, () async {
-                                if (phrase.length > 150) {
-                                  setState(() {
-                                    remind = false;
-                                  });
-                                } else {
-                                  Navigator.pop(context);
-                                }
-                              });
-                            },
-                            splashColor: Colors.transparent,
-                            highlightColor: Colors.transparent,
-                            child: Container(
-                              height: 40,
-                              decoration: BoxDecoration(
-                                color: ColorSet.white,
-                                borderRadius: BorderRadius.circular(14),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withOpacity(0.1),
-                                    offset: const Offset(0, 0),
-                                    blurRadius: 4,
-                                    spreadRadius: 0,
-                                  ),
-                                ],
-                              ),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Text(
-                                    '문구 남기기',
-                                    style: TextStyles.timerLeaveButtonStyle,
-                                  ),
-                                  const SizedBox(
-                                    width: 5,
-                                  ),
-                                  SvgPicture.asset(
-                                    'assets/images/write_icon.svg',
-                                    width: 20,
-                                  ),
-                                ],
-                              ),
+                          Text(
+                            getGoalString(
+                              selectedRecordInfo.goalType,
+                              selectedRecordInfo.goalScale,
                             ),
+                            style: TextStyles.timerGoalDescriptionStyle,
                           ),
                         ],
                       ),
-                      SizedBox(
-                        height: Scaler.height(0.03, context),
+                      Text(
+                        _formatTime(_elapsedSeconds),
+                        style: TextStyles.timerTimeStyle,
                       ),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
+                      Column(
                         children: [
-                          InkWell(
-                            onTap: () async {
-                              AmplitudeService().logEvent(
-                                AmplitudeEvent.recordCloseButton,
-                                properties: {
-                                  'userUuid': context
-                                      .read<UserInfoState>()
-                                      .userInfo
-                                      .userUuid,
-                                  'recordUuid': selectedRecordInfo.recordUuid,
-                                },
-                              );
-                              await showModal(
-                                context,
-                                CloseConfirm(onLeftPressed: () {
-                                  Navigator.pop(context);
-                                }, onRightPressed: () async {
-                                  await deleteRecordByUuid(
-                                    selectedRecordInfo.recordUuid,
-                                  );
-                                  context
-                                      .read<SelectedRecordInfoState>()
-                                      .removeSelectedRecord();
-                                  _stopTimer();
-                                  _resetTimer();
-                                  Navigator.pop(context);
-                                  Navigator.pop(context);
-                                }),
-                                false,
-                              );
-                            },
-                            splashColor: Colors.transparent,
-                            highlightColor: Colors.transparent,
-                            child: Container(
-                              height: Scaler.height(0.07, context),
-                              decoration: BoxDecoration(
-                                color: ColorSet.lightGrey,
-                                borderRadius: BorderRadius.circular(
-                                  Scaler.height(0.035, context),
-                                ),
-                              ),
-                              padding: EdgeInsets.symmetric(
-                                horizontal: Scaler.height(0.04, context),
-                              ),
-                              child: const Center(
-                                child: Text(
-                                  '닫기',
-                                  style: TextStyles.timerEndingButtonStyle,
-                                  textAlign: TextAlign.center,
-                                ),
-                              ),
-                            ),
-                          ),
                           const SizedBox(
-                            width: 10,
+                            height: 6,
                           ),
                           InkWell(
                             onTap: () {
-                              AmplitudeService().logEvent(
-                                AmplitudeEvent.recordEndButton,
-                                properties: {
-                                  'userUuid': context
-                                      .read<UserInfoState>()
-                                      .userInfo
-                                      .userUuid,
-                                },
-                              );
-                              if (selectedRecordInfo.goalType == 'TIME') {
-                                showModal(
-                                  context,
-                                  EndTime(
-                                    time: _elapsedSeconds,
-                                  ),
-                                  false,
+                              if (_isRunning) {
+                                AmplitudeService().logEvent(
+                                  AmplitudeEvent.recordPauseButton,
+                                  properties: {
+                                    'userUuid': context
+                                        .read<UserInfoState>()
+                                        .userInfo
+                                        .userUuid,
+                                    'recordUuid': selectedRecordInfo.recordUuid,
+                                  },
                                 );
+                                _stopTimer();
                               } else {
-                                showModal(
-                                  context,
-                                  EndPage(
-                                    time: _elapsedSeconds,
-                                  ),
-                                  false,
+                                AmplitudeService().logEvent(
+                                  AmplitudeEvent.recordPlayButton,
+                                  properties: {
+                                    'userUuid': context
+                                        .read<UserInfoState>()
+                                        .userInfo
+                                        .userUuid,
+                                    'recordUuid': selectedRecordInfo.recordUuid,
+                                  },
                                 );
+                                _startTimer();
                               }
                             },
                             splashColor: Colors.transparent,
                             highlightColor: Colors.transparent,
-                            child: Container(
-                              height: Scaler.height(0.07, context),
-                              decoration: BoxDecoration(
-                                color: ColorSet.primary,
-                                borderRadius: BorderRadius.circular(
-                                  Scaler.height(0.035, context),
-                                ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: ColorSet.primary.withOpacity(0.3),
-                                    offset: const Offset(0, 4),
-                                    blurRadius: 4,
-                                    spreadRadius: 0,
-                                  ),
-                                ],
-                              ),
-                              padding: EdgeInsets.symmetric(
-                                horizontal: Scaler.height(0.015, context),
-                              ),
-                              child: const Center(
-                                child: Text(
-                                  '저장 및 독서 종료',
-                                  style: TextStyles.timerEndingButtonStyle,
-                                  textAlign: TextAlign.center,
-                                ),
-                              ),
+                            child: SvgPicture.asset(
+                              _isRunning
+                                  ? 'assets/images/pause_button.svg'
+                                  : 'assets/images/play_button.svg',
+                              width: Scaler.width(0.6, context) * 0.2,
                             ),
                           ),
                         ],
-                      ),
+                      )
                     ],
                   ),
                 ),
-              )
+              ),
+              SizedBox(
+                height: Scaler.height(0.03, context),
+              ),
+              Column(
+                children: [
+                  Text(
+                    '기억하고 싶은 내용이 있다면?',
+                    style: TextStyles.timerLeaveMentStyle,
+                  ),
+                  const SizedBox(
+                    height: 9,
+                  ),
+                  InkWell(
+                    onTap: () {
+                      AmplitudeService().logEvent(
+                        AmplitudeEvent.recordAddPhraseButton,
+                        properties: {
+                          'userUuid':
+                              context.read<UserInfoState>().userInfo.userUuid,
+                          'recordUuid': selectedRecordInfo.recordUuid,
+                        },
+                      );
+                      _showBottomModal(context, phrase, remind, (value) {
+                        setState(() {
+                          phrase = value;
+                        });
+                      }, () {
+                        setState(() {
+                          remind = !remind;
+                        });
+                      }, () async {
+                        if (phrase.length > 150) {
+                          setState(() {
+                            remind = false;
+                          });
+                        } else {
+                          Navigator.pop(context);
+                        }
+                      });
+                    },
+                    splashColor: Colors.transparent,
+                    highlightColor: Colors.transparent,
+                    child: Container(
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: ColorSet.white,
+                        borderRadius: BorderRadius.circular(14),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.1),
+                            offset: const Offset(0, 0),
+                            blurRadius: 4,
+                            spreadRadius: 0,
+                          ),
+                        ],
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            '문구 남기기',
+                            style: TextStyles.timerLeaveButtonStyle,
+                          ),
+                          const SizedBox(
+                            width: 5,
+                          ),
+                          SvgPicture.asset(
+                            'assets/images/write_icon.svg',
+                            width: 20,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(
+                height: Scaler.height(0.03, context),
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (usesUIKit)
+                    CustomButton(
+                      role: ButtonRole.secondary,
+                      width: Scaler.width(.28, context),
+                      height: 46,
+                      onPressed: confirmClose,
+                      child:
+                          const Text('닫기', style: TextStyles.buttonLabelStyle),
+                    )
+                  else
+                    InkWell(
+                      onTap: confirmClose,
+                      splashColor: Colors.transparent,
+                      highlightColor: Colors.transparent,
+                      child: Container(
+                        height: Scaler.height(0.07, context),
+                        decoration: BoxDecoration(
+                          color: ColorSet.lightGrey,
+                          borderRadius: BorderRadius.circular(
+                            Scaler.height(0.035, context),
+                          ),
+                        ),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: Scaler.height(0.04, context),
+                        ),
+                        child: const Center(
+                          child: Text(
+                            '닫기',
+                            style: TextStyles.timerEndingButtonStyle,
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ),
+                    ),
+                  const SizedBox(
+                    width: 10,
+                  ),
+                  if (usesUIKit)
+                    CustomButton(
+                      role: ButtonRole.primary,
+                      width: Scaler.width(.54, context),
+                      height: 46,
+                      onPressed: confirmEnd,
+                      child: const Text('저장 및 독서 종료',
+                          style: TextStyles.buttonLabelStyle),
+                    )
+                  else
+                    InkWell(
+                      onTap: confirmEnd,
+                      splashColor: Colors.transparent,
+                      highlightColor: Colors.transparent,
+                      child: Container(
+                        height: Scaler.height(0.07, context),
+                        decoration: BoxDecoration(
+                          color: ColorSet.primary,
+                          borderRadius: BorderRadius.circular(
+                            Scaler.height(0.035, context),
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: ColorSet.primary.withOpacity(0.3),
+                              offset: const Offset(0, 4),
+                              blurRadius: 4,
+                              spreadRadius: 0,
+                            ),
+                          ],
+                        ),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: Scaler.height(0.015, context),
+                        ),
+                        child: const Center(
+                          child: Text(
+                            '저장 및 독서 종료',
+                            style: TextStyles.timerEndingButtonStyle,
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ],
           ),
         ),

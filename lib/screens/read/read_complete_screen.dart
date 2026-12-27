@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:provider/provider.dart';
 import 'package:scaler/scaler.dart';
+import 'package:sprit/widgets/scroll_edge_layout.dart';
 import 'package:sprit/amplitude_service.dart';
 import 'package:sprit/apis/services/book_library.dart';
 import 'package:sprit/common/ui/color_set.dart';
@@ -18,6 +19,8 @@ import 'package:sprit/screens/read/widgets/record_share_modal.dart';
 import 'package:sprit/screens/read/widgets/selected_book.dart';
 import 'package:sprit/widgets/custom_app_bar.dart';
 import 'package:sprit/widgets/custom_button.dart';
+import 'package:sprit/widgets/ios/native_components.dart';
+import 'package:sprit/widgets/ios/native_control.dart';
 
 Future<void> updateBookLibraryState(
   BuildContext context,
@@ -62,7 +65,7 @@ class _ReadCompleteScreenState extends State<ReadCompleteScreen> {
   ) {
     showModalBottomSheet(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: usesUIKit ? Colors.transparent : Colors.white,
       constraints: BoxConstraints(
         minWidth: Scaler.width(1, context),
       ),
@@ -76,7 +79,7 @@ class _ReadCompleteScreenState extends State<ReadCompleteScreen> {
               .read<SelectedBookInfoState>()
               .getSelectedBookInfo
               .bookUuid,
-        );
+        ).platformSheet();
       },
     );
   }
@@ -87,7 +90,7 @@ class _ReadCompleteScreenState extends State<ReadCompleteScreen> {
   ) {
     showModalBottomSheet(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: usesUIKit ? Colors.transparent : Colors.white,
       constraints: BoxConstraints(
         minWidth: Scaler.width(1, context),
       ),
@@ -98,7 +101,7 @@ class _ReadCompleteScreenState extends State<ReadCompleteScreen> {
       builder: (context) {
         return RecordShareModal(
           amount: amount,
-        );
+        ).platformSheet();
       },
     );
   }
@@ -113,14 +116,13 @@ class _ReadCompleteScreenState extends State<ReadCompleteScreen> {
       child: Scaffold(
         resizeToAvoidBottomInset: false,
         backgroundColor: ColorSet.background,
-        body: SafeArea(
-          maintainBottomViewPadding: false,
+        body: ScrollEdgePage(
+          header: const CustomAppBar(
+            label: '독서 기록',
+            onlyLabel: true,
+          ),
           child: Column(
             children: [
-              const CustomAppBar(
-                label: '독서 기록',
-                onlyLabel: true,
-              ),
               const SelectedBook(
                 padding: 10,
                 isLoading: false,
@@ -196,7 +198,7 @@ class _ReadCompleteScreenState extends State<ReadCompleteScreen> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Text(
+                    Text(
                       '책을 끝까지 읽으셨나요?',
                       style: TextStyles.readRecordEndingTextButtonStyle,
                     ),
@@ -211,7 +213,12 @@ class _ReadCompleteScreenState extends State<ReadCompleteScreen> {
                     ),
                   ],
                 ),
-              ),
+              ).platformButton(
+                  title: '책을 끝까지 읽으셨나요?',
+                  checked: ischecked,
+                  symbol: ischecked ? 'checkmark.square.fill' : 'square',
+                  plain: true,
+                  width: 220),
               ischecked
                   ? Column(
                       children: [
@@ -255,7 +262,7 @@ class _ReadCompleteScreenState extends State<ReadCompleteScreen> {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Text(
+                                Text(
                                   '독후감 쓰기',
                                   style: TextStyles.timerLeaveButtonStyle,
                                 ),
@@ -282,6 +289,7 @@ class _ReadCompleteScreenState extends State<ReadCompleteScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     CustomButton(
+                      role: ButtonRole.secondary,
                       width: Scaler.width(0.85, context) * 0.5 - 5,
                       height: 50,
                       color: ColorSet.lightGrey,

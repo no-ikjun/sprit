@@ -5,10 +5,12 @@ import 'package:scaler/scaler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sprit/apis/services/record.dart';
 import 'package:sprit/common/ui/color_set.dart';
+import 'package:sprit/common/util/platform.dart';
 import 'package:sprit/common/ui/text_styles.dart';
 import 'package:sprit/common/value/router.dart';
 import 'package:sprit/providers/selected_record.dart';
 import 'package:sprit/widgets/custom_button.dart';
+import 'package:sprit/widgets/ios/native_input.dart';
 
 Future<void> stopRecord(
   String recordUuid,
@@ -135,7 +137,7 @@ class _EndPageState extends State<EndPage> {
           children: [
             SizedBox(
               width: 130,
-              height: 40,
+              height: usesUIKit ? 44 : 40,
               child: TextField(
                 textAlign: TextAlign.center,
                 autofocus: true,
@@ -162,7 +164,7 @@ class _EndPageState extends State<EndPage> {
                 decoration: InputDecoration(
                   hintText: '종료 페이지 번호',
                   hintStyle: TextStyles.textFieldStyle.copyWith(
-                    color: ColorSet.grey,
+                    color: ColorSet.secondary(ColorSet.grey),
                   ),
                   focusedBorder: const OutlineInputBorder(
                     borderSide:
@@ -184,7 +186,7 @@ class _EndPageState extends State<EndPage> {
                     ),
                   ),
                 ),
-              ),
+              ).platformInput(),
             ),
             const SizedBox(
               width: 5,
@@ -192,7 +194,7 @@ class _EndPageState extends State<EndPage> {
             Text(
               '쪽',
               style: TextStyles.readBookSettingMentStyle.copyWith(
-                color: ColorSet.semiDarkGrey,
+                color: ColorSet.secondary(ColorSet.semiDarkGrey),
               ),
             ),
           ],
@@ -221,6 +223,7 @@ class _EndPageState extends State<EndPage> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               CustomButton(
+                role: ButtonRole.secondary,
                 width: Scaler.width(0.8, context) * 0.5 - 5,
                 height: 50,
                 color: ColorSet.lightGrey,

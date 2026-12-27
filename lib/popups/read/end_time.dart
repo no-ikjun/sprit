@@ -9,6 +9,7 @@ import 'package:sprit/common/util/functions.dart';
 import 'package:sprit/popups/read/save_page.dart';
 import 'package:sprit/providers/selected_record.dart';
 import 'package:sprit/widgets/custom_button.dart';
+import 'package:sprit/widgets/ios/native_control.dart';
 
 Future<void> stopRecord(
   String recordUuid,
@@ -102,7 +103,7 @@ class _EndTimeState extends State<EndTime> {
         Text(
           '총 독서 시간',
           style: TextStyles.notificationConfirmModalDescriptionStyle.copyWith(
-            color: ColorSet.semiDarkGrey,
+            color: ColorSet.secondary(ColorSet.semiDarkGrey),
             fontSize: 14,
           ),
           textAlign: TextAlign.center,
@@ -112,22 +113,33 @@ class _EndTimeState extends State<EndTime> {
           style: TextStyles.endReadingTimeStyle,
           textAlign: TextAlign.center,
         ),
-        Slider(
-          value: _value,
-          onChanged: (value) {
-            setState(() {
-              _value = value;
-            });
-          },
-          min: 0,
-          max: 1,
-          activeColor: ColorSet.primary,
-          inactiveColor: ColorSet.superLightGrey,
-          thumbColor: ColorSet.primary,
-          overlayColor: WidgetStateColor.resolveWith(
-            (states) => ColorSet.white.withOpacity(0),
+        if (usesUIKit)
+          SizedBox(
+            height: 48,
+            child: NativeControl(
+              'slider',
+              captureDrag: true,
+              properties: {'value': _value},
+              onEvent: (_, value) => setState(() => _value = value as double),
+            ),
+          )
+        else
+          Slider(
+            value: _value,
+            onChanged: (value) {
+              setState(() {
+                _value = value;
+              });
+            },
+            min: 0,
+            max: 1,
+            activeColor: ColorSet.primary,
+            inactiveColor: ColorSet.superLightGrey,
+            thumbColor: ColorSet.primary,
+            overlayColor: WidgetStateColor.resolveWith(
+              (states) => ColorSet.white.withOpacity(0),
+            ),
           ),
-        ),
         const SizedBox(
           height: 10,
         ),
@@ -137,6 +149,7 @@ class _EndTimeState extends State<EndTime> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               CustomButton(
+                role: ButtonRole.secondary,
                 width: Scaler.width(0.8, context) * 0.5 - 5,
                 height: 50,
                 color: ColorSet.lightGrey,
