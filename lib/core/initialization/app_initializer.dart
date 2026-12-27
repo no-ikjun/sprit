@@ -73,7 +73,6 @@ class AppInitializer {
     _isDebugSimulator = await const MethodChannel('sprit/environment')
             .invokeMethod<bool>('isSimulator') ??
         false;
-    // Both ApiClient and the legacy authDio read DEBUG_BASE_URL.
     if (isDebugSimulator) {
       final url = dotenv.env['DEBUG_BASE_URL_IOS_SIMULATOR'];
       if (url != null && url.isNotEmpty) {

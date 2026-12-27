@@ -46,22 +46,6 @@ SignUpRejection signUpValidation(
   return SignUpRejection.checked;
 }
 
-Future<String> signUp(
-  BuildContext context,
-  String userId,
-  String userPassword,
-  String userNickname,
-) async {
-  return await LocalAuthService.localSignup(
-    context,
-    CreateUserInfo(
-      userId: userId,
-      userPassword: userPassword,
-      userNickname: userNickname,
-    ),
-  );
-}
-
 class SignUpScreen extends StatefulWidget {
   const SignUpScreen({super.key});
 
@@ -75,7 +59,38 @@ class _SignUpScreenState extends State<SignUpScreen> {
   String _userPasswordConfirm = '';
   String _userNickname = '';
   final List<bool> _isAllowed = [false, false];
-  List<bool> validation = [true, true, true, true];
+  SignUpRejection _rejection = SignUpRejection.checked;
+  bool _submitting = false;
+
+  Future<void> _submit() async {
+    if (_submitting) return;
+    final rejection = signUpValidation(_userId, _userPassword,
+        _userPasswordConfirm, _userNickname, _isAllowed);
+    setState(() => _rejection = rejection);
+    if (rejection != SignUpRejection.checked) return;
+
+    _submitting = true;
+    try {
+      final token = await LocalAuthService.localSignup(CreateUserInfo(
+        userId: _userId,
+        userPassword: _userPassword,
+        userNickname: _userNickname,
+      ));
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+      if (token.isEmpty) {
+        setState(() => _rejection = SignUpRejection.idValidation);
+        return;
+      }
+      const storage = FlutterSecureStorage();
+      await storage.write(key: 'access_token', value: token);
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+      Navigator.pushNamedAndRemoveUntil(
+          context, RouteName.home, (route) => false);
+    } finally {
+      _submitting = false;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -93,9 +108,13 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    validation[0] ? '아이디를 입력해주세요 (5~12글자)' : '사용할 수 없는 아이디입니다',
+                    _rejection != SignUpRejection.idValidation
+                        ? '아이디를 입력해주세요 (5~12글자)'
+                        : '사용할 수 없는 아이디입니다',
                     style: TextStyles.loginLabel.copyWith(
-                      color: validation[0] ? ColorSet.semiDarkGrey : Colors.red,
+                      color: _rejection != SignUpRejection.idValidation
+                          ? ColorSet.semiDarkGrey
+                          : Colors.red,
                     ),
                   ),
                   const SizedBox(
@@ -117,9 +136,13 @@ class _SignUpScreenState extends State<SignUpScreen> {
                     height: 18,
                   ),
                   Text(
-                    validation[1] ? '비밀번호를 입력해주세요' : '비밀번호가 일치하지 않습니다',
+                    _rejection != SignUpRejection.passwordValidation
+                        ? '비밀번호를 입력해주세요'
+                        : '비밀번호가 일치하지 않습니다',
                     style: TextStyles.loginLabel.copyWith(
-                      color: validation[1] ? ColorSet.semiDarkGrey : Colors.red,
+                      color: _rejection != SignUpRejection.passwordValidation
+                          ? ColorSet.semiDarkGrey
+                          : Colors.red,
                     ),
                   ),
                   const SizedBox(
@@ -141,9 +164,13 @@ class _SignUpScreenState extends State<SignUpScreen> {
                     height: 18,
                   ),
                   Text(
-                    validation[1] ? '비밀번호를 한 번 더입력해주세요' : '비밀번호가 일치하지 않습니다',
+                    _rejection != SignUpRejection.passwordValidation
+                        ? '비밀번호를 한 번 더입력해주세요'
+                        : '비밀번호가 일치하지 않습니다',
                     style: TextStyles.loginLabel.copyWith(
-                      color: validation[1] ? ColorSet.semiDarkGrey : Colors.red,
+                      color: _rejection != SignUpRejection.passwordValidation
+                          ? ColorSet.semiDarkGrey
+                          : Colors.red,
                     ),
                   ),
                   const SizedBox(
@@ -165,11 +192,13 @@ class _SignUpScreenState extends State<SignUpScreen> {
                     height: 33,
                   ),
                   Text(
-                    validation[2]
+                    _rejection != SignUpRejection.nicknameValidation
                         ? '사용하실 닉네임을 입력해주세요 (2~8글자)'
                         : '사용할 수 없는 닉네임입니다',
                     style: TextStyles.loginLabel.copyWith(
-                      color: validation[2] ? ColorSet.semiDarkGrey : Colors.red,
+                      color: _rejection != SignUpRejection.nicknameValidation
+                          ? ColorSet.semiDarkGrey
+                          : Colors.red,
                     ),
                   ),
                   const SizedBox(
@@ -190,9 +219,13 @@ class _SignUpScreenState extends State<SignUpScreen> {
                     height: 33,
                   ),
                   Text(
-                    validation[3] ? '약관 동의' : '모든 약관에 동의해주세요',
+                    _rejection != SignUpRejection.agreementValidation
+                        ? '약관 동의'
+                        : '모든 약관에 동의해주세요',
                     style: TextStyles.loginLabel.copyWith(
-                      color: validation[3] ? ColorSet.semiDarkGrey : Colors.red,
+                      color: _rejection != SignUpRejection.agreementValidation
+                          ? ColorSet.semiDarkGrey
+                          : Colors.red,
                     ),
                   ),
                   const SizedBox(
@@ -295,65 +328,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                     height: 33,
                   ),
                   CustomButton(
-                    onPressed: () async {
-                      setState(() {
-                        validation = [true, true, true, true];
-                      });
-                      final message = signUpValidation(
-                        _userId,
-                        _userPassword,
-                        _userPasswordConfirm,
-                        _userNickname,
-                        _isAllowed,
-                      );
-                      if (message == SignUpRejection.idValidation) {
-                        setState(() {
-                          validation[0] = false;
-                        });
-                      }
-                      if (message == SignUpRejection.passwordValidation) {
-                        setState(() {
-                          validation[1] = false;
-                        });
-                      }
-                      if (message == SignUpRejection.nicknameValidation) {
-                        setState(() {
-                          validation[2] = false;
-                        });
-                      }
-                      if (message == SignUpRejection.agreementValidation) {
-                        setState(() {
-                          validation[3] = false;
-                        });
-                      }
-                      if (validation[0] &&
-                          validation[1] &&
-                          validation[2] &&
-                          validation[3]) {
-                        final token = await signUp(
-                          context,
-                          _userId,
-                          _userPassword,
-                          _userNickname,
-                        );
-                        if (token == '') {
-                          setState(() {
-                            validation[0] = false;
-                          });
-                          return;
-                        }
-                        const storage = FlutterSecureStorage();
-                        await storage.write(
-                          key: "access_token",
-                          value: token,
-                        );
-                        Navigator.pushNamedAndRemoveUntil(
-                          context,
-                          RouteName.home,
-                          (route) => false,
-                        );
-                      }
-                    },
+                    onPressed: _submit,
                     width: Scaler.width(0.85, context),
                     height: 45,
                     child: const Text(
