@@ -12,6 +12,7 @@ import 'package:sprit/screens/home/widgets/home_actions.dart';
 import 'package:sprit/screens/library/widgets/library_phrase_widget.dart';
 import 'package:sprit/screens/login/login_screen.dart';
 import 'package:sprit/screens/read/widgets/phrase_modal.dart';
+import 'package:sprit/screens/read/widgets/reading_write_button.dart';
 import 'package:sprit/screens/login/sign_up_screen.dart';
 import 'package:sprit/widgets/custom_app_bar.dart';
 import 'package:sprit/widgets/custom_button.dart';
@@ -20,6 +21,7 @@ import 'package:sprit/widgets/ios/native_components.dart';
 import 'package:sprit/widgets/ios/native_control.dart';
 import 'package:sprit/widgets/ios/native_input.dart';
 import 'package:sprit/widgets/modal.dart';
+import 'package:sprit/widgets/platform_sheet.dart';
 import 'package:sprit/widgets/switch_button.dart';
 import 'package:sprit/widgets/toggle_button.dart';
 
@@ -428,6 +430,128 @@ void main() {
     expect(updates[reminder]!.last['enabled'], isTrue);
     expect(idFor('input'), editor);
     expect(updates[editor], isEmpty);
+  }, variant: ios);
+
+  testWidgets(
+      'Dialog corners follow the action inset at phone and tablet widths',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    for (final width in [320.0, 393.0, 768.0]) {
+      tester.view.physicalSize = Size(width, 700);
+      await tester.pumpWidget(const MaterialApp(
+          home: Scaffold(body: Modal(content: EndTime(time: 600)))));
+      await tester.pump();
+      final surface = find.byType(NativeSurface);
+      final decoration = tester
+          .widget<DecoratedBox>(find
+              .descendant(of: surface, matching: find.byType(DecoratedBox))
+              .first)
+          .decoration as BoxDecoration;
+      expect(decoration.borderRadius, BorderRadius.circular(22));
+      final modal = tester.getRect(surface);
+      final buttons = find.byType(NativeButton);
+      final cancel = tester.getRect(buttons.first);
+      final confirm = tester.getRect(buttons.last);
+      expect(cancel.left - modal.left, closeTo(12, 0.01));
+      expect(modal.right - confirm.right, closeTo(12, 0.01));
+      expect(modal.bottom - confirm.bottom, closeTo(12, 0.01));
+      expect(confirm.left - cancel.right, closeTo(10, 0.01));
+      expect(cancel.width, closeTo(confirm.width, 0.01));
+      expect(cancel.height, confirm.height);
+      expect(tester.takeException(), isNull);
+    }
+  }, variant: ios);
+
+  testWidgets(
+      'Modal accent follows contrast changes without resetting the slider',
+      (tester) async {
+    Future<void> show(bool highContrast) async {
+      await tester.pumpWidget(MaterialApp(
+          home: MediaQuery(
+        data: MediaQueryData(
+            size: const Size(375, 667), highContrast: highContrast),
+        child: const Scaffold(body: Modal(content: EndTime(time: 600))),
+      )));
+      await tester.pump();
+    }
+
+    await show(false);
+    final slider = idFor('slider');
+    final confirm =
+        views.keys.singleWhere((id) => views[id]!['title'] == '독서 종료');
+    final cancel = views.values.singleWhere((v) => v['title'] == '취소');
+    expect(views[slider]!['tint'], ColorSet.actionProminent.toARGB32());
+    expect(views[confirm]!['color'], views[slider]!['tint']);
+    expect(views[confirm]!['fontSize'], 18);
+    expect(views[confirm]!['radius'], 10);
+    expect(cancel['color'], ColorSet.surfaceControl.toARGB32());
+    await emit(slider, 'change', 0.5);
+    await tester.pump();
+    await show(true);
+    expect(idFor('slider'), slider);
+    expect(updates[slider]!.last['value'], 0.5);
+    expect(updates[slider]!.last['tint'], ColorSet.actionFilled.toARGB32());
+    expect(updates[confirm]!.last['color'], updates[slider]!.last['tint']);
+    expect(updates[confirm]!.last['foregroundColor'],
+        ColorSet.textOnFilled.toARGB32());
+  }, variant: ios);
+
+  testWidgets('Writing actions match icon and label with a 44 pt touch target',
+      (tester) async {
+    var taps = 0;
+    for (final label in ['문구 남기기', '독후감 쓰기']) {
+      await tester.pumpWidget(MaterialApp(
+          home: Scaffold(
+              body: Center(
+                  child:
+                      ReadingWriteButton(label: label, onTap: () => taps++)))));
+      final style = tester.widget<Text>(find.text(label)).style!;
+      final icon = tester.widget<SvgPicture>(find.byType(SvgPicture));
+      expect(style.color, ColorSet.textAction);
+      expect(icon.colorFilter, ColorFilter.mode(style.color!, BlendMode.srcIn));
+      final box = tester.getRect(find.byType(ReadingWriteButton));
+      expect(box.height, 44);
+      await tester.tapAt(box.topCenter + const Offset(0, 1));
+      await tester.pump();
+    }
+    expect(taps, 2);
+  }, variant: ios);
+
+  testWidgets('Writing sheet rounds only the top and shares its action tint',
+      (tester) async {
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: Builder(
+      builder: (context) => TextButton(
+        onPressed: () =>
+            showPlatformSheet(context, const PhraseModal(bookUuid: 'book')),
+        child: const Text('open'),
+      ),
+    ))));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    final surface = find.byType(NativeSurface);
+    final decoration = tester
+        .widget<DecoratedBox>(find
+            .descendant(of: surface, matching: find.byType(DecoratedBox))
+            .first)
+        .decoration as BoxDecoration;
+    expect(decoration.borderRadius,
+        const BorderRadius.vertical(top: Radius.circular(22)));
+    final button = views.values.singleWhere((v) => v['kind'] == 'button');
+    expect(button['color'], ColorSet.actionProminent.toARGB32());
+    expect(views[idFor('input')]!['tint'], button['color']);
+    final switches = views.values.where((v) => v['kind'] == 'switch');
+    expect(switches.map((v) => v['label']), ['문구 공유하기', '리마인드 알림 받기']);
+    expect(switches.map((v) => v['detail']), [
+      '공유한 문구는 프로필 페이지에 표시돼요',
+      '100자 이내의 문구만 알림으로 받을 수 있어요',
+    ]);
+    for (final control in switches) {
+      expect(control['tint'], button['color']);
+    }
   }, variant: ios);
 
   testWidgets('Reading duration follows native slider updates in place',
