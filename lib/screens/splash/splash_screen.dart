@@ -11,6 +11,7 @@ import 'package:sprit/apis/services/notification.dart';
 import 'package:sprit/apis/services/record.dart';
 import 'package:sprit/apis/services/user_info.dart';
 import 'package:sprit/common/value/router.dart';
+import 'package:sprit/core/reading_widgets.dart';
 import 'package:sprit/providers/fcm_token.dart';
 import 'package:sprit/providers/library_book_state.dart';
 import 'package:sprit/providers/library_section_order.dart';
@@ -108,6 +109,7 @@ class _SplashScreenState extends State<SplashScreen> {
     final accessToken = await storage.read(key: "access_token");
     if (!mounted) return;
     if (accessToken == null) {
+      ReadingWidgets.account(null);
       Navigator.pushReplacementNamed(context, RouteName.login);
       return;
     }
@@ -130,13 +132,18 @@ class _SplashScreenState extends State<SplashScreen> {
     final elapsed = createdAt == null
         ? Duration.zero
         : DateTime.now().difference(createdAt);
+    TimerCheckpoint? checkpoint;
     final resume = hasRecord && elapsed.inHours < 24;
     if (resume) {
       context.read<SelectedRecordInfoState>().updateSelectedRecord(record);
       final book = await BookInfoService.getBookInfoByUuid(record.bookUuid);
       if (!mounted) return;
       context.read<SelectedBookInfoState>().updateSelectedBookUuid(book);
-    } else if (hasRecord) {
+      checkpoint = await ReadingWidgets.restore(record.recordUuid);
+    } else {
+      ReadingWidgets.end();
+    }
+    if (!resume && hasRecord) {
       try {
         await RecordService.deleteRecord(record.recordUuid);
       } catch (_) {
@@ -147,7 +154,8 @@ class _SplashScreenState extends State<SplashScreen> {
     Navigator.pushReplacementNamed(context, RouteName.home);
     if (resume) {
       Navigator.pushNamed(context, RouteName.readTimer,
-          arguments: elapsed.isNegative ? Duration.zero : elapsed);
+          arguments:
+              checkpoint ?? (elapsed.isNegative ? Duration.zero : elapsed));
     }
   }
 

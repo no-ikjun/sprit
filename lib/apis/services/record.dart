@@ -207,6 +207,7 @@ class RecordService {
     final achieved = amount >= record.goalScale;
     await _updateGoalAchieved(record.recordUuid, achieved);
     await _stopRecord(record.recordUuid, endPage ?? 0, seconds);
+    ReadingWidgets.end(record.recordUuid);
     unawaited(refreshWidget(force: true));
     return record.copyWith(
         pageEnd: endPage ?? 0, totalTime: seconds, goalAchieved: achieved);

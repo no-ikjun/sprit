@@ -10,6 +10,7 @@ import 'package:sprit/common/ui/color_set.dart';
 import 'package:sprit/common/ui/text_styles.dart';
 import 'package:sprit/common/util/functions.dart';
 import 'package:sprit/common/value/amplitude_events.dart';
+import 'package:sprit/core/reading_widgets.dart';
 import 'package:sprit/popups/read/close_confirm.dart';
 import 'package:sprit/popups/read/end_page.dart';
 import 'package:sprit/popups/read/end_time.dart';
@@ -26,7 +27,11 @@ import 'package:sprit/widgets/remove_glow.dart';
 import 'package:sprit/widgets/scroll_edge_layout.dart';
 
 class ReadTimerScreen extends StatefulWidget {
-  const ReadTimerScreen({super.key, this.initialElapsed = Duration.zero});
+  const ReadTimerScreen(
+      {super.key,
+      this.initialElapsed = Duration.zero,
+      this.initiallyPaused = false});
+  final bool initiallyPaused;
   final Duration initialElapsed;
 
   @override
@@ -35,6 +40,7 @@ class ReadTimerScreen extends StatefulWidget {
 
 class _ReadTimerScreenState extends State<ReadTimerScreen>
     with WidgetsBindingObserver {
+  late final RecordInfo _session;
   bool _discarding = false;
   Timer? _timer;
   int _elapsedSeconds = 0;
@@ -45,8 +51,14 @@ class _ReadTimerScreenState extends State<ReadTimerScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _session = context.read<SelectedRecordInfoState>().getSelectedRecordInfo;
     _elapsedSeconds = widget.initialElapsed.inSeconds;
-    _startTimer();
+    if (widget.initiallyPaused) {
+      _isRunning = false;
+      _syncActivity();
+    } else {
+      _startTimer();
+    }
   }
 
   @override
@@ -72,6 +84,23 @@ class _ReadTimerScreenState extends State<ReadTimerScreen>
     }
   }
 
+  void _syncActivity() {
+    if (!usesUIKit ||
+        !identical(_session,
+            context.read<SelectedRecordInfoState>().getSelectedRecordInfo)) {
+      return;
+    }
+    ReadingWidgets.sync(
+      id: _session.recordUuid,
+      title: context.read<SelectedBookInfoState>().getSelectedBookInfo.title,
+      elapsed: _elapsedSeconds,
+      running: _isRunning,
+      timed: _session.goalType == 'TIME',
+      goal: _session.goalScale,
+      firstPage: _session.pageStart,
+    );
+  }
+
   void _startTimer() {
     _timer?.cancel();
     if (_lastPausedTime != null) return;
@@ -80,11 +109,13 @@ class _ReadTimerScreenState extends State<ReadTimerScreen>
       setState(() => _elapsedSeconds = start + timer.tick);
     });
     setState(() => _isRunning = true);
+    _syncActivity();
   }
 
   void _stopTimer() {
     _timer?.cancel();
     setState(() => _isRunning = false);
+    _syncActivity();
   }
 
   Future<void> _discardRecord() async {
@@ -94,6 +125,7 @@ class _ReadTimerScreenState extends State<ReadTimerScreen>
     final id = records.getSelectedRecordInfo.recordUuid;
     try {
       await RecordService.deleteRecord(id);
+      ReadingWidgets.end(id);
     } catch (_) {
       if (mounted) {
         setState(() => _discarding = false);
