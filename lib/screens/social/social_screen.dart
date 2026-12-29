@@ -17,6 +17,7 @@ import 'package:sprit/widgets/tab_scroll_layout.dart';
 import 'package:sprit/widgets/scalable_inkwell.dart';
 import 'package:sprit/widgets/ios/native_components.dart';
 import 'package:sprit/widgets/ios/native_control.dart';
+import 'package:sprit/widgets/ios/window_layout.dart';
 
 Future<List<ArticleInfo>> getArticleList(
   String userUuid,
@@ -150,8 +151,8 @@ class _SocialScreenState extends State<SocialScreen> {
       },
       behavior: RemoveGlow(),
       refreshColor: ColorSet.primary,
-      child: Column(
-        children: [
+      child: TabSections(
+        leading: [
           const SizedBox(height: 15),
           SizedBox(
             width: Scaler.width(0.85, context),
@@ -172,7 +173,10 @@ class _SocialScreenState extends State<SocialScreen> {
                     'assets/images/add_friend_icon.svg',
                     width: 26,
                   ),
-                ).platformButton(symbol: 'person.badge.plus', label: '사용자 검색'),
+                ).platformButton(
+                    symbol: 'person.badge.plus',
+                    label: '사용자 검색',
+                    barRect: WindowLayout.of(context).action(0)),
               ],
             ),
           ),
@@ -278,51 +282,55 @@ class _SocialScreenState extends State<SocialScreen> {
                       activeQuests: activeQuests,
                       isLoading: isLoading && activeQuests.isEmpty,
                     ),
-                    const SizedBox(height: 15),
-                    SizedBox(
-                      width: Scaler.width(0.85, context),
-                      child: const Row(
-                        children: [
-                          Text(
-                            '게시물',
-                            style: TextStyles.socialSubTitleStyle,
-                          ),
-                        ],
-                      ),
-                    ),
-                    Column(
-                      children: articleInfo.map((e) {
-                        if (e.type == 'record') {
-                          return StartArticle(
-                            articleUuid: e.articleUuid,
-                            userUuid: e.userUuid,
-                            bookUuid: e.bookUuid,
-                            createdAt: e.createdAt,
-                          );
-                        } else if (e.type == 'review') {
-                          return ReviewArticle(
-                            articleUuid: e.articleUuid,
-                            userUuid: e.userUuid,
-                            bookUuid: e.bookUuid,
-                            data: e.data,
-                            createdAt: e.createdAt,
-                          );
-                        } else if (e.type == 'phrase') {
-                          return PhraseArticle(
-                            articleUuid: e.articleUuid,
-                            userUuid: e.userUuid,
-                            bookUuid: e.bookUuid,
-                            data: e.data,
-                            createdAt: e.createdAt,
-                          );
-                        } else {
-                          return Container();
-                        }
-                      }).toList(),
-                    ),
-                    const SizedBox(height: 30),
                   ],
                 ),
+        ],
+        trailing: [
+          if (!isLoading || articleInfo.isNotEmpty) ...[
+            const SizedBox(height: 15),
+            SizedBox(
+              width: Scaler.width(0.85, context),
+              child: const Row(
+                children: [
+                  Text(
+                    '게시물',
+                    style: TextStyles.socialSubTitleStyle,
+                  ),
+                ],
+              ),
+            ),
+            Column(
+              children: articleInfo.map((e) {
+                if (e.type == 'record') {
+                  return StartArticle(
+                    articleUuid: e.articleUuid,
+                    userUuid: e.userUuid,
+                    bookUuid: e.bookUuid,
+                    createdAt: e.createdAt,
+                  );
+                } else if (e.type == 'review') {
+                  return ReviewArticle(
+                    articleUuid: e.articleUuid,
+                    userUuid: e.userUuid,
+                    bookUuid: e.bookUuid,
+                    data: e.data,
+                    createdAt: e.createdAt,
+                  );
+                } else if (e.type == 'phrase') {
+                  return PhraseArticle(
+                    articleUuid: e.articleUuid,
+                    userUuid: e.userUuid,
+                    bookUuid: e.bookUuid,
+                    data: e.data,
+                    createdAt: e.createdAt,
+                  );
+                } else {
+                  return Container();
+                }
+              }).toList(),
+            ),
+            const SizedBox(height: 30),
+          ],
           if (isLoading && hasMore)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 10),

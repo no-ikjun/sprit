@@ -21,6 +21,7 @@ import 'package:sprit/screens/library/ordered_component/book_report.dart';
 import 'package:sprit/screens/library/ordered_component/my_book_info.dart';
 import 'package:sprit/screens/library/ordered_component/phrase_info.dart';
 import 'package:sprit/widgets/ios/native_components.dart';
+import 'package:sprit/widgets/ios/window_layout.dart';
 
 class MyLibraryScreen extends StatefulWidget {
   const MyLibraryScreen({super.key});
@@ -152,12 +153,37 @@ class _MyLibraryScreenState extends State<MyLibraryScreen> {
         child: PlatformSpinner(radius: 18),
       );
     }
+    final sections = context
+        .watch<LibrarySectionOrderState>()
+        .getSectionOrder
+        .map((section) {
+          switch (section) {
+            case LibrarySection.bookMark:
+              return BookMarkComponent(
+                  key: ValueKey((section, _bookmarkRevision)));
+            case LibrarySection.bookInfo:
+              return MyBookInfoComponent(
+                key: ValueKey(section),
+                onBookChanged: () => setState(() => _bookmarkRevision++),
+              );
+            case LibrarySection.phrase:
+              return MyPhraseComponent(key: ValueKey(section));
+            case LibrarySection.report:
+              return MyBookReportComponent(key: ValueKey(section));
+          }
+        })
+        .map((widget) => Padding(
+              key: widget.key,
+              padding: const EdgeInsets.only(bottom: 35),
+              child: widget,
+            ))
+        .toList();
     return TabScrollLayout(
       controller: _scrollController,
       onRefresh: () => _loadData(false),
       behavior: const ScrollBehavior(),
-      child: Column(
-        children: [
+      child: TabSections(
+        leading: [
           const SizedBox(
             height: 15,
           ),
@@ -189,7 +215,10 @@ class _MyLibraryScreenState extends State<MyLibraryScreen> {
                         'assets/images/setting_gear.svg',
                         width: 30,
                       ),
-                    ).platformButton(symbol: 'gearshape', label: '서재 순서 변경'),
+                    ).platformButton(
+                        symbol: 'gearshape',
+                        label: '서재 순서 변경',
+                        barRect: WindowLayout.of(context).action(0)),
                   ],
                 ),
               ),
@@ -347,31 +376,9 @@ class _MyLibraryScreenState extends State<MyLibraryScreen> {
           const SizedBox(
             height: 20,
           ),
-          Column(
-            children: context
-                .watch<LibrarySectionOrderState>()
-                .getSectionOrder
-                .map((section) {
-                  switch (section) {
-                    case LibrarySection.bookMark:
-                      return BookMarkComponent(
-                          key: ValueKey((section, _bookmarkRevision)));
-                    case LibrarySection.bookInfo:
-                      return MyBookInfoComponent(
-                        key: ValueKey(section),
-                        onBookChanged: () =>
-                            setState(() => _bookmarkRevision++),
-                      );
-                    case LibrarySection.phrase:
-                      return MyPhraseComponent(key: ValueKey(section));
-                    case LibrarySection.report:
-                      return MyBookReportComponent(key: ValueKey(section));
-                  }
-                })
-                .expand((widget) => [widget, const SizedBox(height: 35)])
-                .toList(),
-          ),
+          ...sections.take(1),
         ],
+        trailing: sections.skip(1).toList(),
       ),
     );
   }

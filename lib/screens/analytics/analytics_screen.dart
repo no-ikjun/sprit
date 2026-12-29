@@ -19,6 +19,7 @@ import 'package:sprit/screens/analytics/widgets/graph_slider.dart';
 import 'package:sprit/screens/analytics/widgets/grass_widget.dart';
 import 'package:sprit/widgets/toggle_button.dart';
 import 'package:sprit/widgets/ios/native_components.dart';
+import 'package:sprit/widgets/ios/window_layout.dart';
 
 Future<List<List<BookRecordHistory>>> _getBookRecordHistory(
   int backWeek,
@@ -104,8 +105,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     return TabScrollLayout(
       controller: _scrollController,
       onRefresh: _loadData,
-      child: Column(
-        children: [
+      child: TabSections(
+        leading: [
           const SizedBox(
             height: 15,
           ),
@@ -125,6 +126,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
             height: 25,
           ),
           const GrassWidget(),
+        ],
+        trailing: [
           const SizedBox(
             height: 30,
           ),
