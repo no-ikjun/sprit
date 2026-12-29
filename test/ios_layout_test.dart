@@ -749,7 +749,7 @@ void main() {
     expect(tester.takeException(), isNull);
   }, variant: ios);
 
-  testWidgets('Phone, Duo cover, inner display and fold share one home state',
+  testWidgets('Phone, Duo and resizable iPad windows share one home state',
       (tester) async {
     SharedPreferences.setMockInitialValues({});
     replies['/book-library/reading'] = [replies['/book/find/uuid']];
@@ -888,6 +888,18 @@ void main() {
         closeTo(tester.getTopLeft(actions).dx, .01));
     expect(tester.getSize(actions).width, closeTo(540 * .85, .01));
     expect(tester.getRect(native('tabs')).center.dx, 334.5);
+    for (final size in [const Size(1194, 834), const Size(834, 1194)]) {
+      await resize(size, regular: true);
+      expect(tester.state(find.byType(HomePage)), same(home));
+      expect(tester.getTopRight(actions).dx, lessThan(size.width / 2));
+      expect(tester.getTopLeft(popular).dx, greaterThan(size.width / 2));
+      expect(tester.getRect(native('tabs')).center.dx, size.width / 2);
+      expect(tester.getRect(native('tabs')).bottom, size.height);
+    }
+    await resize(const Size(507, 834));
+    expect(tester.state(find.byType(HomePage)), same(home));
+    expect(tester.getTopLeft(popular).dy,
+        greaterThan(tester.getBottomLeft(actions).dy));
     for (final tab in [1, 2, 3]) {
       navigation.selectTab(tab);
       await tester.pumpAndSettle();

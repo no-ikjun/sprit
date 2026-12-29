@@ -54,10 +54,8 @@ class AppInitializer {
 
   /// 시스템 설정 초기화
   static Future<void> _initializeSystemSettings() async {
-    // UIKit owns the rotation mask for phones, including folded displays.
-    final isPhone = Platform.isIOS &&
-        await _environment.invokeMethod<bool>('isPhone') == true;
-    if (!isPhone) {
+    // UIKit owns the rotation mask for each iOS window, including iPad.
+    if (!Platform.isIOS) {
       await SystemChrome.setPreferredOrientations(
           [DeviceOrientation.portraitUp]);
     }
