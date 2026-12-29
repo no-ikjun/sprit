@@ -24,6 +24,7 @@ import 'package:sprit/core/network/api_client.dart';
 import 'package:sprit/core/routing/app_router.dart';
 import 'package:sprit/providers/user_info.dart';
 import 'package:sprit/providers/new_notice.dart';
+import 'package:sprit/widgets/modal.dart';
 import 'package:sprit/widgets/nav_drawer.dart';
 import 'package:sprit/providers/analytics_index.dart';
 import 'package:sprit/common/util/functions.dart';
@@ -35,6 +36,12 @@ import 'package:sprit/widgets/custom_app_bar.dart';
 import 'package:sprit/widgets/ios/native_components.dart';
 import 'package:sprit/widgets/scroll_edge_layout.dart';
 import 'package:sprit/widgets/tab_scroll_layout.dart';
+
+import 'package:sprit/widgets/ios/window_layout.dart';
+import 'package:sprit/screens/main_screen.dart';
+import 'package:sprit/screens/home/home_screen.dart';
+import 'package:sprit/screens/home/widgets/home_actions.dart';
+import 'package:sprit/providers/navigation.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -418,6 +425,295 @@ void main() {
     expect(getFormattedTimeWithUnit(90000), '25시간');
     expect(getFormattedTimeWithUnit(0), '0초');
   });
+
+  test('Duo ignores stale frames and keeps all five tab targets reachable', () {
+    final event = {
+      'width': 951,
+      'height': 669,
+      'regular': true,
+      'bar': [24, 124, 48, 511],
+      'division': [455.5, 0, 40, 669],
+    };
+    final stale = WindowLayout.resolve(const Size(402, 874), event);
+    expect(stale.regular, isFalse);
+    expect(stale.bar, isNull);
+    expect(stale.division, isNull);
+
+    const size = Size(951, 669);
+    final mirrored = WindowLayout.resolve(size, event);
+    expect(mirrored.bar, const Rect.fromLTWH(24, 305, 48, 330));
+    expect(
+        mirrored.columnWidth(const MediaQueryData(
+            size: size, padding: EdgeInsets.only(left: 84))),
+        371.5);
+    expect(
+        WindowLayout.resolve(size, {
+          ...event,
+          'bar': [24, 124, 48, 200]
+        }).bar,
+        isNull);
+  });
+
+  testWidgets('Duo details and dialogs avoid the fold on rotation',
+      (tester) async {
+    late MockStreamHandlerEventSink window;
+    messenger.setMockStreamHandler(const EventChannel('sprit/windowLayout'),
+        MockStreamHandler.inline(onListen: (_, events) {
+      window = events;
+    }));
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(951, 669);
+    tester.view.padding = const FakeViewPadding(right: 84);
+    tester.view.viewPadding = const FakeViewPadding(right: 84);
+    addTearDown(tester.view.reset);
+    const detail = Key('detail');
+    await tester.pumpWidget(const MaterialApp(
+        home: WindowObserver(
+      child: Stack(fit: StackFit.expand, children: [
+        WindowContent(child: SizedBox.expand(key: detail)),
+        SafeArea(child: Modal(content: Text('test dialog'))),
+      ]),
+    )));
+    await tester.pump();
+    window.success({
+      'width': 951,
+      'height': 669,
+      'regular': true,
+      'division': [455.5, 0, 40, 669],
+      'bar': [879, 124, 48, 511]
+    });
+    await tester.pumpAndSettle();
+    expect(tester.getRect(find.byKey(detail)).right, 455.5);
+    expect(tester.getRect(find.byType(NativeSurface)).right, lessThan(455.5));
+
+    tester.view.physicalSize = const Size(669, 951);
+    tester.view.padding = const FakeViewPadding(top: 84);
+    tester.view.viewPadding = const FakeViewPadding(top: 84);
+    window.success({
+      'width': 669,
+      'height': 951,
+      'regular': true,
+      'division': [0, 455.5, 669, 40]
+    });
+    await tester.pumpAndSettle();
+    expect(tester.getRect(find.byKey(detail)).width, 540);
+    expect(tester.getRect(find.byType(NativeSurface)).bottom, lessThan(455.5));
+    expect(tester.takeException(), isNull);
+  }, variant: ios);
+
+  testWidgets(
+      'Duo pins back and scanner below status controls and preserves search on rotation',
+      (tester) async {
+    late MockStreamHandlerEventSink window;
+    messenger.setMockStreamHandler(const EventChannel('sprit/windowLayout'),
+        MockStreamHandler.inline(onListen: (_, events) {
+      window = events;
+    }));
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      builder: (_, child) => WindowObserver(child: child!),
+      onGenerateRoute: AppRouter.generateRoute,
+      home: const Scaffold(body: Text('List')),
+    ));
+    Future<void> resize(Size size, {List<int>? bar}) async {
+      tester.view.physicalSize = size;
+      tester.view.padding = FakeViewPadding(right: bar == null ? 0 : 84);
+      tester.view.viewPadding = FakeViewPadding(right: bar == null ? 0 : 84);
+      window.success({
+        'width': size.width,
+        'height': size.height,
+        'regular': size.shortestSide >= 669,
+        'bar': bar
+      });
+      await tester.pumpAndSettle();
+    }
+
+    await resize(const Size(466, 678), bar: [394, 174, 48, 470]);
+    Navigator.of(tester.element(find.text('List')))
+        .pushNamed(RouteName.search, arguments: '');
+    await tester.pumpAndSettle();
+    Finder button(String label) => find.byWidgetPredicate(
+        (w) => w is NativeControl && w.properties['label'] == label);
+    final back = button('뒤로'), scan = button('바코드 스캔');
+    expect(find.bySemanticsLabel("뒤로"), findsOneWidget);
+    expect(find.bySemanticsLabel("바코드 스캔"), findsOneWidget);
+    expect(native('navigation'), findsNothing);
+    expect(tester.getRect(back), const Rect.fromLTWH(394, 174, 48, 48));
+    expect(tester.getRect(scan), const Rect.fromLTWH(394, 232, 48, 48));
+    expect(tester.getTopLeft(find.text('도서 검색')).dx, closeTo(382 * .075, .01));
+    expect(tester.getTopLeft(native('input')).dx, closeTo(382 * .075, .01));
+    final input = tester.state(native('input'));
+    await resize(const Size(678, 466), bar: [608, 2, 44, 382]);
+    expect(tester.getRect(back), const Rect.fromLTWH(608, 12, 44, 44));
+    expect(tester.getRect(scan), const Rect.fromLTWH(608, 70, 44, 44));
+    expect(tester.state(native('input')), same(input));
+    await resize(const Size(669, 951));
+    expect(tester.state(native('input')), same(input));
+    expect(native('navigation', '도서 검색'), findsOneWidget);
+    expect(back, findsNothing);
+    await resize(const Size(951, 669), bar: [879, 124, 48, 511]);
+    expect(tester.getRect(back), const Rect.fromLTWH(879, 124, 48, 48));
+    expect(tester.getRect(scan), const Rect.fromLTWH(879, 182, 48, 48));
+    expect(tester.state(native('input')), same(input));
+    tester.widget<NativeControl>(back).onEvent!('tap', null);
+    await tester.pumpAndSettle();
+    expect(find.text('List'), findsOneWidget);
+    expect(find.byType(WindowAction), findsNothing);
+    expect(tester.takeException(), isNull);
+  }, variant: ios);
+
+  testWidgets('Phone, Duo cover, inner display and fold share one home state',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    replies['/book-library/reading'] = [replies['/book/find/uuid']];
+    replies['/book/popular'] = {
+      'books': [replies['/book/find/uuid']],
+      'more_available': false
+    };
+    replies['/record/record-count'] = List.filled(64, 0);
+    replies['/record/weekly-record'] = List.generate(7, (_) => []);
+    replies['/quest/active'] = [];
+    replies['/article/list'] = [];
+    replies['/book-library/bookmark'] = {
+      'book_marks': [],
+      'more_available': false
+    };
+    replies['/book-library/state-list'] = {
+      'book_library_list': [],
+      'more_available': false
+    };
+    messenger.setMockMethodCallHandler(SystemChannels.platform_views,
+        (call) async {
+      if (call.method == 'create') {
+        final id = call.arguments['id'];
+        messenger.setMockMethodCallHandler(
+            MethodChannel('sprit/controls/$id'), (_) async => null);
+      }
+      return null;
+    });
+    replies['/phrase/library/screen'] = {
+      'library_phrase_list': [],
+      'more_available': false
+    };
+    replies['/book-report/user'] = [];
+    replies['/follow/followers'] = [];
+    replies['/follow/followings'] = [];
+    late MockStreamHandlerEventSink window;
+    messenger.setMockStreamHandler(const EventChannel('sprit/windowLayout'),
+        MockStreamHandler.inline(onListen: (_, events) {
+      window = events;
+    }));
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(402, 874);
+    addTearDown(tester.view.reset);
+    final navigation = NavigationProvider();
+    addTearDown(navigation.dispose);
+    await tester.pumpWidget(MultiProvider(providers: [
+      ChangeNotifierProvider.value(value: navigation),
+      ChangeNotifierProvider(
+          create: (_) => UserInfoState()..updateNickname('Reader')),
+      ChangeNotifierProvider(create: (_) => NewNoticeState()),
+      ChangeNotifierProvider(create: (_) => AnalyticsIndex()),
+      ChangeNotifierProvider(create: (_) => LibrarySectionOrderState()),
+      ChangeNotifierProvider(create: (_) => LibraryBookListState()),
+    ], child: const MaterialApp(home: WindowObserver(child: MainScreen()))));
+    await tester.pumpAndSettle();
+    final actions = find.byType(HomeActions);
+    final popular = find.text('요즘 인기있는 책이에요 📖');
+    final home = tester.state(find.byType(HomePage));
+    expect(tester.getSize(actions).width, closeTo(402 * .85, .01));
+    expect(tester.getTopLeft(actions).dx, closeTo(402 * .075, .01));
+    expect(
+        tester.getRect(native('tabs')), const Rect.fromLTWH(0, 808, 402, 66));
+    expect(tester.getTopLeft(popular).dy,
+        greaterThan(tester.getBottomLeft(actions).dy));
+
+    Future<void> resize(Size size,
+        {double right = 0,
+        double left = 0,
+        bool regular = false,
+        List<double>? fold,
+        List<double>? bar}) async {
+      tester.view.physicalSize = size;
+      tester.view.padding = FakeViewPadding(left: left, right: right);
+      tester.view.viewPadding = FakeViewPadding(left: left, right: right);
+      await tester.pump();
+      window.success({
+        'width': size.width,
+        'height': size.height,
+        'regular': regular,
+        'bar': bar,
+        'division': fold
+      });
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    }
+
+    await resize(const Size(466, 678), right: 84, bar: [394, 174, 48, 470]);
+    expect(tester.getSize(actions).width, closeTo(382 * .85, .01));
+    final menu = find.byTooltip('메뉴');
+    final menuRect = tester.getRect(menu);
+    expect(menuRect.center, const Offset(418, 198));
+    await tester.tap(menu);
+    await tester.pumpAndSettle();
+    final close = find.bySemanticsLabel('닫기');
+    expect(tester.getRect(close).center, menuRect.center);
+    await tester.tap(close);
+    await tester.pumpAndSettle();
+    expect(
+        tester.getRect(native('tabs')), const Rect.fromLTWH(394, 314, 48, 330));
+    expect(tester.widget<NativeControl>(native('tabs')).properties['vertical'],
+        isTrue);
+    await resize(const Size(678, 466), right: 84, bar: [608, 2, 44, 382]);
+    expect(
+        tester.getRect(native('tabs')), const Rect.fromLTWH(608, 70, 44, 314));
+    await resize(const Size(678, 466), left: 84, bar: [26, 82, 44, 350]);
+    expect(
+        tester.getRect(native('tabs')), const Rect.fromLTWH(26, 140, 44, 292));
+    final leftMenu = tester.getRect(menu);
+    expect(leftMenu.center, const Offset(48, 104));
+    await tester.tap(menu);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(close).center, leftMenu.center);
+    await tester.tap(close);
+    await tester.pumpAndSettle();
+    await resize(const Size(951, 669),
+        right: 84, regular: true, bar: [879, 124, 48, 511]);
+    expect(tester.state(find.byType(HomePage)), same(home));
+    expect(tester.getTopLeft(popular).dx, greaterThan(433));
+    expect(
+        tester.getTopLeft(popular).dy, lessThan(tester.getTopLeft(actions).dy));
+    expect(tester.getSize(actions).width, closeTo(433.5 * .85, .01));
+    await resize(const Size(951, 669),
+        right: 84, regular: true, fold: [455, 0, 40, 669]);
+    expect(tester.getTopRight(actions).dx, lessThan(455));
+    expect(tester.getTopLeft(popular).dx, greaterThan(495));
+    expect(tester.getTopRight(native('tabs')).dx, lessThanOrEqualTo(455));
+    await resize(const Size(402, 874));
+    expect(tester.state(find.byType(HomePage)), same(home));
+    expect(tester.getSize(actions).width, closeTo(402 * .85, .01));
+    expect(
+        tester.getRect(native('tabs')), const Rect.fromLTWH(0, 808, 402, 66));
+    await resize(const Size(951, 669),
+        right: 84, regular: true, bar: [879, 124, 48, 511]);
+    await resize(const Size(669, 951), regular: true);
+    expect(tester.getTopLeft(popular).dx,
+        closeTo(tester.getTopLeft(actions).dx, .01));
+    expect(tester.getSize(actions).width, closeTo(540 * .85, .01));
+    expect(tester.getRect(native('tabs')).center.dx, 334.5);
+    for (final tab in [1, 2, 3]) {
+      navigation.selectTab(tab);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.byType(TabSections), findsOneWidget);
+      await resize(const Size(466, 678), right: 84, bar: [394, 174, 48, 470]);
+      await resize(const Size(678, 466), right: 84, bar: [608, 2, 44, 382]);
+      await resize(const Size(678, 466), left: 84, bar: [26, 82, 44, 350]);
+      await resize(const Size(951, 669),
+          right: 84, regular: true, bar: [879, 124, 48, 511]);
+    }
+  }, variant: ios);
 
   testWidgets('Day chart supports empty days and long book details',
       (tester) async {

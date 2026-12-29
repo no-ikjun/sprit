@@ -19,6 +19,8 @@ import 'package:sprit/popups/read/end_time.dart';
 import 'package:sprit/providers/selected_record.dart';
 import 'package:sprit/providers/user_info.dart';
 import 'package:sprit/screens/read/widgets/book_report_modal.dart';
+import 'package:sprit/widgets/custom_button.dart';
+import 'package:sprit/widgets/ios/window_layout.dart';
 import 'package:sprit/widgets/platform_sheet.dart';
 
 void main() {
@@ -223,6 +225,81 @@ void main() {
     expect(widgetCalls.single.arguments, {'id': 'session'});
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
+  const timerRecord = RecordInfo(
+    recordUuid: 'record',
+    bookUuid: 'book',
+    userUuid: 'reader',
+    goalType: 'TIME',
+    goalScale: 10,
+    pageStart: 0,
+    pageEnd: 0,
+    totalTime: 0,
+    start: 'start',
+    goalAchieved: false,
+    createdAt: 'start',
+  );
+
+  testWidgets(
+      'Duo keeps the timer and actions visible on both landscape rotations',
+      (tester) async {
+    messenger.setMockMethodCallHandler(
+        SystemChannels.platform_views, (_) async => null);
+    late MockStreamHandlerEventSink window;
+    messenger.setMockStreamHandler(const EventChannel('sprit/windowLayout'),
+        MockStreamHandler.inline(onListen: (_, events) {
+      window = events;
+    }));
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(466, 678);
+    addTearDown(tester.view.reset);
+    records.updateSelectedRecord(timerRecord);
+    await tester.pumpWidget(MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: records),
+          ChangeNotifierProvider(create: (_) => SelectedBookInfoState()),
+          ChangeNotifierProvider(create: (_) => UserInfoState()),
+        ],
+        child: const MaterialApp(
+            home: WindowObserver(
+                child: WindowContent(
+          child: ReadTimerScreen(initialElapsed: Duration(minutes: 3)),
+        )))));
+    final timer = tester.state(find.byType(ReadTimerScreen));
+    for (final left in [false, true]) {
+      tester.view.physicalSize = const Size(678, 466);
+      final padding = FakeViewPadding(
+          left: left ? 84 : 0, right: left ? 0 : 84, bottom: 34);
+      tester.view.padding = tester.view.viewPadding = padding;
+      await tester.pump();
+      window.success({
+        'width': 678,
+        'height': 466,
+        'bar': left ? [26, 82, 44, 350] : [608, 2, 44, 382]
+      });
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(tester.state(find.byType(ReadTimerScreen)), same(timer));
+      final clock = find.text(left ? '00:03:02' : '00:03:01');
+      final phrase = find.text('문구 남기기');
+      expect(tester.getCenter(clock).dx, lessThan(tester.getCenter(phrase).dx));
+      for (final target in [
+        clock,
+        phrase,
+        find.byType(CustomButton).first,
+        find.byType(CustomButton).last
+      ]) {
+        final rect = tester.getRect(target);
+        expect(rect.left, greaterThanOrEqualTo(padding.left));
+        expect(rect.right, lessThanOrEqualTo(678 - padding.right));
+        expect(rect.top, greaterThanOrEqualTo(kToolbarHeight));
+        expect(rect.bottom, lessThanOrEqualTo(466 - padding.bottom));
+      }
+      expect(tester.takeException(), isNull);
+    }
+    expect(widgetCalls.where((c) => c.method == 'sync'), hasLength(1));
+    await tester.pumpWidget(const SizedBox());
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
   testWidgets(
       'Resumed timers keep paused time fixed and new sessions start at zero',
       (tester) async {
@@ -231,19 +308,7 @@ void main() {
     tester.view.physicalSize = const Size(430, 932);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    records.updateSelectedRecord(const RecordInfo(
-      recordUuid: 'record',
-      bookUuid: 'book',
-      userUuid: 'reader',
-      goalType: 'TIME',
-      goalScale: 10,
-      pageStart: 0,
-      pageEnd: 0,
-      totalTime: 0,
-      start: 'start',
-      goalAchieved: false,
-      createdAt: 'start',
-    ));
+    records.updateSelectedRecord(timerRecord);
     await tester.pumpWidget(MultiProvider(
         providers: [
           ChangeNotifierProvider.value(value: records),

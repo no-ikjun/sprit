@@ -20,6 +20,7 @@ import 'package:flutter_svg/svg.dart';
 import 'package:sprit/widgets/ios/native_components.dart';
 import 'package:sprit/widgets/ios/native_control.dart';
 import 'package:sprit/widgets/ios/native_input.dart';
+import 'package:sprit/widgets/ios/window_layout.dart';
 import 'package:sprit/widgets/modal.dart';
 import 'package:sprit/widgets/platform_sheet.dart';
 import 'package:sprit/widgets/switch_button.dart';
@@ -517,6 +518,85 @@ void main() {
       await tester.pump();
     }
     expect(taps, 2);
+  }, variant: ios);
+
+  testWidgets(
+      'Writing sheet centers controls on Duo and keeps the editor on resize',
+      (tester) async {
+    late MockStreamHandlerEventSink window;
+    messenger.setMockStreamHandler(const EventChannel('sprit/windowLayout'),
+        MockStreamHandler.inline(onListen: (_, events) {
+      window = events;
+    }));
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(466, 678);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+        builder: (_, child) => WindowObserver(child: child!),
+        home: const Scaffold(body: Text('open'))));
+    Future<void> resize(Size size,
+        {double right = 0, double keyboard = 0, List<double>? fold}) async {
+      tester.view.physicalSize = size;
+      tester.view.viewInsets = FakeViewPadding(bottom: keyboard);
+      tester.view.padding = FakeViewPadding(right: right);
+      tester.view.viewPadding = FakeViewPadding(right: right);
+      window.success({
+        'width': size.width,
+        'height': size.height,
+        'regular': size.shortestSide >= 669,
+        'division': fold,
+        if (right > 0)
+          'bar': size.height < 500
+              ? [608, 2, 44, 382]
+              : [size.width - 72, 174, 48, 470],
+      });
+      await tester.pumpAndSettle();
+    }
+
+    await resize(const Size(466, 678), right: 84);
+    showPlatformSheet(
+        tester.element(find.text('open')), const PhraseModal(bookUuid: 'book'));
+    await tester.pumpAndSettle();
+    final editor = idFor('input');
+    void check(double center, double width) {
+      final surface = tester.getRect(find.byType(NativeSurface));
+      expect(surface.center.dx, closeTo(center, .01));
+      expect(surface.width, closeTo(width, .01));
+      expect(
+          tester.getCenter(find.text('문구 (스크랩) 작성')).dx, closeTo(center, .01));
+      final fields = find.byType(NativeControl);
+      expect(fields, findsNWidgets(4));
+      for (final element in fields.evaluate()) {
+        final rect = tester.getRect(find.byWidget(element.widget));
+        expect(rect.center.dx, closeTo(center, .01));
+        expect(rect.width, closeTo(width * .8, .01));
+      }
+      expect(idFor('input'), editor);
+      expect(tester.takeException(), isNull);
+    }
+
+    check(233, 466);
+    await resize(const Size(466, 678), right: 84, keyboard: 290);
+    check(233, 466);
+    expect(tester.getTopLeft(find.byType(NativeSurface)).dy,
+        greaterThanOrEqualTo(174));
+    final next = find.byType(CustomButton);
+    await tester.ensureVisible(next);
+    await tester.pumpAndSettle();
+    expect(tester.getBottomRight(next).dy, lessThanOrEqualTo(678 - 290));
+    await resize(const Size(678, 466), right: 84, keyboard: 220);
+    check(339, 480);
+    await tester.ensureVisible(next);
+    await tester.pumpAndSettle();
+    expect(tester.getBottomRight(next).dy, lessThanOrEqualTo(466 - 220));
+    await resize(const Size(951, 669), right: 84);
+    check(475.5, 540);
+    await resize(const Size(951, 669), right: 84, fold: [455.5, 0, 40, 669]);
+    check(227.75, 455.5);
+    await resize(const Size(669, 951));
+    check(334.5, 540);
+    await resize(const Size(390, 844));
+    check(195, 390);
   }, variant: ios);
 
   testWidgets('Writing sheet rounds only the top and shares its action tint',
