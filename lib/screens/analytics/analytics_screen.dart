@@ -60,6 +60,12 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     _loadData();
   }
 
+  // The chart starts on Sunday, while DateTime.weekday starts on Monday.
+  void _selectToday(int days) {
+    final today = DateTime.now().weekday % 7;
+    context.read<AnalyticsIndex>().updateIndex(today < days ? today : 0);
+  }
+
   int _request = 0;
 
   Future<void> _loadData({int? week}) async {
@@ -70,7 +76,11 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
         requestedWeek, requestedWeek == 0 ? DateTime.now().weekday : 6);
     if (!mounted || request != _request) return;
     final selection = context.read<AnalyticsIndex>();
-    if (requestedWeek != backWeek || selection.index >= data.length) {
+    if (usesUIKit &&
+        requestedWeek == 0 &&
+        (backWeek != 0 || (toggleValue == 'day' && dailyTotalTimes.isEmpty))) {
+      _selectToday(data.length);
+    } else if (requestedWeek != backWeek || selection.index >= data.length) {
       selection.reset();
     }
     setState(() {
@@ -164,6 +174,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
               });
             },
             onRightTap: () {
+              if (usesUIKit && backWeek == 0 && toggleValue == 'week') {
+                _selectToday(dailyTotalTimes.length);
+              }
               AmplitudeService().logEvent(
                 AmplitudeEvent.analyticsToggleValue,
                 properties: {
