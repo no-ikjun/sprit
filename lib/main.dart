@@ -4,6 +4,7 @@ import 'package:sprit/core/initialization/app_initializer.dart';
 import 'package:sprit/common/ui/color_set.dart';
 import 'package:sprit/common/value/router.dart';
 import 'package:sprit/core/routing/app_router.dart';
+import 'package:sprit/core/routing/page_transitions.dart';
 import 'package:sprit/providers/analytics_index.dart';
 import 'package:sprit/providers/fcm_token.dart';
 import 'package:sprit/providers/library_book_state.dart';
@@ -46,6 +47,7 @@ class MyApp extends StatelessWidget {
       child: MaterialApp(
         theme: ThemeData(
           colorScheme: ColorScheme.fromSeed(seedColor: ColorSet.primary),
+          pageTransitionsTheme: spritPageTransitions,
         ),
         builder: (context, child) {
           return MediaQuery(

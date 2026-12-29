@@ -104,6 +104,11 @@ final class SpritControl: NSObject, FlutterPlatformView {
     host.overrideUserInterfaceStyle = .light
     if let tint = properties["tint"] as? NSNumber { host.tintColor = UIColor(argb: tint) }
     switch properties["kind"] as? String {
+    case "transitionBackdrop":
+      // Compositing boundary only. The route itself paints its background.
+      host.backgroundColor = .clear
+      host.isUserInteractionEnabled = false
+      host.accessibilityElementsHidden = true
     case "tabs": installTabs(properties, parent: presenter)
     case "navigation": installNavigation(properties)
     case "scrollEdge":

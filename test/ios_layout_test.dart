@@ -27,6 +27,7 @@ import 'package:sprit/common/ui/color_set.dart';
 import 'package:sprit/common/value/router.dart';
 import 'package:sprit/core/network/api_client.dart';
 import 'package:sprit/core/routing/app_router.dart';
+import 'package:sprit/core/routing/page_transitions.dart';
 import 'package:sprit/providers/user_info.dart';
 import 'package:sprit/providers/new_notice.dart';
 import 'package:sprit/widgets/modal.dart';
@@ -123,6 +124,7 @@ void main() {
           ChangeNotifierProvider(create: (_) => FcmTokenState())
         ],
         child: MaterialApp(
+            theme: ThemeData(pageTransitionsTheme: spritPageTransitions),
             builder: (context, child) => MediaQuery(
                 data: MediaQuery.of(context).copyWith(
                     padding: const EdgeInsets.only(top: 54, bottom: 34),
@@ -282,6 +284,114 @@ void main() {
     await tester.tap(find.text(book.title));
     expect(taps, 1);
   }, variant: ios);
+
+  for (final route in [RouteName.mentSetting, RouteName.addRecordScreen]) {
+    testWidgets('$route keeps the background fixed on push, swipe and pop',
+        (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(393, 852);
+      addTearDown(tester.view.reset);
+      replies['/phrase/all'] = [
+        for (var i = 0; i < 12; i++)
+          {
+            'phrase_uuid': 'p$i',
+            'book_uuid': 'book',
+            'user_uuid': 'id',
+            'phrase': '기록한 문구 ' * 8,
+            'page': i,
+            'remind': i.isEven,
+            'created_at': ''
+          }
+      ];
+      const source = ValueKey('source');
+      await tester.pumpWidget(ChangeNotifierProvider(
+        create: (_) => UserInfoState(),
+        child: MaterialApp(
+          theme: ThemeData(pageTransitionsTheme: spritPageTransitions),
+          routes: {
+            RouteName.mentSetting: (context) => WindowContent(
+                child: namedRoutes[RouteName.mentSetting]!(context)),
+          },
+          onGenerateRoute: AppRouter.generateRoute,
+          home: const Scaffold(
+            key: source,
+            body: Align(
+              alignment: Alignment.centerRight,
+              child: SizedBox(
+                  width: 54, height: 34, child: NativeControl('switch')),
+            ),
+          ),
+        ),
+      ));
+      final from = find.byKey(source);
+      final to = find.byType(ScrollEdgeLayout);
+      final origin = tester.getRect(from);
+      final backdrop = native('transitionBackdrop');
+      void checkFrame() {
+        final foreground = tester.getRect(to);
+        expect(foreground.left, inExclusiveRange(0, 393));
+        expect(tester.getRect(from), origin);
+        expect(tester.getRect(backdrop), foreground);
+      }
+
+      final navigator = Navigator.of(tester.element(from));
+      Future<void> checkTransition() async {
+        await tester.pump();
+        for (var i = 0; i < 5; i++) {
+          await tester.pump(const Duration(milliseconds: 48));
+          checkFrame();
+        }
+        await tester.pumpAndSettle();
+        expect(backdrop, findsNothing);
+      }
+
+      navigator.pushNamed(route, arguments: '');
+      await checkTransition();
+      expect(native(route == RouteName.mentSetting ? 'switch' : 'segments'),
+          findsWidgets);
+      final swipe = await tester.startGesture(const Offset(5, 360));
+      await swipe.moveBy(const Offset(28, 0));
+      await swipe.moveBy(const Offset(85, 0));
+      await tester.pump();
+      checkFrame();
+      await swipe.cancel();
+      await tester.pumpAndSettle();
+      expect(backdrop, findsNothing);
+      expect(tester.getRect(to).left, 0);
+      tester.widget<NativeControl>(native('navigation')).onEvent!('back', null);
+      // maybePop awaits the route's pop decision before starting its ticker.
+      await tester.idle();
+      await checkTransition();
+      expect(to, findsNothing);
+      expect(tester.getRect(from).left, 0);
+
+      // A quick back tap reverses the animation before the push completes.
+      navigator.pushNamed(route, arguments: '');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 160));
+      navigator.pop();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 32));
+      checkFrame();
+      await tester.pumpAndSettle();
+      expect(to, findsNothing);
+      expect(tester.getRect(from).left, 0);
+
+      navigator.pushNamed(route, arguments: '');
+      await tester.pumpAndSettle();
+      final back = await tester.startGesture(const Offset(5, 360));
+      for (var i = 0; i < 7; i++) {
+        await back.moveBy(const Offset(42, 0));
+        await tester.pump(const Duration(milliseconds: 16));
+        if (i > 0) checkFrame();
+      }
+      await back.up();
+      await tester.pumpAndSettle();
+      expect(to, findsNothing);
+      expect(backdrop, findsNothing);
+      expect(tester.getRect(from), origin);
+    }, variant: ios);
+  }
 
   testWidgets('Profile renders inside a pushed route and supports edge back',
       (tester) async {
