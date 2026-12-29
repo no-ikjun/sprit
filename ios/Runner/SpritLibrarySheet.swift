@@ -145,7 +145,23 @@ final class SpritLibrarySheet: UIViewController, UISheetPresentationControllerDe
     text.textProperties.color = color("ink", .label)
     text.directionalLayoutMargins.leading = 24
     cell.contentConfiguration = text
-    cell.showsReorderControl = kind == .order
+    if kind == .order {
+      cell.showsReorderControl = true
+      cell.selectionStyle = .none
+      // Keep the lifted row opaque when UIKit switches to its reorder state.
+      cell.automaticallyUpdatesBackgroundConfiguration = false
+      var background = UIBackgroundConfiguration.clear()
+      background.backgroundColor = .systemBackground
+      cell.backgroundConfiguration = background
+      cell.contentView.backgroundColor = .systemBackground
+      cell.configurationUpdateHandler = { row, state in
+        row.layer.shadowColor = UIColor.black.cgColor
+        row.layer.shadowOffset = CGSize(width: 0, height: 2)
+        row.layer.shadowRadius = 8
+        row.layer.shadowOpacity = state.isReordering ? 0.1 : 0
+        row.clipsToBounds = !state.isReordering
+      }
+    }
     if kind == .filter {
       let checked = selection.contains(id)
       let icon = UIImageView(image: UIImage(systemName: checked ? "checkmark.square.fill" : "square",

@@ -85,6 +85,14 @@ class SettingsRow extends StatelessWidget {
             ])));
     if (!link) return row;
     return Semantics(
-        button: true, hint: hint, child: InkWell(onTap: onTap, child: row));
+      button: true,
+      hint: hint,
+      child: InkWell(
+        onTap: onTap,
+        splashFactory: NoSplash.splashFactory,
+        highlightColor: Colors.transparent,
+        child: row,
+      ),
+    );
   }
 }
