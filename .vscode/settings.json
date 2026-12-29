@@ -1,5 +1,6 @@
 {
   "cmake.configureOnOpen": true,
   "cmake.ignoreCMakeListsMissing": true,
-  "dart.flutterSdkPath": "~/development/flutter"
+  "dart.flutterSdkPath": "~/development/flutter",
+  "python.terminal.useEnvFile": true
 }
