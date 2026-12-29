@@ -2,13 +2,15 @@ import 'package:flutter/cupertino.dart';
 import 'package:sprit/common/ui/color_set.dart';
 import 'package:sprit/common/ui/text_styles.dart';
 import 'package:sprit/common/value/router.dart';
+import 'package:sprit/common/util/platform.dart';
+import 'package:sprit/widgets/confirmation_dialog.dart';
 import 'package:sprit/widgets/custom_button.dart';
 import 'package:sprit/widgets/modal_actions.dart';
 
-class HomeBookSelect extends StatelessWidget {
+class HomeBookSelect extends StatefulWidget {
   final String bookTitle;
   final String bookUuid;
-  final Function onDelete;
+  final Future<bool> Function() onDelete;
   const HomeBookSelect({
     super.key,
     required this.bookTitle,
@@ -17,14 +19,40 @@ class HomeBookSelect extends StatelessWidget {
   });
 
   @override
+  State<HomeBookSelect> createState() => _HomeBookSelectState();
+}
+
+class _HomeBookSelectState extends State<HomeBookSelect> {
+  bool _confirmDelete = false;
+
+  @override
   Widget build(BuildContext context) {
+    if (_confirmDelete) {
+      return ConfirmationDialog(
+        title: widget.bookTitle,
+        bookTitleAsHeading: true,
+        message: '이 책을 내 서재에서 삭제할까요?',
+        confirmLabel: '삭제',
+        destructive: true,
+        onCancel: () => setState(() => _confirmDelete = false),
+        onConfirm: () async {
+          if (!await widget.onDelete()) throw Exception('도서 삭제 실패');
+          if (context.mounted && ModalRoute.of(context)?.isCurrent == true) {
+            Navigator.pop(context);
+          }
+        },
+      );
+    }
+
     return Column(
       children: [
         const SizedBox(
           height: 22,
         ),
         Text(
-          bookTitle,
+          widget.bookTitle,
+          textAlign: TextAlign.center,
+          maxLines: usesUIKit ? 2 : 1,
           style: TextStyles.notificationConfirmModalTitleStyle,
           overflow: TextOverflow.ellipsis,
         ),
@@ -41,12 +69,16 @@ class HomeBookSelect extends StatelessWidget {
         ),
         ModalActions(
           left: CustomButton(
-            role: ButtonRole.destructive,
+            role: ButtonRole.destructiveChoice,
             height: 50,
             color: ColorSet.red.withValues(alpha: 0.7),
             borderColor: ColorSet.red.withValues(alpha: 0.2),
             onPressed: () {
-              onDelete();
+              if (usesUIKit) {
+                setState(() => _confirmDelete = true);
+                return;
+              }
+              widget.onDelete();
               Navigator.pop(context);
             },
             child: const Text(
@@ -55,13 +87,14 @@ class HomeBookSelect extends StatelessWidget {
             ),
           ),
           right: CustomButton(
+            role: ButtonRole.choice,
             height: 50,
             onPressed: () async {
               Navigator.pop(context);
               await Navigator.pushNamed(
                 context,
                 RouteName.recordSetting,
-                arguments: bookUuid,
+                arguments: widget.bookUuid,
               );
             },
             child: const Text(

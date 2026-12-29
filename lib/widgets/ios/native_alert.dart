@@ -1,17 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// Simple notices and confirmations can use UIAlertController. Forms keep
-/// their Flutter layout with individual native controls.
+/// Single-action notices use UIAlertController on iOS.
 abstract class SystemAlert extends StatelessWidget {
   const SystemAlert({super.key});
   String get alertTitle;
   String get alertMessage;
-  String get confirmLabel => '확인';
-  bool get destructive => false;
-  bool get cancellable => false;
-  void cancel(BuildContext context) => Navigator.pop(context);
-  void confirm(BuildContext context) => Navigator.pop(context);
 }
 
 /// Retain a Flutter route so existing completion, cancellation and back-stack
@@ -43,9 +37,7 @@ class _NativeAlertState extends State<NativeAlert> {
       accepted = await _channel.invokeMethod<bool>('present', {
         'title': alert.alertTitle,
         'message': alert.alertMessage,
-        'confirm': alert.confirmLabel,
-        'destructive': alert.destructive,
-        'cancellable': alert.cancellable,
+        'confirm': '확인',
       });
     } on PlatformException {
       // Another system presentation may already occupy the view controller.
@@ -56,11 +48,7 @@ class _NativeAlertState extends State<NativeAlert> {
     if (accepted == null) {
       setState(() => _fallback = true);
     } else if (ModalRoute.of(context)?.isCurrent == true) {
-      if (accepted) {
-        alert.confirm(context);
-      } else {
-        alert.cancel(context);
-      }
+      Navigator.pop(context);
     }
   }
 

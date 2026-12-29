@@ -5,7 +5,15 @@ import 'package:sprit/widgets/ios/native_components.dart';
 import 'package:sprit/widgets/ios/native_control.dart';
 
 /// iOS uses semantic fills. Flutter callers retain their original colors.
-enum ButtonRole { primary, selection, secondary, destructive, provider }
+enum ButtonRole {
+  primary,
+  selection,
+  secondary,
+  destructive,
+  choice,
+  destructiveChoice,
+  provider
+}
 
 class CustomButton extends StatelessWidget {
   final VoidCallback onPressed;
@@ -40,10 +48,10 @@ class CustomButton extends StatelessWidget {
     final title = nativeTitle ?? (child is Text ? (child as Text).data : null);
     if (usesUIKit && title != null) {
       // A paired modal action has the same prominence as a full-width action.
+      final highContrast = MediaQuery.highContrastOf(context);
       final modalAccent = ModalStyle.accentOf(context);
       final prominent = role == ButtonRole.primary &&
-          (modalAccent != null ||
-              (width >= 200 && !MediaQuery.highContrastOf(context)));
+          (modalAccent != null || (width >= 200 && !highContrast));
       final (fill, foreground) = switch (role) {
         ButtonRole.primary => (
             modalAccent ??
@@ -55,6 +63,14 @@ class CustomButton extends StatelessWidget {
         ButtonRole.destructive => (
             ColorSet.actionDestructive,
             ColorSet.textOnFilled
+          ),
+        ButtonRole.choice => (
+            ColorSet.surfaceChoice,
+            highContrast ? ColorSet.textAction : ColorSet.textChoice
+          ),
+        ButtonRole.destructiveChoice => (
+            ColorSet.surfaceRemove,
+            highContrast ? ColorSet.actionDestructive : ColorSet.textRemove
           ),
         ButtonRole.provider => (color, null),
       };

@@ -173,9 +173,10 @@ class _HomePageState extends State<HomePage> {
           bookTitle: book.title,
           bookUuid: book.bookUuid,
           onDelete: () async {
-            await _loadOr(
+            final deleted = await _loadOr(
                 BookLibraryService.deleteBookLibrary(book.bookUuid), false);
-            if (mounted) await _onRefresh();
+            if (mounted && deleted) await _onRefresh();
+            return deleted;
           },
         ),
         false);

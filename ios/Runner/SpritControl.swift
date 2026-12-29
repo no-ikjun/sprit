@@ -68,11 +68,7 @@ final class SpritControlFactory: NSObject, FlutterPlatformViewFactory {
       }
       let alert = UIAlertController(title: values["title"] as? String, message: values["message"] as? String,
                                     preferredStyle: .alert)
-      if values["cancellable"] as? Bool == true {
-        alert.addAction(UIAlertAction(title: "취소", style: .cancel) { _ in result(false) })
-      }
-      let style: UIAlertAction.Style = values["destructive"] as? Bool == true ? .destructive : .default
-      alert.addAction(UIAlertAction(title: values["confirm"] as? String, style: style) { _ in result(true) })
+      alert.addAction(UIAlertAction(title: values["confirm"] as? String, style: .default) { _ in result(true) })
       presenter.present(alert, animated: true)
     }
   }

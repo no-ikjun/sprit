@@ -1,11 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:sprit/common/ui/color_set.dart';
-import 'package:sprit/common/ui/text_styles.dart';
-import 'package:sprit/widgets/custom_button.dart';
-import 'package:sprit/widgets/ios/native_alert.dart';
-import 'package:sprit/widgets/modal_actions.dart';
+import 'package:sprit/common/util/platform.dart';
+import 'package:sprit/widgets/confirmation_dialog.dart';
 
-class CloseConfirm extends SystemAlert {
+class CloseConfirm extends ConfirmationPrompt {
   final Function onLeftPressed;
   final Function onRightPressed;
   const CloseConfirm({
@@ -22,57 +19,9 @@ class CloseConfirm extends SystemAlert {
   @override
   String get confirmLabel => '중지';
   @override
-  bool get cancellable => true;
-  @override
-  bool get destructive => true;
+  bool get destructive => usesUIKit;
   @override
   void cancel(BuildContext context) => onLeftPressed();
   @override
   void confirm(BuildContext context) => onRightPressed();
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        const SizedBox(
-          height: 22,
-        ),
-        Text(
-          alertTitle,
-          style: TextStyles.notificationConfirmModalTitleStyle,
-        ),
-        const SizedBox(
-          height: 14,
-        ),
-        Text(
-          alertMessage,
-          style: TextStyles.notificationConfirmModalDescriptionStyle,
-          textAlign: TextAlign.center,
-        ),
-        const SizedBox(
-          height: 22,
-        ),
-        ModalActions(
-          left: CustomButton(
-            role: ButtonRole.secondary,
-            height: 50,
-            color: ColorSet.lightGrey,
-            borderColor: ColorSet.lightGrey,
-            onPressed: () {
-              onLeftPressed();
-            },
-            child: const Text('취소', style: TextStyles.buttonLabelStyle),
-          ),
-          right: CustomButton(
-            role: ButtonRole.destructive,
-            height: 50,
-            onPressed: () {
-              onRightPressed();
-            },
-            child: const Text('중지', style: TextStyles.buttonLabelStyle),
-          ),
-        )
-      ],
-    );
-  }
 }

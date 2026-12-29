@@ -6,18 +6,14 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sprit/amplitude_service.dart';
 import 'package:sprit/apis/services/notification.dart';
-import 'package:sprit/common/ui/color_set.dart';
-import 'package:sprit/common/ui/text_styles.dart';
 import 'package:sprit/common/value/amplitude_events.dart';
 import 'package:sprit/providers/fcm_token.dart';
 import 'package:sprit/providers/library_section_order.dart';
 import 'package:sprit/providers/library_book_state.dart';
 import 'package:sprit/providers/user_info.dart';
-import 'package:sprit/widgets/custom_button.dart';
-import 'package:sprit/widgets/ios/native_alert.dart';
-import 'package:sprit/widgets/modal_actions.dart';
+import 'package:sprit/widgets/confirmation_dialog.dart';
 
-class DeleteUser extends SystemAlert {
+class DeleteUser extends ConfirmationPrompt {
   const DeleteUser({super.key});
 
   @override
@@ -30,9 +26,7 @@ class DeleteUser extends SystemAlert {
   @override
   String get confirmLabel => usesUIKit ? '기기에서 로그아웃' : '탈퇴';
   @override
-  bool get cancellable => true;
-  @override
-  bool get destructive => true;
+  bool get destructive => !usesUIKit;
   @override
   Future<void> confirm(BuildContext context) async {
     if (usesUIKit) {
@@ -64,58 +58,6 @@ class DeleteUser extends SystemAlert {
       context,
       '/login',
       (route) => false,
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        const SizedBox(
-          height: 22,
-        ),
-        Text(
-          alertTitle,
-          style: TextStyles.notificationConfirmModalTitleStyle,
-        ),
-        const SizedBox(
-          height: 14,
-        ),
-        Text(
-          alertMessage,
-          style: TextStyles.notificationConfirmModalDescriptionStyle,
-          textAlign: TextAlign.center,
-        ),
-        const SizedBox(
-          height: 20,
-        ),
-        ModalActions(
-          left: CustomButton(
-            role: ButtonRole.secondary,
-            height: 50,
-            color: ColorSet.lightGrey,
-            borderColor: ColorSet.lightGrey,
-            onPressed: () {
-              Navigator.pop(context);
-            },
-            child: const Text(
-              '취소',
-              style: TextStyles.buttonLabelStyle,
-            ),
-          ),
-          right: CustomButton(
-            role: ButtonRole.destructive,
-            height: 50,
-            color: ColorSet.red.withValues(alpha: 0.7),
-            borderColor: ColorSet.red.withValues(alpha: 0.2),
-            onPressed: () => confirm(context),
-            child: Text(
-              confirmLabel,
-              style: TextStyles.buttonLabelStyle,
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:sprit/apis/services/quest.dart';
 import 'package:sprit/common/ui/color_set.dart';
+import 'package:sprit/widgets/confirmation_dialog.dart';
 import 'package:sprit/widgets/ios/native_alert.dart';
 import 'package:sprit/widgets/ios/native_control.dart';
 import 'package:sprit/widgets/modal.dart';
@@ -16,7 +17,11 @@ Future<T?> showModal<T>(
       builder: (_) => NativeAlert(alert: content, fallback: modal),
     );
   }
-  return showDialog<T>(context: context, builder: (_) => modal);
+  return showDialog<T>(
+    context: context,
+    barrierDismissible: !usesUIKit || content is! ConfirmationPrompt,
+    builder: (_) => modal,
+  );
 }
 
 getColorForValue(int value, int maxValue) {

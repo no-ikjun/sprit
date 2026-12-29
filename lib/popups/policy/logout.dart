@@ -4,18 +4,14 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sprit/apis/services/notification.dart';
-import 'package:sprit/common/ui/color_set.dart';
-import 'package:sprit/common/ui/text_styles.dart';
 import 'package:sprit/core/util/logger.dart';
 import 'package:sprit/providers/fcm_token.dart';
 import 'package:sprit/providers/library_section_order.dart';
 import 'package:sprit/providers/library_book_state.dart';
 import 'package:sprit/providers/user_info.dart';
-import 'package:sprit/widgets/custom_button.dart';
-import 'package:sprit/widgets/ios/native_alert.dart';
-import 'package:sprit/widgets/modal_actions.dart';
+import 'package:sprit/widgets/confirmation_dialog.dart';
 
-class LogoutConfirm extends SystemAlert {
+class LogoutConfirm extends ConfirmationPrompt {
   const LogoutConfirm({super.key});
 
   @override
@@ -25,10 +21,6 @@ class LogoutConfirm extends SystemAlert {
 
   @override
   String get confirmLabel => '로그아웃';
-  @override
-  bool get cancellable => true;
-  @override
-  bool get destructive => !usesUIKit;
   @override
   Future<void> confirm(BuildContext context) async {
     try {
@@ -74,51 +66,5 @@ class LogoutConfirm extends SystemAlert {
         );
       }
     }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        const SizedBox(
-          height: 22,
-        ),
-        Text(
-          alertTitle,
-          style: TextStyles.notificationConfirmModalTitleStyle,
-        ),
-        const SizedBox(
-          height: 14,
-        ),
-        Text(
-          alertMessage,
-          style: TextStyles.notificationConfirmModalDescriptionStyle,
-          textAlign: TextAlign.center,
-        ),
-        const SizedBox(
-          height: 20,
-        ),
-        ModalActions(
-          left: CustomButton(
-            role: ButtonRole.secondary,
-            height: 50,
-            color: ColorSet.lightGrey,
-            borderColor: ColorSet.lightGrey,
-            onPressed: () {
-              Navigator.pop(context);
-            },
-            child: const Text(
-              '취소',
-              style: TextStyles.buttonLabelStyle,
-            ),
-          ),
-          right: CustomButton(
-            height: 50,
-            onPressed: () => confirm(context),
-            child: const Text('로그아웃', style: TextStyles.buttonLabelStyle),
-          ),
-        ),
-      ],
-    );
   }
 }
