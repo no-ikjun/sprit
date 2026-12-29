@@ -5,6 +5,7 @@ import 'package:sprit/common/ui/color_set.dart';
 import 'package:sprit/common/ui/text_styles.dart';
 import 'package:sprit/widgets/book_thumbnail.dart';
 import 'package:sprit/widgets/ios/native_components.dart';
+import 'package:sprit/common/util/platform.dart';
 
 class SelectedBookByInfo extends StatelessWidget {
   const SelectedBookByInfo({
@@ -19,6 +20,18 @@ class SelectedBookByInfo extends StatelessWidget {
   final bool reserveCloseButton;
   final bool isLoading;
   final BookInfo selectedBookInfo;
+
+  // Keep short Korean words together without modifying book data or VoiceOver.
+  static final _hangul = RegExp(r'[가-힣]+');
+
+  String get _displayTitle {
+    final title = selectedBookInfo.title;
+    if (!usesUIKit) return title;
+    return title.replaceAllMapped(_hangul, (match) {
+      final word = match[0]!;
+      return word.length <= 4 ? word.split('').join('\u2060') : word;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -55,8 +68,8 @@ class SelectedBookByInfo extends StatelessWidget {
                   width: 12,
                 ),
                 Expanded(
-                    child: SizedBox(
-                        height: 110,
+                    child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 110),
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -64,10 +77,11 @@ class SelectedBookByInfo extends StatelessWidget {
                             Padding(
                                 padding: EdgeInsets.only(
                                     right: reserveCloseButton ? 32 : 0),
-                                child: Text(selectedBookInfo.title,
+                                child: Text(_displayTitle,
+                                    semanticsLabel: selectedBookInfo.title,
                                     style:
                                         TextStyles.readBookSelectedTitleStyle,
-                                    maxLines: 1,
+                                    maxLines: usesUIKit ? 2 : 1,
                                     overflow: TextOverflow.ellipsis)),
                             Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,

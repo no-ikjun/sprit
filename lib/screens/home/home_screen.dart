@@ -478,6 +478,9 @@ class _HomePageState extends State<HomePage> {
                   child: Column(
                     children: [
                       ListView.builder(
+                          // The outer tab already handles the safe area.
+                          padding: EdgeInsets.zero,
+                          primary: false,
                           itemCount: popularBookInfo.length,
                           shrinkWrap: true,
                           physics: const NeverScrollableScrollPhysics(),
