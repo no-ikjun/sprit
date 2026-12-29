@@ -10,6 +10,7 @@ import 'package:sprit/common/value/router.dart';
 import 'package:sprit/popups/book/register_book_library.dart';
 import 'package:sprit/screens/read/widgets/reading_action_bar.dart';
 import 'package:sprit/widgets/ios/native_control.dart';
+import 'package:sprit/widgets/ios/window_layout.dart';
 import 'package:sprit/widgets/book_thumbnail.dart';
 import 'package:sprit/widgets/custom_app_bar.dart';
 import 'package:sprit/widgets/scroll_edge_layout.dart';
@@ -229,14 +230,21 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final layout = WindowLayout.of(context);
+    final showAction = usesUIKit && !isLoading && !_failed;
+    final compactFooter = showAction &&
+        (layout.regular || layout.guide != null || layout.division != null);
     return Scaffold(
       resizeToAvoidBottomInset: false,
       backgroundColor: ColorSet.background,
       body: ScrollEdgeLayout(
         header: const CustomAppBar(label: '상세 정보'),
-        footer: usesUIKit && !isLoading && !_failed
+        footerFollowsContent: compactFooter,
+        footer: showAction
             ? ReadingActionBar(
-                title: '독서 시작하기', onPressed: _startReading, separated: true)
+                title: '독서 시작하기',
+                onPressed: _startReading,
+                separated: !compactFooter)
             : null,
         body: (insets) => isLoading
             ? Padding(
@@ -414,9 +422,9 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                                 height: 15,
                               ),
                               _details(),
-                              const SizedBox(
-                                height: 24,
-                              ),
+                              if (!compactFooter ||
+                                  bookInfo.searchUrl.isNotEmpty)
+                                const SizedBox(height: 24),
                               if (bookInfo.searchUrl.isNotEmpty)
                                 InkWell(
                                   onTap: () async {
@@ -469,9 +477,9 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                                     ),
                                   ),
                                 ),
-                              const SizedBox(
-                                height: 18,
-                              ),
+                              // The unseparated action bar adds 12 pt above
+                              // the button, leaving 16 pt after the last item.
+                              SizedBox(height: compactFooter ? 4 : 18),
                             ],
                           ),
                         ),
