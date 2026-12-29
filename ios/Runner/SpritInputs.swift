@@ -2,6 +2,9 @@ import UIKit
 
 private final class InputHost: UIView, UITextFieldDelegate, UITextViewDelegate {
   private let editor: UIView
+  private let border: UIColor
+  private let focus: UIColor
+  private let search: Bool
   private let placeholder = UILabel()
   private let limit: Int?
   private var autofocus: Bool
@@ -11,7 +14,9 @@ private final class InputHost: UIView, UITextFieldDelegate, UITextViewDelegate {
     self.emit = emit
     autofocus = properties["autofocus"] as? Bool == true
     limit = properties["limit"] as? Int
-    let search = properties["search"] as? Bool == true
+    search = properties["search"] as? Bool == true
+    border = (properties["border"] as? NSNumber).map(UIColor.init(argb:)) ?? .separator
+    focus = (properties["focus"] as? NSNumber).map(UIColor.init(argb:)) ?? .systemTeal
     if properties["multiline"] as? Bool == true {
       editor = UITextView()
     } else if search {
@@ -23,7 +28,16 @@ private final class InputHost: UIView, UITextFieldDelegate, UITextViewDelegate {
     let hint = properties["hint"] as? String
     let hintColor = (properties["placeholderColor"] as? NSNumber).map(UIColor.init(argb:))
       ?? .placeholderText
-    let font = UIFont.systemFont(ofSize: (properties["size"] as? NSNumber)?.doubleValue ?? 17)
+    let size = CGFloat((properties["size"] as? NSNumber)?.doubleValue ?? 17)
+    let font = search ? UIFont.systemFont(ofSize: size) : SpritButtonFont.regular.withSize(size)
+    let ink = (properties["ink"] as? NSNumber).map(UIColor.init(argb:)) ?? .label
+    if !search {
+      editor.backgroundColor = (properties["canvas"] as? NSNumber).map(UIColor.init(argb:)) ?? .secondarySystemBackground
+      editor.layer.cornerRadius = CGFloat((properties["radius"] as? NSNumber)?.doubleValue ?? 12)
+      editor.layer.cornerCurve = .continuous
+      editor.clipsToBounds = true
+      updateBorder(active: false)
+    }
     editor.accessibilityLabel = properties["label"] as? String ?? hint
     addSubview(editor)
     if let field = editor as? UITextField {
@@ -32,7 +46,13 @@ private final class InputHost: UIView, UITextFieldDelegate, UITextViewDelegate {
       if let hint {
         field.attributedPlaceholder = NSAttributedString(string: hint, attributes: [.foregroundColor: hintColor])
       }
-      if !search { field.borderStyle = .roundedRect }
+      if !search {
+        field.textColor = ink
+        field.leftView = UIView(frame: CGRect(x: 0, y: 0, width: 14, height: 1))
+        field.rightView = UIView(frame: CGRect(x: 0, y: 0, width: 14, height: 1))
+        field.leftViewMode = .always
+        field.rightViewMode = .always
+      }
       field.isSecureTextEntry = properties["secure"] as? Bool == true
       field.autocorrectionType = .no
       field.autocapitalizationType = .none
@@ -51,10 +71,9 @@ private final class InputHost: UIView, UITextFieldDelegate, UITextViewDelegate {
     } else if let area = editor as? UITextView {
       area.delegate = self
       area.font = font
-      area.backgroundColor = .secondarySystemBackground
-      area.layer.cornerRadius = 14
-      area.layer.cornerCurve = .continuous
-      area.textContainerInset = .init(top: 12, left: 8, bottom: 12, right: 8)
+      area.textColor = ink
+      area.textContainer.lineFragmentPadding = 0
+      area.textContainerInset = .init(top: 12, left: 14, bottom: 12, right: 14)
       placeholder.text = hint
       placeholder.font = font
       placeholder.textColor = hintColor
@@ -68,9 +87,20 @@ private final class InputHost: UIView, UITextFieldDelegate, UITextViewDelegate {
   override func layoutSubviews() {
     super.layoutSubviews()
     editor.frame = bounds
-    placeholder.frame = CGRect(x: 13, y: 12, width: max(0, bounds.width - 26),
+    placeholder.frame = CGRect(x: 14, y: 12, width: max(0, bounds.width - 28),
                                height: ceil(placeholder.font.lineHeight))
   }
+
+  private func updateBorder(active: Bool) {
+    guard !search else { return }
+    editor.layer.borderWidth = active ? 2 : 1
+    editor.layer.borderColor = (active ? focus : border).cgColor
+  }
+
+  func textFieldDidBeginEditing(_ textField: UITextField) { updateBorder(active: true) }
+  func textFieldDidEndEditing(_ textField: UITextField) { updateBorder(active: false) }
+  func textViewDidBeginEditing(_ textView: UITextView) { updateBorder(active: true) }
+  func textViewDidEndEditing(_ textView: UITextView) { updateBorder(active: false) }
 
   override func didMoveToWindow() {
     super.didMoveToWindow()

@@ -74,6 +74,9 @@ class _InputState extends State<_Input> {
   Widget build(BuildContext context) {
     final field = widget.field;
     final lines = field.maxLines ?? 1;
+    final search = field.textInputAction == TextInputAction.search;
+    final number = field.keyboardType == TextInputType.number;
+    final centered = field.textAlign == TextAlign.center;
     final size = field.style?.fontSize ?? 17;
     final limits =
         field.inputFormatters?.whereType<LengthLimitingTextInputFormatter>();
@@ -90,10 +93,17 @@ class _InputState extends State<_Input> {
           'placeholderColor': ColorSet.textPlaceholder.toARGB32(),
           'multiline': lines > 1,
           'size': size,
-          'number': field.keyboardType == TextInputType.number,
-          'center': field.textAlign == TextAlign.center,
+          'number': number,
+          'center': centered,
+          if (!search) ...{
+            'radius': number && centered ? 10 : 12,
+            'canvas': ColorSet.surfaceCanvas.toARGB32(),
+            'ink': ColorSet.textPrimary.toARGB32(),
+            'border': ColorSet.borderSubtle.toARGB32(),
+            'focus': ColorSet.actionPrimary.toARGB32(),
+          },
           'autofocus': field.autofocus,
-          'search': field.textInputAction == TextInputAction.search,
+          'search': search,
           'secure': field.obscureText,
           'limit': field.maxLength ?? limits?.firstOrNull?.maxLength,
         },
