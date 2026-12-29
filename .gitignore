@@ -47,3 +47,9 @@ app.*.map.json
 
 #dotenv
 *.env
+
+# Local App Store artwork and export bundles
+/generated_images/
+/store/ios/**/*.png
+/store/ios/**/*.jpg
+/store/ios/**/*.zip
