@@ -12,6 +12,7 @@ import 'package:sprit/screens/search/widgets/search_feedback.dart';
 import 'package:sprit/widgets/custom_app_bar.dart';
 import 'package:sprit/widgets/scroll_edge_layout.dart';
 import 'package:sprit/widgets/ios/native_components.dart';
+import 'package:sprit/widgets/ios/window_layout.dart';
 import 'package:sprit/widgets/ios/native_input.dart';
 import 'package:sprit/widgets/loader.dart';
 import 'package:sprit/widgets/native_ad.dart';
@@ -210,6 +211,7 @@ class _SearchScreenState extends State<SearchScreen>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    final scannerRect = WindowLayout.of(context).action(widget.isHome ? 0 : 1);
     return Scaffold(
       resizeToAvoidBottomInset: usesUIKit,
       backgroundColor: ColorSet.background,
@@ -221,6 +223,14 @@ class _SearchScreenState extends State<SearchScreen>
             CustomAppBar(
               label: '도서 검색',
               onlyLabel: widget.isHome,
+              rightIcons: [
+                if (scannerRect != null)
+                  NativeButton(
+                      symbol: 'barcode.viewfinder',
+                      label: '바코드 스캔',
+                      barAction: true,
+                      onPressed: _scan),
+              ],
             ),
             SizedBox(
               width: Scaler.width(0.85, context),
@@ -228,7 +238,9 @@ class _SearchScreenState extends State<SearchScreen>
                 children: [
                   Expanded(
                     child: Padding(
-                      padding: EdgeInsets.only(right: usesUIKit ? 10 : 15),
+                      padding: EdgeInsets.only(
+                          right:
+                              scannerRect != null ? 0 : (usesUIKit ? 10 : 15)),
                       child: TextField(
                         textInputAction: TextInputAction.search,
                         controller: _input,
@@ -269,14 +281,15 @@ class _SearchScreenState extends State<SearchScreen>
                       ).platformInput(),
                     ),
                   ),
-                  InkWell(
-                    onTap: _scan,
-                    child: Image.asset(
-                      'assets/images/barcode_icon.png',
-                      width: 30,
-                    ),
-                  ).platformButton(
-                      symbol: 'barcode.viewfinder', label: '바코드 스캔'),
+                  if (scannerRect == null)
+                    InkWell(
+                      onTap: _scan,
+                      child: Image.asset(
+                        'assets/images/barcode_icon.png',
+                        width: 30,
+                      ),
+                    ).platformButton(
+                        symbol: 'barcode.viewfinder', label: '바코드 스캔'),
                 ],
               ),
             ),

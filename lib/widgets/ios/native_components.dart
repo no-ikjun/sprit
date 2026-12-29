@@ -4,6 +4,7 @@ import 'package:flutter/material.dart' show InkWell;
 import 'package:sprit/common/ui/color_set.dart';
 import 'package:sprit/widgets/ios/modal_style.dart';
 import 'package:sprit/widgets/ios/native_control.dart';
+import 'package:sprit/widgets/ios/window_layout.dart';
 
 class NativeButton extends StatelessWidget {
   const NativeButton({
@@ -14,6 +15,7 @@ class NativeButton extends StatelessWidget {
     this.symbol,
     this.pickerSymbol,
     this.compact = false,
+    this.barAction = false,
     this.asset,
     this.radius,
     this.fontSize,
@@ -31,6 +33,7 @@ class NativeButton extends StatelessWidget {
 
   /// Insets the visual background without shrinking the 44 pt touch target.
   final bool compact;
+  final bool barAction;
   final Color? color;
   final double? radius, fontSize;
   final Color? foregroundColor;
@@ -40,7 +43,7 @@ class NativeButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
+    final control = SizedBox(
       width: width < 44 ? 44 : width,
       height: height < 44 ? 44 : height,
       child: NativeControl(
@@ -50,6 +53,7 @@ class NativeButton extends StatelessWidget {
           'label': label,
           'symbol': symbol,
           if (compact) 'compact': true,
+          if (barAction) 'barAction': true,
           if (pickerSymbol != null) ...{
             'pickerSymbol': pickerSymbol,
             'pickerTint': ColorSet.textAction.toARGB32(),
@@ -70,6 +74,17 @@ class NativeButton extends StatelessWidget {
         },
         onEvent: (_, __) => onPressed(),
       ),
+    );
+    if (!barAction) return control;
+    // A vertical toolbar can contain multiple UIKit platform views. Expose a
+    // distinct action for each in the surrounding Flutter semantics tree.
+    return Semantics(
+      container: true,
+      excludeSemantics: true,
+      button: true,
+      label: label,
+      onTap: onPressed,
+      child: control,
     );
   }
 }
@@ -180,8 +195,16 @@ extension PlatformAction on InkWell {
     bool plain = false,
     bool leading = false,
     bool? checked,
+    Rect? barRect,
   }) {
     if (!usesUIKit || onTap == null) return this;
+    if (barRect != null) {
+      return WindowAction(
+        rect: barRect,
+        child: NativeButton(
+            symbol: symbol, label: label, barAction: true, onPressed: onTap!),
+      );
+    }
     return NativeButton(
       title: title,
       symbol: symbol,
@@ -201,9 +224,11 @@ class NativeTabBar extends StatelessWidget {
     required this.index,
     required this.onTab,
     required this.onRecord,
+    this.vertical = false,
   });
 
   static const double height = 66;
+  final bool vertical;
   final int index;
   final ValueChanged<int> onTab;
   final VoidCallback onRecord;
@@ -213,12 +238,15 @@ class NativeTabBar extends StatelessWidget {
     // Only the SwiftUI capsule paints a backdrop. Keep the space around it
     // transparent so the feed remains visible down to the home indicator.
     return SizedBox(
-      height: height + MediaQuery.viewPaddingOf(context).bottom,
+      height:
+          vertical ? null : height + MediaQuery.viewPaddingOf(context).bottom,
       child: NativeControl(
         'tabs',
+        key: ValueKey(vertical),
         captureDrag: true,
         properties: {
           'index': index,
+          if (vertical) 'vertical': true,
           'timerColor': ColorSet.actionTimer.toARGB32(),
           'timerIconColor': ColorSet.textOnMint.toARGB32(),
           'selectedColor': ColorSet.textAction.toARGB32(),

@@ -15,6 +15,7 @@ import 'package:sprit/widgets/bottom_navigation_bar.dart';
 import 'package:sprit/widgets/ios/native_components.dart';
 import 'package:sprit/widgets/ios/native_control.dart';
 import 'package:sprit/widgets/nav_drawer.dart';
+import 'package:sprit/widgets/ios/window_layout.dart';
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
@@ -78,6 +79,35 @@ class _MainScreenState extends State<MainScreen> {
   }
 
   Widget _buildIOSScaffold(NavigationProvider navigationProvider) {
+    final layout = WindowLayout.of(context);
+    final media = MediaQuery.of(context);
+    final rail = layout.bar;
+    final available = media.size.width - media.padding.horizontal;
+    final column = layout.columnWidth(media);
+    final width = layout.singleWidth(column);
+    final margin = column == available ? (available - width) / 2 : 0.0;
+    final bottomWidth = layout.regular ? width.clamp(0.0, 480.0) : width;
+    final hinge = layout.division;
+    final barLeft = hinge != null && hinge.height > hinge.width
+        ? media.padding.left
+        : (media.size.width -
+                bottomWidth +
+                media.padding.left -
+                media.padding.right) /
+            2;
+    final menu = layout.action(0);
+    final onLeft = menu != null && menu.center.dx < media.size.width / 2;
+    final drawer = MediaQuery(
+      data: media.copyWith(
+        size: Size(width, media.size.height),
+        padding: onLeft
+            ? media.padding.copyWith(left: media.padding.left + margin)
+            : media.padding.copyWith(right: media.padding.right + margin),
+      ),
+      child: NavDrawer(onLeft: onLeft),
+    );
+    final atStart = menu != null &&
+        onLeft == (Directionality.of(context) == TextDirection.ltr);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark.copyWith(
         statusBarColor: ColorSet.background,
@@ -86,16 +116,22 @@ class _MainScreenState extends State<MainScreen> {
       child: Scaffold(
         resizeToAvoidBottomInset: false,
         backgroundColor: ColorSet.background,
-        endDrawer: const NavDrawer(),
+        drawer: atStart ? drawer : null,
+        endDrawer: atStart ? null : drawer,
         body: Stack(
           children: [
             Positioned.fill(
-                child: _getTabWidget(navigationProvider.selectedIndex)),
+                child: WindowContent(
+                    tabs: true,
+                    child: _getTabWidget(navigationProvider.selectedIndex))),
             Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
+              left: rail?.left ?? barLeft,
+              width: rail?.width ?? bottomWidth,
+              top: rail?.top,
+              height: rail?.height,
+              bottom: rail == null ? 0 : null,
               child: NativeTabBar(
+                vertical: rail != null,
                 index: navigationProvider.selectedIndex,
                 onTab: _onTabTap,
                 onRecord: _onRecordTap,

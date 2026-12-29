@@ -88,6 +88,7 @@ private final class TabSelection: ObservableObject {
 
 private struct SpritTabBar: View {
   @ObservedObject var selection: TabSelection
+  let vertical: Bool
   let mint: Color
   let timerColor: Color
   let timerIconColor: Color
@@ -99,58 +100,70 @@ private struct SpritTabBar: View {
   @Environment(\.layoutDirection) private var direction
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+  @ViewBuilder private var buttons: some View {
+    tab(0, "홈", "house")
+    tab(1, "기록", "chart.bar")
+    Button(action: record) {
+      Image("SpritTimer").resizable().scaledToFit()
+        .frame(width: 24, height: 28)
+        .foregroundStyle(timerIconColor)
+        .frame(width: vertical ? 40 : 46, height: vertical ? 40 : 46)
+        .background(Circle().fill(timerColor))
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .contentShape(Rectangle())
+    }
+    .accessibilityLabel("기록하기")
+    .accessibilityHint("독서 타이머 설정 열기")
+    .zIndex(1)
+    tab(2, "소셜", "person.2")
+    tab(3, "내 서재", "books.vertical")
+  }
+
   private var highlighted: Int { preview ?? selection.index }
 
   var body: some View {
     GeometryReader { geometry in
-      HStack(spacing: 0) {
-        tab(0, "홈", "house")
-        tab(1, "기록", "chart.bar")
-        Button(action: record) {
-          Image("SpritTimer").resizable().scaledToFit()
-            .frame(width: 24, height: 28)
-            .foregroundStyle(timerIconColor)
-            .frame(width: 46, height: 46)
-            .background(Circle().fill(timerColor))
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .contentShape(Rectangle())
+      Group {
+        if vertical {
+          VStack(spacing: 0) { buttons }
+        } else {
+          HStack(spacing: 0) { buttons }
         }
-        .accessibilityLabel("기록하기")
-        .accessibilityHint("독서 타이머 설정 열기")
-        .zIndex(1)
-        tab(2, "소셜", "person.2")
-        tab(3, "내 서재", "books.vertical")
       }
       .contentShape(Rectangle())
-      .highPriorityGesture(slide(width: geometry.size.width))
+      .highPriorityGesture(slide(length: vertical ? geometry.size.height : geometry.size.width))
     }
-    .padding(5)
-    .frame(height: 64)
+    .padding(vertical ? 2 : 5)
+    .frame(height: vertical ? nil : 64)
     .modifier(TabBarSurface())
     .buttonStyle(.plain)
     .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: highlighted)
-    .padding(.horizontal, 20)
+    .padding(.horizontal, vertical ? 0 : 20)
     .frame(maxHeight: .infinity)
     .environment(\.colorScheme, .light)
   }
 
   // Preview locally. Only a release on a destination should load a Flutter page.
-  private func slide(width: CGFloat) -> some Gesture {
+  private func slide(length: CGFloat) -> some Gesture {
     DragGesture(minimumDistance: 10)
       .updating($preview) { drag, preview, _ in
-        if let index = destination(drag, width: width) { preview = index }
+        if let index = destination(drag, length: length) { preview = index }
       }
       .onEnded { drag in
-        guard let index = destination(drag, width: width), index != selection.index else { return }
+        guard let index = destination(drag, length: length), index != selection.index else { return }
         selection.index = index
         select(index)
       }
   }
 
-  private func destination(_ drag: DragGesture.Value, width: CGFloat) -> Int? {
-    guard width > 0, abs(drag.translation.width) > abs(drag.translation.height) else { return nil }
-    let x = direction == .rightToLeft ? width - drag.location.x : drag.location.x
-    let slot = min(4, max(0, Int(x * 5 / width)))
+  private func destination(_ drag: DragGesture.Value, length: CGFloat) -> Int? {
+    let delta = drag.translation
+    let along = vertical ? delta.height : delta.width
+    let across = vertical ? delta.width : delta.height
+    guard length > 0, abs(along) > abs(across) else { return nil }
+    let x = direction == .rightToLeft ? length - drag.location.x : drag.location.x
+    let position = vertical ? drag.location.y : x
+    let slot = min(4, max(0, Int(position * 5 / length)))
     // The center timer is tap-only, even when a slide ends on it.
     return [0, 1, nil, 2, 3][slot]
   }
@@ -195,7 +208,8 @@ extension SpritControl {
     }
     let selection = TabSelection()
     let bar = SpritTabBar(
-      selection: selection, mint: Color(uiColor: view().tintColor),
+      selection: selection, vertical: properties["vertical"] as? Bool == true,
+      mint: Color(uiColor: view().tintColor),
       timerColor: color("timerColor", fallback: view().tintColor),
       timerIconColor: color("timerIconColor"),
       selectedColor: color("selectedColor"),
@@ -245,6 +259,10 @@ extension SpritControl {
       let iconOnly = title?.isEmpty ?? true
       let filled = !plain && (!iconOnly || color != nil)
       var config: UIButton.Configuration = filled ? .filled() : .plain()
+      if #available(iOS 26.0, *), values["barAction"] as? Bool == true {
+        config = .glass()
+        config.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(pointSize: 18, weight: .medium)
+      }
       button.contentHorizontalAlignment = leading ? .leading : .center
       config.cornerStyle = iconOnly ? .capsule : .fixed
       config.background.cornerRadius = (values["radius"] as? NSNumber)?.doubleValue ?? 8
@@ -291,7 +309,7 @@ extension SpritControl {
       }
       if let symbol = values["symbol"] as? String {
         config.image = UIImage(systemName: symbol)
-        config.imagePadding = compact ? 4 : (leading ? 12 : 6)
+        config.imagePadding = values["barAction"] as? Bool == true ? 0 : (compact ? 4 : (leading ? 12 : 6))
         if symbol == "chevron.down" && !iconOnly {
           config.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(pointSize: 11, weight: .medium)
         }

@@ -5,6 +5,7 @@ import 'package:scrolls_to_top/scrolls_to_top.dart';
 import 'package:sprit/widgets/ios/native_components.dart';
 import 'package:sprit/widgets/ios/native_control.dart';
 import 'package:sprit/widgets/scroll_edge_layout.dart';
+import 'package:sprit/widgets/ios/window_layout.dart';
 
 /// A tab scrolls behind the status bar and the floating tab bar. Keep the
 /// refresh sliver first so it still receives the viewport's overscroll.
@@ -46,7 +47,11 @@ class TabScrollLayout extends StatelessWidget {
             SliverToBoxAdapter(child: child),
             if (usesUIKit)
               SliverToBoxAdapter(
-                  child: SizedBox(height: NativeTabBar.height + insets.bottom)),
+                  child: SizedBox(
+                      height: (WindowLayout.of(context).bar == null
+                              ? NativeTabBar.height
+                              : 0) +
+                          insets.bottom)),
             if (header == null)
               const SliverFillRemaining(
                   hasScrollBody: false, child: SizedBox.shrink()),

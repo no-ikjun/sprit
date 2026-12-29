@@ -4,6 +4,8 @@ import 'package:flutter_svg/svg.dart';
 import 'package:scaler/scaler.dart';
 import 'package:sprit/common/ui/text_styles.dart';
 import 'package:sprit/widgets/ios/native_control.dart';
+import 'package:sprit/widgets/ios/native_components.dart';
+import 'package:sprit/widgets/ios/window_layout.dart';
 
 class CustomAppBar extends StatelessWidget {
   final String label;
@@ -30,6 +32,52 @@ class CustomAppBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (usesUIKit) {
+      final side = WindowLayout.of(context).action(0);
+      if (!isHomeScreen && side != null) {
+        final title = Padding(
+          padding:
+              EdgeInsets.only(left: Scaler.width(.075, context), right: 16),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Semantics(
+              header: true,
+              child: Text(label,
+                  style: TextStyles.appBarLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis),
+            ),
+          ),
+        );
+        final actions = [
+          if (!onlyLabel)
+            NativeButton(
+              barAction: true,
+              symbol: 'chevron.backward',
+              label: '뒤로',
+              onPressed: () => Navigator.maybePop(context),
+            ),
+          ...rightIcons,
+        ];
+        if (actions.isEmpty) {
+          return SizedBox(height: kToolbarHeight, child: title);
+        }
+        final last =
+            WindowLayout.of(context).action(actions.length - 1) ?? side;
+        return SizedBox(
+          height: kToolbarHeight,
+          child: WindowAction(
+            rect: side.expandToInclude(last),
+            placeholder: title,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                for (final action in actions)
+                  SizedBox.square(dimension: side.width, child: action),
+              ],
+            ),
+          ),
+        );
+      }
       return SizedBox(
         height: kToolbarHeight,
         child: isHomeScreen

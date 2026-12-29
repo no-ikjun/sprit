@@ -13,6 +13,7 @@ import 'package:sprit/common/value/router.dart';
 import 'package:sprit/popups/policy/logout.dart';
 import 'package:sprit/providers/new_notice.dart';
 import 'package:sprit/providers/user_info.dart';
+import 'package:sprit/widgets/ios/window_layout.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Keep the home menu and the drawer's close action under the same fingertip.
@@ -64,6 +65,39 @@ class HomeDrawerButton extends StatelessWidget {
       );
     }
 
+    final side = WindowLayout.of(context).action(0);
+    if (side != null) {
+      // A Flutter control keeps the drawer contents above the page throughout
+      // the slide animation. The X occupies exactly the same spot as the menu.
+      final button = DecoratedBox(
+        decoration: const BoxDecoration(
+          color: ColorSet.white,
+          shape: BoxShape.circle,
+          boxShadow: [BoxShadow(color: Color(0x14000000), blurRadius: 8)],
+        ),
+        child: CupertinoButton(
+          padding: EdgeInsets.zero,
+          onPressed: onPressed,
+          child: _close
+              ? const Icon(CupertinoIcons.xmark,
+                  size: 20, color: ColorSet.textPrimary, semanticLabel: '닫기')
+              : Tooltip(
+                  message: label,
+                  child: Stack(
+                    alignment: Alignment.topRight,
+                    children: [
+                      const Icon(CupertinoIcons.line_horizontal_3,
+                          size: 23, color: ColorSet.textPrimary),
+                      if (hasNotice)
+                        const CircleAvatar(
+                            radius: 3, backgroundColor: ColorSet.primary),
+                    ],
+                  )),
+        ),
+      );
+      return _close ? button : WindowAction(rect: side, child: button);
+    }
+
     // Keep the original icon inset while expanding the hit area on both sides.
     // An embedded UIKit view here can obscure the Flutter rows in the drawer.
     return Padding(
@@ -84,19 +118,51 @@ class HomeDrawerButton extends StatelessWidget {
 }
 
 class NavDrawer extends StatelessWidget {
-  const NavDrawer({super.key});
+  const NavDrawer({super.key, this.onLeft = false});
+  final bool onLeft;
 
   @override
   Widget build(BuildContext context) {
+    final side = WindowLayout.of(context).action(0);
+    final view = View.of(context);
+    final screenWidth = view.physicalSize.width / view.devicePixelRatio;
+    final safe = MediaQuery.paddingOf(context);
+    final width = Scaler.width(0.66, context) +
+        (usesUIKit ? (onLeft ? safe.left : safe.right) : 0);
+    final menu = _menu(context, side == null);
     return Drawer(
-      width: Scaler.width(0.66, context),
+      width: width,
       elevation: 0,
       backgroundColor: ColorSet.white,
-      child: SafeArea(
+      child: side == null
+          ? menu
+          : Stack(
+              fit: StackFit.expand,
+              children: [
+                menu,
+                Positioned(
+                  top: side.top,
+                  left:
+                      onLeft ? side.left.clamp(0.0, width - side.width) : null,
+                  right: onLeft
+                      ? null
+                      : (screenWidth - side.right)
+                          .clamp(0.0, width - side.width),
+                  width: side.width,
+                  height: side.height,
+                  child: HomeDrawerButton.close(
+                      onPressed: () => Navigator.pop(context)),
+                ),
+              ],
+            ),
+    );
+  }
+
+  Widget _menu(BuildContext context, bool inlineClose) => SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            if (usesUIKit)
+            if (usesUIKit && inlineClose)
               SizedBox(
                 height: kToolbarHeight,
                 child: Align(
@@ -323,7 +389,5 @@ class NavDrawer extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
+      );
 }

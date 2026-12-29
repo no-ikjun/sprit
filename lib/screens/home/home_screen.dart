@@ -36,6 +36,7 @@ import 'package:sprit/widgets/scalable_inkwell.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:sprit/widgets/tab_scroll_layout.dart';
 import 'package:sprit/widgets/ios/native_components.dart';
+import 'package:sprit/widgets/ios/window_layout.dart';
 
 // A failed home section should not prevent the others from rendering.
 Future<T> _loadOr<T>(Future<T> request, T fallback) async {
@@ -216,7 +217,12 @@ class _HomePageState extends State<HomePage> {
           'userUuid': context.read<UserInfoState>().userInfo.userUuid
         },
       );
-      Scaffold.of(context).openEndDrawer();
+      final scaffold = Scaffold.of(context);
+      if (scaffold.hasDrawer) {
+        scaffold.openDrawer();
+      } else {
+        scaffold.openEndDrawer();
+      }
     }
 
     return TabScrollLayout(
@@ -229,8 +235,8 @@ class _HomePageState extends State<HomePage> {
         isHomeScreen: true,
         rightIcons: [HomeDrawerButton(onPressed: openMenu)],
       ),
-      child: Column(
-        children: [
+      child: TabSections(
+        leading: [
           const SizedBox(
             height: 10,
           ),
@@ -430,6 +436,8 @@ class _HomePageState extends State<HomePage> {
             height: 12,
           ),
           const GrassWidget(),
+        ],
+        trailing: [
           const SizedBox(
             height: 15,
           ),
