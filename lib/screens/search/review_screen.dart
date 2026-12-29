@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:scaler/scaler.dart';
 import 'package:sprit/widgets/scroll_edge_layout.dart';
+import 'package:sprit/screens/search/widgets/search_feedback.dart';
 import 'package:sprit/apis/services/book.dart';
 import 'package:sprit/apis/services/review.dart';
 import 'package:sprit/common/ui/color_set.dart';
@@ -32,46 +33,35 @@ class ReviewScreen extends StatefulWidget {
 
 class _ReviewScreenState extends State<ReviewScreen> {
   bool isLoading = false;
+  bool _failed = false;
 
-  BookInfo bookInfo = const BookInfo(
-    bookUuid: '',
-    isbn: '',
-    title: '',
-    authors: [],
-    publisher: '',
-    translators: [],
-    searchUrl: '',
-    thumbnail: '',
-    content: '',
-    publishedAt: '',
-    updatedAt: '',
-    score: 0,
-    star: 0,
-    starCount: 0,
-  );
+  late BookInfo bookInfo;
   List<ReviewInfo> reviews = [];
 
-  Future<void> _getInfo(BuildContext context, String bookUuid) async {
+  Future<void> _initialize() async {
     setState(() {
       isLoading = true;
+      _failed = false;
     });
-    await getBookInfoByUuid(bookUuid).then((value) {
-      setState(() {
-        bookInfo = value;
-      });
-      getReviewByBookUuid(bookUuid).then((value) {
-        setState(() {
-          reviews = value;
-          isLoading = false;
-        });
-      });
-    });
+    try {
+      final (info, items) = await (
+        getBookInfoByUuid(widget.bookUuid),
+        getReviewByBookUuid(widget.bookUuid),
+      ).wait;
+      if (!mounted) return;
+      bookInfo = info;
+      reviews = items;
+    } catch (_) {
+      if (!mounted) return;
+      _failed = true;
+    }
+    setState(() => isLoading = false);
   }
 
   @override
   void initState() {
     super.initState();
-    _getInfo(context, widget.bookUuid);
+    _initialize();
   }
 
   @override
@@ -84,65 +74,50 @@ class _ReviewScreenState extends State<ReviewScreen> {
           label: '리뷰',
         ),
         topGap: 5,
-        child: isLoading
-            ? const Column(
-                children: [
-                  SizedBox(
-                    height: 40,
-                  ),
-                  PlatformSpinner(radius: 17)
-                ],
-              )
-            : Column(
-                children: [
-                  SizedBox(
-                    width: Scaler.width(0.85, context),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          bookInfo.title,
-                          style: TextStyles.bookReviewTitleStyle,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(
-                          height: 3,
-                        ),
-                        Row(
-                          children: [
-                            StarRowWidget(star: bookInfo.star),
-                            const SizedBox(
-                              width: 8,
-                            ),
-                            Text(
-                              bookInfo.star.toString().substring(0, 3),
-                              style: TextStyles.bookReviewCountStyle,
-                            ),
-                            Text(
-                              ' (${bookInfo.starCount})',
-                              style: TextStyles.bookReviewCountStyle.copyWith(
-                                color: ColorSet.secondary(ColorSet.grey),
-                              ),
-                            )
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(
-                    height: 10,
-                  ),
-                  Column(
-                    children: List.generate(
-                      reviews.length,
-                      (index) {
-                        return ReviewContent(review: reviews[index]);
-                      },
-                    ),
-                  ),
-                ],
-              ),
+        child: _content(),
       ),
     );
+  }
+
+  Widget _content() {
+    if (_failed) {
+      return SearchFeedback(title: '리뷰를 불러오지 못했어요', retry: _initialize);
+    }
+    if (isLoading) {
+      return const Padding(
+          padding: EdgeInsets.only(top: 40),
+          child: PlatformSpinner(radius: 17));
+    }
+    return Column(children: [
+      SizedBox(
+          width: Scaler.width(0.85, context),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(bookInfo.title,
+                style: TextStyles.bookReviewTitleStyle,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis),
+            if (reviews.isNotEmpty) ...[
+              const SizedBox(height: 3),
+              Row(children: [
+                StarRowWidget(star: bookInfo.star),
+                const SizedBox(width: 8),
+                Text(bookInfo.star.toStringAsFixed(1),
+                    style: TextStyles.bookReviewCountStyle),
+                Text(' (${bookInfo.starCount})',
+                    style: TextStyles.bookReviewCountStyle
+                        .copyWith(color: ColorSet.secondary(ColorSet.grey))),
+              ]),
+            ],
+          ])),
+      const SizedBox(height: 10),
+      if (reviews.isEmpty)
+        Padding(
+            padding: const EdgeInsets.symmetric(vertical: 24),
+            child: Text('아직 등록된 리뷰가 없어요.',
+                style: TextStyles.textFieldStyle
+                    .copyWith(fontSize: 16, color: ColorSet.textSecondary))),
+      for (final review in reviews) ReviewContent(review: review),
+    ]);
   }
 }

@@ -56,46 +56,47 @@ class _MyBookReportComponentState extends State<MyBookReportComponent> {
                 '독후감',
                 style: TextStyles.myLibrarySubTitleStyle,
               ),
-              InkWell(
-                onTap: () {
-                  AmplitudeService().logEvent(
-                    AmplitudeEvent.libraryReportShowMore,
-                    properties: {
-                      'userUuid':
-                          context.read<UserInfoState>().userInfo.userUuid,
-                    },
-                  );
-                  Navigator.pushNamed(
-                    context,
-                    RouteName.libraryReportListScreen,
-                  );
-                },
-                splashColor: Colors.transparent,
-                highlightColor: Colors.transparent,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      '모두보기',
-                      style: usesUIKit
-                          ? TextStyles.myLibraryShowMoreStyle
-                              .copyWith(color: ColorSet.textAction)
-                          : TextStyles.myLibraryShowMoreStyle,
-                    ),
-                    Transform.rotate(
-                      angle: 270 * math.pi / 180,
-                      child: SvgPicture.asset(
-                        'assets/images/show_more_grey.svg',
-                        colorFilter: usesUIKit
-                            ? const ColorFilter.mode(
-                                ColorSet.textAction, BlendMode.srcIn)
-                            : null,
-                        width: 21,
+              if (!usesUIKit || bookReportInfoList.isNotEmpty)
+                InkWell(
+                  onTap: () {
+                    AmplitudeService().logEvent(
+                      AmplitudeEvent.libraryReportShowMore,
+                      properties: {
+                        'userUuid':
+                            context.read<UserInfoState>().userInfo.userUuid,
+                      },
+                    );
+                    Navigator.pushNamed(
+                      context,
+                      RouteName.libraryReportListScreen,
+                    );
+                  },
+                  splashColor: Colors.transparent,
+                  highlightColor: Colors.transparent,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        '모두보기',
+                        style: usesUIKit
+                            ? TextStyles.myLibraryShowMoreStyle
+                                .copyWith(color: ColorSet.textAction)
+                            : TextStyles.myLibraryShowMoreStyle,
                       ),
-                    )
-                  ],
+                      Transform.rotate(
+                        angle: 270 * math.pi / 180,
+                        child: SvgPicture.asset(
+                          'assets/images/show_more_grey.svg',
+                          colorFilter: usesUIKit
+                              ? const ColorFilter.mode(
+                                  ColorSet.textAction, BlendMode.srcIn)
+                              : null,
+                          width: 21,
+                        ),
+                      )
+                    ],
+                  ),
                 ),
-              ),
             ],
           ),
         ),

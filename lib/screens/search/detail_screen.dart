@@ -138,20 +138,25 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
       Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           const Text('리뷰', style: TextStyles.bookDeatilSubTitleStyle),
-          if (usesUIKit) reviewButton,
+          if (usesUIKit && count > 0) reviewButton,
         ]),
-        if (!usesUIKit) const SizedBox(height: 8),
-        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Flexible(
-              child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    StarRowWidget(star: bookInfo.star, size: 18, gap: 5),
-                    const SizedBox(width: 7),
-                    Text(score, style: TextStyles.bookDeatilReviewScoreStyle),
-                  ]))),
-          if (!usesUIKit) reviewButton,
-        ]),
+        if (!usesUIKit || count == 0) const SizedBox(height: 8),
+        if (usesUIKit && count == 0)
+          Text('아직 등록된 리뷰가 없어요.',
+              style: TextStyles.bookDeatilLabelStyle
+                  .copyWith(color: ColorSet.textSecondary))
+        else
+          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+            Flexible(
+                child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      StarRowWidget(star: bookInfo.star, size: 18, gap: 5),
+                      const SizedBox(width: 7),
+                      Text(score, style: TextStyles.bookDeatilReviewScoreStyle),
+                    ]))),
+            if (!usesUIKit) reviewButton,
+          ]),
       ]),
       Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('도서 소개', style: TextStyles.bookDeatilSubTitleStyle),
