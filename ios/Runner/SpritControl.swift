@@ -116,7 +116,10 @@ final class SpritControl: NSObject, FlutterPlatformView {
       host.accessibilityElementsHidden = true
       let canvas = (properties["canvas"] as? NSNumber).map(UIColor.init(argb:)) ?? .systemBackground
       let fadeHeight = (properties["fadeHeight"] as? NSNumber).map { CGFloat($0.doubleValue) }
-      embed(SpritScrollEdge(canvas: canvas, fadeHeight: fadeHeight))
+      let edge = SpritScrollEdge(canvas: canvas, fadeHeight: fadeHeight)
+      embed(edge)
+      // Even an empty material tints the canvas. Hide both blur and gradient at the top.
+      update = { values in edge.isHidden = values["scrolledUnder"] as? Bool != true }
     case "button": installButton(properties)
     case "segments": installSegments(properties)
     case "switch": installSwitch(properties)
