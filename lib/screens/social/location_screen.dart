@@ -24,8 +24,9 @@ class _LocationScreenState extends State<LocationScreen> {
   NaverMapController? _controller;
   final List<MapMarker> _markers = [];
   NOverlayImage? _pinIcon;
+  NLatLng? _userPosition;
   NLatLng? _initialPosition;
-  bool _isInitLoading = true;
+  static const _fallback = NLatLng(37.5666, 126.9790);
 
   final GlobalKey _mapAreaKey = GlobalKey();
   final _bubbleKey = GlobalKey<MarkerBubbleOverlayState>(); // 말풍선 위치 갱신용
@@ -78,7 +79,7 @@ class _LocationScreenState extends State<LocationScreen> {
                       ),
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(12),
-                        child: (_isInitLoading || _initialPosition == null)
+                        child: _initialPosition == null
                             ? Center(
                                 child: usesUIKit
                                     ? const PlatformSpinner(radius: 18)
@@ -93,15 +94,7 @@ class _LocationScreenState extends State<LocationScreen> {
                                         zoom: 12,
                                       ),
                                     ),
-                                    onMapReady: (controller) {
-                                      _controller = controller;
-                                      controller
-                                          .getLocationOverlay()
-                                          .setIsVisible(true);
-                                      controller.setLocationTrackingMode(
-                                          NLocationTrackingMode.noFollow);
-                                      _search(initial: true);
-                                    },
+                                    onMapReady: _onMapReady,
                                     onCameraChange: (_, __) => _bubbleKey
                                         .currentState
                                         ?.updatePosition(),
@@ -124,61 +117,67 @@ class _LocationScreenState extends State<LocationScreen> {
                       ),
                     ),
                   ),
-                  // 위치 초기화 버튼
-                  Align(
-                    alignment: Alignment.bottomCenter,
-                    child: Padding(
-                      padding: EdgeInsets.only(
-                        bottom: Scaler.height(0.05, context),
-                      ),
-                      child: InkWell(
-                        onTap:
-                            _isSearching ? null : () => _search(initial: false),
-                        splashColor: Colors.transparent,
-                        highlightColor: Colors.transparent,
-                        child: Container(
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: ColorSet.white,
-                            borderRadius: BorderRadius.circular(14),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.1),
-                                offset: const Offset(0, 0),
-                                blurRadius: 4,
-                                spreadRadius: 0,
-                              ),
-                            ],
-                          ),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                          ),
-                          child: _isSearching
-                              ? const SizedBox(
-                                  width: 100,
-                                  height: 16,
-                                  child: PlatformSpinner(radius: 8),
-                                )
-                              : Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      '현재 위치에서 검색',
-                                      style: TextStyles.timerLeaveButtonStyle,
-                                    ),
-                                    const SizedBox(
-                                      width: 6,
-                                    ),
-                                    SvgPicture.asset(
-                                      'assets/images/location_define_icon.svg',
-                                      width: 16,
-                                    ),
-                                  ],
+                  if (_controller != null)
+                    Align(
+                      alignment: Alignment.bottomCenter,
+                      child: Padding(
+                        padding: EdgeInsets.only(
+                          bottom: Scaler.height(0.05, context),
+                        ),
+                        child: InkWell(
+                          onTap: _isSearching
+                              ? null
+                              : () => _search(initial: false),
+                          splashColor: Colors.transparent,
+                          highlightColor: Colors.transparent,
+                          child: Container(
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: ColorSet.white,
+                              borderRadius: BorderRadius.circular(14),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.1),
+                                  offset: const Offset(0, 0),
+                                  blurRadius: 4,
+                                  spreadRadius: 0,
                                 ),
+                              ],
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                            ),
+                            child: _isSearching
+                                ? const SizedBox(
+                                    width: 100,
+                                    height: 16,
+                                    child: PlatformSpinner(radius: 8),
+                                  )
+                                : Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        '현재 위치에서 검색',
+                                        style: TextStyles.timerLeaveButtonStyle,
+                                      ),
+                                      const SizedBox(
+                                        width: 6,
+                                      ),
+                                      SvgPicture.asset(
+                                        'assets/images/location_define_icon.svg',
+                                        colorFilter: usesUIKit
+                                            ? const ColorFilter.mode(
+                                                ColorSet.textAction,
+                                                BlendMode.srcIn)
+                                            : null,
+                                        width: 16,
+                                      ),
+                                    ],
+                                  ),
+                          ),
                         ),
                       ),
                     ),
-                  ),
                 ],
               ),
             ),
@@ -186,6 +185,28 @@ class _LocationScreenState extends State<LocationScreen> {
         ),
       ),
     );
+  }
+
+  void _onMapReady(NaverMapController controller) {
+    if (!mounted) return;
+    setState(() => _controller = controller);
+    // Reuse the GPS fix. The fallback camera target is never a user location.
+    controller.setMyLocationTracker(_SpotLocationTracker(() async {
+      final position = _userPosition ?? await _currentPosition();
+      if (!mounted || _controller != controller) return null;
+      if (position == null) {
+        controller.setLocationTrackingMode(NLocationTrackingMode.none);
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('현재 위치를 확인할 수 없어요. 위치 설정을 확인해 주세요.'),
+        ));
+      }
+      _userPosition = null;
+      return position;
+    }));
+    if (_userPosition != null) {
+      controller.setLocationTrackingMode(NLocationTrackingMode.noFollow);
+    }
+    _search(initial: true);
   }
 
   /// 위치 서비스/권한을 확인하고 필요 시 요청
@@ -216,7 +237,9 @@ class _LocationScreenState extends State<LocationScreen> {
     if (controller == null || _isSearching || !mounted) return;
     setState(() => _isSearching = true);
     try {
-      final camera = await controller.getCameraPosition();
+      final camera = await controller
+          .getCameraPosition()
+          .timeout(const Duration(seconds: 5));
       if (!mounted || controller != _controller) return;
       final center = initial ? _initialPosition! : camera.target;
       final locations = await LocationService.getLocationList(
@@ -225,7 +248,7 @@ class _LocationScreenState extends State<LocationScreen> {
         initial ? _computeViewportRadiusMeters(camera) : 50000000,
         camera.zoom.round(),
         initial ? null : 200,
-      );
+      ).timeout(const Duration(seconds: 10));
       if (!mounted || controller != _controller) return;
       for (final marker in _markers) {
         await marker.remove();
@@ -274,41 +297,43 @@ class _LocationScreenState extends State<LocationScreen> {
       }
     } catch (e) {
       debugPrint('위치 목록 표시 실패: $e');
+      if (mounted && controller == _controller) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('독서 스팟을 불러오지 못했어요. 지도에서 다시 검색해 주세요.'),
+        ));
+      }
     } finally {
       if (mounted) setState(() => _isSearching = false);
     }
   }
 
-  // 초기 위치(현재 위치 또는 기본값) 설정
-  Future<void> _prepareInitialPosition() async {
+  Future<NLatLng?> _currentPosition() async {
     try {
-      final ok = await _ensureLocationPermission();
-      if (!ok) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('위치 권한/서비스를 확인해주세요.')),
-          );
-        }
-        // 권한이 없을 경우 기본 좌표로 설정(서울 시청)
-        _initialPosition = const NLatLng(37.5666, 126.9790);
-      } else {
-        final pos = await Geolocator.getCurrentPosition(
-          locationSettings:
-              const LocationSettings(accuracy: LocationAccuracy.best),
-        );
-        _initialPosition = NLatLng(pos.latitude, pos.longitude);
-      }
+      final allowed =
+          await _ensureLocationPermission().timeout(const Duration(seconds: 8));
+      if (!allowed || !mounted) return null;
+      final pos = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 6)),
+      );
+      return NLatLng(pos.latitude, pos.longitude);
     } catch (e) {
-      debugPrint('초기 위치 가져오기 실패: $e');
-      _initialPosition = const NLatLng(37.5666, 126.9790);
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isInitLoading = false;
-        });
-      } else {
-        _isInitLoading = false;
-      }
+      debugPrint('현재 위치 가져오기 실패: $e');
+      return null;
+    }
+  }
+
+  Future<void> _prepareInitialPosition() async {
+    // A late result must not move the camera after the reader starts panning.
+    final position = await _currentPosition()
+        .timeout(const Duration(seconds: 8), onTimeout: () => null);
+    if (!mounted) return;
+    _userPosition = position;
+    setState(() => _initialPosition = position ?? _fallback);
+    if (position == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('현재 위치를 확인할 수 없어 서울시청 주변을 보여드려요.'),
+      ));
     }
   }
 
@@ -329,4 +354,15 @@ class _LocationScreenState extends State<LocationScreen> {
     final radiusMeters = (halfDiagDp * meterPerDp).round();
     return math.max(1, radiusMeters);
   }
+}
+
+// Keep the map's heading and location streams, but bound the initial fix and
+// retries from the built-in recenter button just like the initial map load.
+class _SpotLocationTracker extends NDefaultMyLocationTracker {
+  _SpotLocationTracker(this.locate);
+
+  final Future<NLatLng?> Function() locate;
+
+  @override
+  Future<NLatLng?> startLocationService() => locate();
 }
