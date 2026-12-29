@@ -51,36 +51,15 @@ class ScrollEdgeLayout extends StatelessWidget {
               Flexible(
                 fit: footerFollowsContent ? FlexFit.loose : FlexFit.tight,
                 child: usesUIKit
-                    ? Stack(
+                    ? _ScrollEdgeViewport(
+                        header: header,
+                        headerTop: safe.top,
+                        headerBottom: top,
+                        fadeHeight: fadeHeight,
                         fit: footerFollowsContent
                             ? StackFit.loose
                             : StackFit.expand,
-                        children: [
-                          SizedBox(width: double.infinity, child: body(insets)),
-                          Positioned(
-                            top: 0,
-                            left: 0,
-                            right: 0,
-                            height: top + (fadeHeight ?? 0) / 2,
-                            child: IgnorePointer(
-                              child: NativeControl('scrollEdge',
-                                  key: ValueKey(fadeHeight),
-                                  properties: {
-                                    'canvas': ColorSet.surfaceCanvas.toARGB32(),
-                                    if (fadeHeight != null)
-                                      'fadeHeight': fadeHeight,
-                                  }),
-                            ),
-                          ),
-                          Positioned(
-                            top: safe.top,
-                            left: 0,
-                            right: 0,
-                            child: Listener(
-                                behavior: HitTestBehavior.opaque,
-                                child: header),
-                          ),
-                        ],
+                        child: body(insets),
                       )
                     : body(EdgeInsets.zero),
               ),
@@ -90,6 +69,81 @@ class ScrollEdgeLayout extends StatelessWidget {
           if (overlay != null) overlay!,
         ],
       ),
+    );
+  }
+}
+
+class _ScrollEdgeViewport extends StatefulWidget {
+  const _ScrollEdgeViewport({
+    required this.header,
+    required this.headerTop,
+    required this.headerBottom,
+    required this.fadeHeight,
+    required this.fit,
+    required this.child,
+  });
+
+  final Widget header, child;
+  final double headerTop, headerBottom;
+  final double? fadeHeight;
+  final StackFit fit;
+
+  @override
+  State<_ScrollEdgeViewport> createState() => _ScrollEdgeViewportState();
+}
+
+class _ScrollEdgeViewportState extends State<_ScrollEdgeViewport> {
+  bool _scrolledUnder = false;
+
+  bool _onScroll(ViewportNotificationMixin notification) {
+    if (notification.depth != 0) return false;
+    // Metrics also cover restored offsets and content that shrinks after resize.
+    final metrics = switch (notification) {
+      ScrollNotification n => n.metrics,
+      ScrollMetricsNotification n => n.metrics,
+      _ => null,
+    };
+    if (metrics == null || metrics.axis != Axis.vertical) return false;
+    final scrolledUnder = metrics.extentBefore > 0;
+    if (scrolledUnder != _scrolledUnder) {
+      setState(() => _scrolledUnder = scrolledUnder);
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final fadeHeight = widget.fadeHeight;
+    return Stack(
+      fit: widget.fit,
+      children: [
+        NotificationListener<ViewportNotificationMixin>(
+          onNotification: _onScroll,
+          child: SizedBox(width: double.infinity, child: widget.child),
+        ),
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: widget.headerBottom + (fadeHeight ?? 0) / 2,
+          child: IgnorePointer(
+            child: NativeControl('scrollEdge',
+                key: ValueKey(fadeHeight),
+                properties: {
+                  'canvas': ColorSet.surfaceCanvas.toARGB32(),
+                  'scrolledUnder': _scrolledUnder,
+                  if (fadeHeight != null) 'fadeHeight': fadeHeight,
+                }),
+          ),
+        ),
+        Positioned(
+          top: widget.headerTop,
+          left: 0,
+          right: 0,
+          child:
+              Listener(behavior: HitTestBehavior.opaque, child: widget.header),
+        ),
+      ],
     );
   }
 }
