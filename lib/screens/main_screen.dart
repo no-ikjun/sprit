@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:sprit/amplitude_service.dart';
 import 'package:sprit/common/ui/color_set.dart';
+import 'package:sprit/common/value/amplitude_events.dart';
+import 'package:sprit/common/value/router.dart';
 import 'package:sprit/providers/navigation.dart';
 import 'package:sprit/providers/user_info.dart';
 import 'package:sprit/screens/analytics/analytics_screen.dart';
@@ -10,7 +12,10 @@ import 'package:sprit/screens/home/home_screen.dart';
 import 'package:sprit/screens/library/my_library_screen.dart';
 import 'package:sprit/screens/social/social_screen.dart';
 import 'package:sprit/widgets/bottom_navigation_bar.dart';
+import 'package:sprit/widgets/ios/native_components.dart';
+import 'package:sprit/widgets/ios/native_control.dart';
 import 'package:sprit/widgets/nav_drawer.dart';
+import 'package:sprit/widgets/ios/window_layout.dart';
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
@@ -20,6 +25,33 @@ class MainScreen extends StatefulWidget {
 }
 
 class _MainScreenState extends State<MainScreen> {
+  static const List<String> _tabClickEvents = [
+    AmplitudeEvent.menuHomeClick,
+    AmplitudeEvent.menuAnalyticsClick,
+    AmplitudeEvent.menuSocialClick,
+    AmplitudeEvent.menuLibraryClick,
+  ];
+
+  void _onTabTap(int index) {
+    AmplitudeService().logEvent(
+      _tabClickEvents[index],
+      properties: {
+        'userUuid': context.read<UserInfoState>().userInfo.userUuid,
+      },
+    );
+    context.read<NavigationProvider>().selectTab(index);
+  }
+
+  void _onRecordTap() {
+    AmplitudeService().logEvent(
+      AmplitudeEvent.menuRecordClick,
+      properties: {
+        'userUuid': context.read<UserInfoState>().userInfo.userUuid,
+      },
+    );
+    Navigator.pushNamed(context, RouteName.recordSetting, arguments: '');
+  }
+
   Widget _getTabWidget(int index) {
     switch (index) {
       case 0:
@@ -46,9 +78,77 @@ class _MainScreenState extends State<MainScreen> {
     );
   }
 
+  Widget _buildIOSScaffold(NavigationProvider navigationProvider) {
+    final layout = WindowLayout.of(context);
+    final media = MediaQuery.of(context);
+    final rail = layout.bar;
+    final available = media.size.width - media.padding.horizontal;
+    final column = layout.columnWidth(media);
+    final width = layout.singleWidth(column);
+    final margin = column == available ? (available - width) / 2 : 0.0;
+    final bottomWidth = layout.regular ? width.clamp(0.0, 480.0) : width;
+    final hinge = layout.division;
+    final barLeft = hinge != null && hinge.height > hinge.width
+        ? media.padding.left
+        : (media.size.width -
+                bottomWidth +
+                media.padding.left -
+                media.padding.right) /
+            2;
+    final menu = layout.action(0);
+    final onLeft = menu != null && menu.center.dx < media.size.width / 2;
+    final drawer = MediaQuery(
+      data: media.copyWith(
+        size: Size(width, media.size.height),
+        padding: onLeft
+            ? media.padding.copyWith(left: media.padding.left + margin)
+            : media.padding.copyWith(right: media.padding.right + margin),
+      ),
+      child: NavDrawer(onLeft: onLeft),
+    );
+    final atStart = menu != null &&
+        onLeft == (Directionality.of(context) == TextDirection.ltr);
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark.copyWith(
+        statusBarColor: ColorSet.background,
+        statusBarBrightness: Brightness.light,
+      ),
+      child: Scaffold(
+        resizeToAvoidBottomInset: false,
+        backgroundColor: ColorSet.background,
+        drawer: atStart ? drawer : null,
+        endDrawer: atStart ? null : drawer,
+        body: Stack(
+          children: [
+            Positioned.fill(
+                child: WindowContent(
+                    tabs: true,
+                    child: _getTabWidget(navigationProvider.selectedIndex))),
+            Positioned(
+              left: rail?.left ?? barLeft,
+              width: rail?.width ?? bottomWidth,
+              top: rail?.top,
+              height: rail?.height,
+              bottom: rail == null ? 0 : null,
+              child: NativeTabBar(
+                vertical: rail != null,
+                index: navigationProvider.selectedIndex,
+                onTab: _onTabTap,
+                onRecord: _onRecordTap,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final navigationProvider = Provider.of<NavigationProvider>(context);
+    if (usesUIKit) {
+      return _buildIOSScaffold(navigationProvider);
+    }
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light.copyWith(
         statusBarColor: ColorSet.background,
@@ -75,7 +175,7 @@ class _MainScreenState extends State<MainScreen> {
               ),
               boxShadow: [
                 BoxShadow(
-                  color: ColorSet.primary.withOpacity(0.1),
+                  color: ColorSet.primary.withValues(alpha: 0.1),
                   spreadRadius: 0,
                   blurRadius: 4,
                   offset: const Offset(0, -3),
@@ -84,7 +184,8 @@ class _MainScreenState extends State<MainScreen> {
             ),
             child: CustomBottomNavigationBar(
               selectedIndex: navigationProvider.selectedIndex,
-              onItemTapped: navigationProvider.selectTab,
+              onTab: _onTabTap,
+              onRecord: _onRecordTap,
             ),
           ),
         ),
@@ -92,11 +193,7 @@ class _MainScreenState extends State<MainScreen> {
           value: SystemUiOverlayStyle.dark.copyWith(
             statusBarColor: ColorSet.background,
           ),
-          child: Consumer<NavigationProvider>(
-            builder: (context, navigationProvider, child) {
-              return _getTabWidget(navigationProvider.selectedIndex);
-            },
-          ),
+          child: _getTabWidget(navigationProvider.selectedIndex),
         ),
       ),
     );

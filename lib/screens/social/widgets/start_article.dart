@@ -12,6 +12,7 @@ import 'package:sprit/common/ui/text_styles.dart';
 import 'package:sprit/common/util/functions.dart';
 import 'package:sprit/common/value/router.dart';
 import 'package:sprit/providers/user_info.dart';
+import 'package:sprit/screens/social/widgets/article_likes.dart';
 import 'package:sprit/widgets/book_thumbnail.dart';
 import 'package:sprit/widgets/scalable_inkwell.dart';
 
@@ -52,6 +53,7 @@ class _StartArticleState extends State<StartArticle> {
       ArticleService.getLikeCount(widget.articleUuid),
       ArticleService.checkLike(widget.articleUuid, myUserUuid),
     ]);
+    if (!mounted) return;
     setState(() {
       profileInfo = results[0] as ProfileInfo;
       bookInfo = results[1] as BookInfo;
@@ -122,7 +124,7 @@ class _StartArticleState extends State<StartArticle> {
               borderRadius: BorderRadius.circular(12),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.1),
+                  color: Colors.black.withValues(alpha: 0.1),
                   offset: const Offset(0, 0),
                   blurRadius: 4,
                   spreadRadius: 0,
@@ -188,7 +190,7 @@ class _StartArticleState extends State<StartArticle> {
                 Text(
                   '님이 독서를 시작했어요',
                   style: TextStyles.articleMentStyle.copyWith(
-                    color: ColorSet.semiDarkGrey,
+                    color: ColorSet.secondary(ColorSet.semiDarkGrey),
                   ),
                 ),
               ],
@@ -204,7 +206,7 @@ class _StartArticleState extends State<StartArticle> {
             borderRadius: BorderRadius.circular(12),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.1),
+                color: Colors.black.withValues(alpha: 0.1),
                 offset: const Offset(0, 0),
                 blurRadius: 4,
                 spreadRadius: 0,
@@ -244,7 +246,9 @@ class _StartArticleState extends State<StartArticle> {
                                   '저자 ',
                                   style: TextStyles
                                       .readBookSelectedDescriptionStyle
-                                      .copyWith(color: ColorSet.grey),
+                                      .copyWith(
+                                          color: ColorSet.secondary(
+                                              ColorSet.grey)),
                                 ),
                                 Text(
                                   bookInfo!.authors.isNotEmpty
@@ -258,10 +262,12 @@ class _StartArticleState extends State<StartArticle> {
                             SizedBox(
                               width: Scaler.width(0.85, context) - 104,
                               child: Text(
-                                '${bookInfo!.publisher} · ${(bookInfo!.publishedAt.length > 9) ? bookInfo!.publishedAt.substring(0, 10) : bookInfo!.publishedAt}',
+                                '${bookInfo!.publisher} · ${bookInfo!.publicationDate}',
                                 style: TextStyles
                                     .readBookSelectedDescriptionStyle
-                                    .copyWith(color: ColorSet.grey),
+                                    .copyWith(
+                                        color:
+                                            ColorSet.secondary(ColorSet.grey)),
                                 overflow: TextOverflow.clip,
                               ),
                             ),
@@ -298,25 +304,7 @@ class _StartArticleState extends State<StartArticle> {
                           likeCount = isLiked ? likeCount + 1 : likeCount - 1;
                         });
                       },
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.favorite,
-                            color: isLiked ? ColorSet.red : ColorSet.lightGrey,
-                            size: 26,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            likeCount.toString(),
-                            style: TextStyles.articleFavoriteStyle.copyWith(
-                              color:
-                                  isLiked ? ColorSet.red : ColorSet.lightGrey,
-                            ),
-                            maxLines: 3,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ),
+                      child: ArticleLikes(liked: isLiked, count: likeCount),
                     ),
                     Text(
                       getPastTime(widget.createdAt),

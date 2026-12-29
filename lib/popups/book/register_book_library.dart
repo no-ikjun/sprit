@@ -2,8 +2,9 @@ import 'package:flutter/cupertino.dart';
 import 'package:scaler/scaler.dart';
 import 'package:sprit/common/ui/text_styles.dart';
 import 'package:sprit/widgets/custom_button.dart';
+import 'package:sprit/widgets/ios/native_alert.dart';
 
-class RegisterBookLibraryConfirm extends StatelessWidget {
+class RegisterBookLibraryConfirm extends SystemAlert {
   final bool result;
   final String state;
   const RegisterBookLibraryConfirm({
@@ -13,6 +14,15 @@ class RegisterBookLibraryConfirm extends StatelessWidget {
   });
 
   @override
+  String get alertTitle => result ? '목록에 추가됨' : '목록에 추가할 수 없음';
+  @override
+  String get alertMessage => result
+      ? (state == 'AFTER')
+          ? '읽었던 도서 목록에 추가되었어요'
+          : '나중에 읽을 목록에 추가되었어요'
+      : "이미 목록에 저장되어있는 도서에요\n상태 변경은 '내 서재' 탭에서 할 수 있어요";
+
+  @override
   Widget build(BuildContext context) {
     return Column(
       children: [
@@ -20,18 +30,14 @@ class RegisterBookLibraryConfirm extends StatelessWidget {
           height: 22,
         ),
         Text(
-          result ? '목록에 추가됨' : '목록에 추가할 수 없음',
+          alertTitle,
           style: TextStyles.notificationConfirmModalTitleStyle,
         ),
         const SizedBox(
           height: 14,
         ),
         Text(
-          result
-              ? (state == 'AFTER')
-                  ? '읽었던 도서 목록에 추가되었어요'
-                  : '나중에 읽을 목록에 추가되었어요'
-              : "이미 목록에 저장되어있는 도서에요\n상태 변경은 '내 서재' 탭에서 할 수 있어요",
+          alertMessage,
           style: TextStyles.notificationConfirmModalDescriptionStyle,
           textAlign: TextAlign.center,
         ),

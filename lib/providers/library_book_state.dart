@@ -9,19 +9,6 @@ enum LibraryBookState {
   after,
 }
 
-LibraryBookState stringToLibraryBookState(String state) {
-  switch (state) {
-    case 'LibraryBookState.before':
-      return LibraryBookState.before;
-    case 'LibraryBookState.reading':
-      return LibraryBookState.reading;
-    case 'LibraryBookState.after':
-      return LibraryBookState.after;
-    default:
-      return LibraryBookState.before;
-  }
-}
-
 String getSelectedKindString(List<LibraryBookState> libraryBookState) {
   if (libraryBookState.length > 1) {
     return '${libraryBookState.length}개 선택됨';
@@ -55,18 +42,37 @@ class LibraryBookListState with ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> loadBookStateFromPrefs() async {
+  Future<bool> saveBookState(List<LibraryBookState> states) async {
+    if (states.isEmpty) return false;
     final prefs = await SharedPreferences.getInstance();
-    final orderString = prefs.getString('bookState');
-    if (orderString != null) {
-      try {
-        final orderList = json.decode(orderString) as List<dynamic>;
-        _libraryBookState =
-            orderList.map((item) => stringToLibraryBookState(item)).toList();
-        notifyListeners();
-      } catch (e) {
-        debugPrint(e.toString());
-      }
+    if (!await prefs.setString(
+        'bookState', jsonEncode(states.map((s) => s.toString()).toList()))) {
+      return false;
     }
+    updateLibraryBookState(List.of(states));
+    return true;
+  }
+
+  Future<void> loadBookStateFromPrefs() async {
+    final raw = (await SharedPreferences.getInstance()).getString('bookState');
+    if (raw == null) return;
+    Object? entries;
+    try {
+      entries = jsonDecode(raw);
+    } on FormatException {
+      // Older builds wrote List.toString(), e.g. [LibraryBookState.reading].
+      if (!raw.startsWith('[') || !raw.endsWith(']')) return;
+      entries = raw
+          .substring(1, raw.length - 1)
+          .split(',')
+          .map((s) => s.trim())
+          .toList();
+    }
+    if (entries is! List) return;
+    final states = [
+      for (final state in LibraryBookState.values)
+        if (entries.contains(state.toString())) state
+    ];
+    if (states.isNotEmpty) updateLibraryBookState(states);
   }
 }

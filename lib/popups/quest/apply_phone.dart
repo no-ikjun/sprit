@@ -10,6 +10,9 @@ import 'package:sprit/common/value/amplitude_events.dart';
 import 'package:sprit/common/value/router.dart';
 import 'package:sprit/providers/user_info.dart';
 import 'package:sprit/widgets/custom_button.dart';
+import 'package:sprit/widgets/ios/native_input.dart';
+import 'package:sprit/widgets/ios/native_components.dart';
+import 'package:sprit/widgets/modal_actions.dart';
 
 class QuestApplyPhone extends StatefulWidget {
   final String questUuid;
@@ -87,7 +90,7 @@ class _QuestApplyPhoneState extends State<QuestApplyPhone> {
                   autofocus: true,
                   keyboardType: TextInputType.number,
                   maxLines: 1,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     hintText: "010-0000-0000",
                     hintStyle: TextStyles.timerBottomSheetHintTextStyle,
                     contentPadding: EdgeInsets.all(15),
@@ -110,7 +113,7 @@ class _QuestApplyPhoneState extends State<QuestApplyPhone> {
                       ),
                     ),
                   ),
-                ),
+                ).platformInput(),
               ),
               const SizedBox(
                 height: 20,
@@ -153,11 +156,16 @@ class _QuestApplyPhoneState extends State<QuestApplyPhone> {
                     ),
                   ],
                 ),
-              ),
+              ).platformButton(
+                  title: '개인정보 수집 및 이용 동의',
+                  symbol: isAllowed ? 'checkmark.circle.fill' : 'circle',
+                  checked: isAllowed,
+                  plain: true,
+                  width: 220),
               const SizedBox(
                 height: 10,
               ),
-              const Text(
+              Text(
                 '전화번호는 퀘스트 리워드 지급을 위해서만 사용되며\n퀘스트 종료 즉시 삭제됩니다.',
                 style: TextStyles.myLibraryWarningStyle,
                 textAlign: TextAlign.center,
@@ -165,62 +173,54 @@ class _QuestApplyPhoneState extends State<QuestApplyPhone> {
               const SizedBox(
                 height: 20,
               ),
-              SizedBox(
-                width: Scaler.width(0.85, context),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    CustomButton(
-                      width: Scaler.width(0.8, context) * 0.5 - 5,
-                      height: 50,
-                      color: ColorSet.lightGrey,
-                      borderColor: ColorSet.lightGrey,
-                      onPressed: () {
-                        Navigator.pop(context);
-                      },
-                      child: const Text(
-                        '취소',
-                        style: TextStyles.buttonLabelStyle,
-                      ),
-                    ),
-                    CustomButton(
-                      width: Scaler.width(0.8, context) * 0.5 - 5,
-                      height: 50,
-                      onPressed: () async {
-                        if (isAllowed) {
-                          AmplitudeService().logEvent(
-                            AmplitudeEvent.questInputPhoneNumber,
-                            properties: {
-                              'userUuid': context
-                                  .read<UserInfoState>()
-                                  .userInfo
-                                  .userUuid,
-                            },
-                          );
-                          await QuestService.applyQuest(
-                            widget.questUuid,
-                            phoneNumber,
-                          ).then((value) async {
-                            setState(() {
-                              isSubmitted = true;
-                            });
-                            await Future.delayed(
-                                const Duration(milliseconds: 400), () {
-                              Navigator.pushNamedAndRemoveUntil(
-                                context,
-                                RouteName.home,
-                                (route) => false,
-                              );
-                            });
-                          });
-                        }
-                      },
-                      child: const Text(
-                        '신청하기',
-                        style: TextStyles.buttonLabelStyle,
-                      ),
-                    ),
-                  ],
+              ModalActions(
+                left: CustomButton(
+                  role: ButtonRole.secondary,
+                  height: 50,
+                  color: ColorSet.lightGrey,
+                  borderColor: ColorSet.lightGrey,
+                  onPressed: () {
+                    Navigator.pop(context);
+                  },
+                  child: const Text(
+                    '취소',
+                    style: TextStyles.buttonLabelStyle,
+                  ),
+                ),
+                right: CustomButton(
+                  height: 50,
+                  onPressed: () async {
+                    if (isAllowed) {
+                      AmplitudeService().logEvent(
+                        AmplitudeEvent.questInputPhoneNumber,
+                        properties: {
+                          'userUuid':
+                              context.read<UserInfoState>().userInfo.userUuid,
+                        },
+                      );
+                      await QuestService.applyQuest(
+                        widget.questUuid,
+                        phoneNumber,
+                      );
+                      if (!context.mounted ||
+                          ModalRoute.of(context)?.isCurrent != true) {
+                        return;
+                      }
+                      setState(() => isSubmitted = true);
+                      await Future<void>.delayed(
+                          const Duration(milliseconds: 400));
+                      if (!context.mounted ||
+                          ModalRoute.of(context)?.isCurrent != true) {
+                        return;
+                      }
+                      Navigator.pushNamedAndRemoveUntil(
+                          context, RouteName.home, (route) => false);
+                    }
+                  },
+                  child: const Text(
+                    '신청하기',
+                    style: TextStyles.buttonLabelStyle,
+                  ),
                 ),
               ),
             ],

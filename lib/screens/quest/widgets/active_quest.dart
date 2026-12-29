@@ -13,6 +13,8 @@ import 'package:sprit/common/value/amplitude_events.dart';
 import 'package:sprit/common/value/router.dart';
 import 'package:sprit/providers/user_info.dart';
 import 'package:sprit/widgets/scalable_inkwell.dart';
+import 'package:sprit/common/util/platform.dart';
+import 'package:sprit/screens/quest/quest_availability.dart';
 
 class ActiveQuestsWidget extends StatefulWidget {
   const ActiveQuestsWidget({
@@ -29,24 +31,46 @@ class ActiveQuestsWidget extends StatefulWidget {
 }
 
 class _ActiveQuestsWidgetState extends State<ActiveQuestsWidget> {
-  late Timer _timer;
+  Timer? _timer;
 
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+    _schedule();
+  }
+
+  @override
+  void didUpdateWidget(ActiveQuestsWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _schedule();
+  }
+
+  void _schedule() {
+    _timer?.cancel();
+    final now = DateTime.now();
+    Duration? wait;
+    for (final quest in widget.activeQuests) {
+      final next = quest.nextUpdate(now);
+      if (next != null && (wait == null || next < wait)) wait = next;
+    }
+    if (wait == null) return;
+    _timer = Timer(wait, () {
+      if (!mounted) return;
       setState(() {});
+      _schedule();
     });
   }
 
   @override
   void dispose() {
-    _timer.cancel();
+    _timer?.cancel();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final imageHeight = Scaler.width(.15, context);
+    final contentHeight = usesUIKit && imageHeight < 64 ? 64.0 : imageHeight;
     return widget.activeQuests.isEmpty
         ? Column(
             children: [
@@ -60,7 +84,7 @@ class _ActiveQuestsWidgetState extends State<ActiveQuestsWidget> {
                     borderRadius: BorderRadius.circular(20),
                     boxShadow: [
                       BoxShadow(
-                        color: const Color(0xFF000000).withOpacity(0.05),
+                        color: const Color(0xFF000000).withValues(alpha: 0.05),
                         blurRadius: 4,
                         offset: const Offset(0, 0),
                       ),
@@ -69,7 +93,7 @@ class _ActiveQuestsWidgetState extends State<ActiveQuestsWidget> {
                   vertical: 20,
                   horizontal: 18,
                 ),
-                child: const Center(
+                child: Center(
                   child: Text(
                     '새로운 퀘스트 준비 중 🔥',
                     style: TextStyles.questButtonStyle,
@@ -82,7 +106,7 @@ class _ActiveQuestsWidgetState extends State<ActiveQuestsWidget> {
             ],
           )
         : Container(
-            height: Scaler.width(0.3, context) * 0.5 + 40,
+            height: contentHeight + 40,
             alignment: Alignment.center,
             width: Scaler.width(1, context),
             child: ListView.builder(
@@ -91,6 +115,9 @@ class _ActiveQuestsWidgetState extends State<ActiveQuestsWidget> {
               padding: EdgeInsets.symmetric(
                   horizontal: Scaler.width(0.075, context)),
               itemBuilder: (context, index) {
+                final quest = widget.activeQuests[index];
+                final status = quest.availabilityAt(DateTime.now());
+                final open = status == QuestAvailability.open;
                 return Row(
                   children: [
                     ScalableInkWell(
@@ -110,8 +137,12 @@ class _ActiveQuestsWidgetState extends State<ActiveQuestsWidget> {
                         );
                       },
                       child: Container(
-                        width: Scaler.width(0.7, context),
-                        height: Scaler.width(0.3, context) * 0.5 + 20,
+                        width: Scaler.width(
+                            usesUIKit && widget.activeQuests.length == 1
+                                ? 0.85
+                                : 0.7,
+                            context),
+                        height: contentHeight + 20,
                         padding: const EdgeInsets.all(10),
                         clipBehavior: Clip.hardEdge,
                         decoration: BoxDecoration(
@@ -119,7 +150,7 @@ class _ActiveQuestsWidgetState extends State<ActiveQuestsWidget> {
                           borderRadius: BorderRadius.circular(20),
                           boxShadow: [
                             BoxShadow(
-                              color: ColorSet.primary.withOpacity(0.2),
+                              color: ColorSet.primary.withValues(alpha: 0.2),
                               blurRadius: 4,
                               offset: const Offset(0, 0),
                             ),
@@ -132,14 +163,14 @@ class _ActiveQuestsWidgetState extends State<ActiveQuestsWidget> {
                                 Radius.circular(10),
                               ),
                               child: Image.network(
-                                widget.activeQuests[index].thumbnailUrl,
+                                open ? quest.thumbnailUrl : quest.iconUrl,
                                 width: Scaler.width(0.3, context),
-                                height: Scaler.width(0.3, context) * 0.5,
-                                fit: BoxFit.cover,
+                                height: imageHeight,
+                                fit: open ? BoxFit.cover : BoxFit.contain,
                                 errorBuilder: (context, error, stackTrace) {
                                   return Container(
                                     width: Scaler.width(0.3, context),
-                                    height: Scaler.width(0.3, context) * 0.5,
+                                    height: imageHeight,
                                     color: ColorSet.lightGrey,
                                     child: const Center(
                                       child: Text(
@@ -161,75 +192,106 @@ class _ActiveQuestsWidgetState extends State<ActiveQuestsWidget> {
                                     MainAxisAlignment.spaceEvenly,
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Column(
-                                    children: [
-                                      widget.activeQuests[index].title.length >
-                                              12
-                                          ? SizedBox(
-                                              width: Scaler.width(0.4, context),
-                                              height: 20,
-                                              child: Marquee(
-                                                text: widget
-                                                    .activeQuests[index].title,
-                                                style: TextStyles
-                                                    .questWidgetTitleStyle,
-                                                velocity: 30.0,
-                                                blankSpace: 120,
-                                                pauseAfterRound: const Duration(
-                                                  seconds: 10,
-                                                ),
-                                                showFadingOnlyWhenScrolling:
-                                                    true,
-                                                fadingEdgeStartFraction: 0.1,
-                                                fadingEdgeEndFraction: 0.1,
-                                                accelerationDuration:
-                                                    const Duration(seconds: 1),
-                                                accelerationCurve:
-                                                    Curves.linear,
-                                                decelerationDuration:
-                                                    const Duration(
-                                                        milliseconds: 500),
-                                                decelerationCurve:
-                                                    Curves.easeOut,
-                                              ),
-                                            )
-                                          : Row(
-                                              mainAxisAlignment:
-                                                  MainAxisAlignment.start,
-                                              children: [
-                                                Text(
-                                                  widget.activeQuests[index]
+                                  if (usesUIKit || !open)
+                                    Flexible(
+                                        child: Text(quest.title,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyles
+                                                .questWidgetTitleStyle))
+                                  else
+                                    Column(
+                                      children: [
+                                        widget.activeQuests[index].title
+                                                    .length >
+                                                12
+                                            ? SizedBox(
+                                                width:
+                                                    Scaler.width(0.4, context),
+                                                height: 20,
+                                                child: Marquee(
+                                                  text: widget
+                                                      .activeQuests[index]
                                                       .title,
                                                   style: TextStyles
                                                       .questWidgetTitleStyle,
+                                                  velocity: 30.0,
+                                                  blankSpace: 120,
+                                                  pauseAfterRound:
+                                                      const Duration(
+                                                    seconds: 10,
+                                                  ),
+                                                  showFadingOnlyWhenScrolling:
+                                                      true,
+                                                  fadingEdgeStartFraction: 0.1,
+                                                  fadingEdgeEndFraction: 0.1,
+                                                  accelerationDuration:
+                                                      const Duration(
+                                                          seconds: 1),
+                                                  accelerationCurve:
+                                                      Curves.linear,
+                                                  decelerationDuration:
+                                                      const Duration(
+                                                          milliseconds: 500),
+                                                  decelerationCurve:
+                                                      Curves.easeOut,
                                                 ),
-                                              ],
-                                            ),
-                                    ],
-                                  ),
+                                              )
+                                            : Row(
+                                                mainAxisAlignment:
+                                                    MainAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    widget.activeQuests[index]
+                                                        .title,
+                                                    style: TextStyles
+                                                        .questWidgetTitleStyle,
+                                                  ),
+                                                ],
+                                              ),
+                                      ],
+                                    ),
                                   const SizedBox(
                                     height: 3,
                                   ),
-                                  Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        '신청마감까지',
+                                  if (!open)
+                                    Text(
+                                        status == QuestAvailability.ended
+                                            ? '종료 · 참여 ${quest.applyCount}명'
+                                            : status ==
+                                                    QuestAvailability.running
+                                                ? '진행 중 · 모집 마감'
+                                                : status.caption,
                                         style: TextStyles
                                             .questWidgetDescriptionStyle
                                             .copyWith(
-                                          color: ColorSet.semiDarkGrey,
+                                                color: ColorSet.textSecondary),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis)
+                                  else
+                                    Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          '신청 마감까지',
+                                          style: TextStyles
+                                              .questWidgetDescriptionStyle
+                                              .copyWith(
+                                            color: ColorSet.secondary(
+                                                ColorSet.semiDarkGrey),
+                                          ),
                                         ),
-                                      ),
-                                      Text(
-                                        getRemainingTime(DateTime.parse(widget
-                                            .activeQuests[index].startDate)),
-                                        style: TextStyles
-                                            .questWidgetDescriptionStyle,
-                                      ),
-                                    ],
-                                  ),
+                                        Text(
+                                          getRemainingTime(DateTime.parse(widget
+                                              .activeQuests[index].startDate)),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyles
+                                              .questWidgetDescriptionStyle,
+                                        ),
+                                      ],
+                                    ),
                                 ],
                               ),
                             ),

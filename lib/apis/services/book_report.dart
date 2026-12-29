@@ -119,30 +119,6 @@ class BookReportService {
     }
   }
 
-  static Future<BookReportInfo> getBookReportByUserUuidAndBookUuid(
-    String bookUuid,
-  ) async {
-    final dio = ApiClient.instance.dio;
-    try {
-      final response =
-          await dio.get('/book-report/user/book', queryParameters: {
-        'book_uuid': bookUuid,
-      });
-      if (response.statusCode == 200) {
-        final Map<String, dynamic> bookReport =
-            response.data as Map<String, dynamic>;
-        return BookReportInfo.fromJson(bookReport);
-      } else {
-        throw ServerException.fromResponse(response);
-      }
-    } on DioException catch (e) {
-      throw handleDioException(e);
-    } catch (e, stackTrace) {
-      AppLogger.error('독후감 조회 실패', e, stackTrace);
-      rethrow;
-    }
-  }
-
   static Future<bool> updateBookReport(
     String bookReportUuid,
     String report,
@@ -166,31 +142,6 @@ class BookReportService {
       throw handleDioException(e);
     } catch (e, stackTrace) {
       AppLogger.error('독후감 수정 실패', e, stackTrace);
-      rethrow;
-    }
-  }
-
-  static Future<bool> deleteBookReport(
-    String bookReportUuid,
-  ) async {
-    final dio = ApiClient.instance.dio;
-    try {
-      final response = await dio.delete(
-        '/book-report',
-        queryParameters: {
-          'book_report_uuid': bookReportUuid,
-        },
-      );
-      if (response.statusCode == 200) {
-        return true;
-      } else {
-        debugPrint('독후감 삭제 실패');
-        return false;
-      }
-    } on DioException catch (e) {
-      throw handleDioException(e);
-    } catch (e, stackTrace) {
-      AppLogger.error('독후감 삭제 실패', e, stackTrace);
       rethrow;
     }
   }

@@ -6,6 +6,8 @@ import 'package:sprit/common/ui/color_set.dart';
 import 'package:sprit/common/ui/text_styles.dart';
 import 'package:sprit/providers/user_info.dart';
 import 'package:sprit/widgets/custom_button.dart';
+import 'package:sprit/widgets/ios/native_input.dart';
+import 'package:sprit/widgets/modal_actions.dart';
 
 class EditDesc extends StatefulWidget {
   final String desc;
@@ -71,7 +73,7 @@ class _EditDescState extends State<EditDesc> {
             autofocus: true,
             keyboardType: TextInputType.multiline,
             maxLines: 3,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               hintText: "소개 글 입력",
               hintStyle: TextStyles.timerBottomSheetHintTextStyle,
               contentPadding: EdgeInsets.all(15),
@@ -94,51 +96,47 @@ class _EditDescState extends State<EditDesc> {
                 ),
               ),
             ),
-          ),
+          ).platformInput(),
         ),
         const SizedBox(
           height: 20,
         ),
-        SizedBox(
-          width: Scaler.width(0.85, context),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              CustomButton(
-                width: Scaler.width(0.8, context) * 0.5 - 5,
-                height: 50,
-                color: ColorSet.lightGrey,
-                borderColor: ColorSet.lightGrey,
-                onPressed: () {
-                  Navigator.pop(context);
-                },
-                child: const Text(
-                  '취소',
-                  style: TextStyles.buttonLabelStyle,
-                ),
-              ),
-              CustomButton(
-                width: Scaler.width(0.8, context) * 0.5 - 5,
-                height: 50,
-                onPressed: () async {
-                  String userUuid =
-                      context.read<UserInfoState>().userInfo.userUuid;
-                  if (_controller.text.isEmpty) {
-                    return;
-                  }
-                  await ProfileService.updateProfileDesc(
-                    userUuid,
-                    _controller.text,
-                  );
-                  widget.callback();
-                  Navigator.pop(context);
-                },
-                child: const Text(
-                  '수정하기',
-                  style: TextStyles.buttonLabelStyle,
-                ),
-              ),
-            ],
+        ModalActions(
+          left: CustomButton(
+            role: ButtonRole.secondary,
+            height: 50,
+            color: ColorSet.lightGrey,
+            borderColor: ColorSet.lightGrey,
+            onPressed: () {
+              Navigator.pop(context);
+            },
+            child: const Text(
+              '취소',
+              style: TextStyles.buttonLabelStyle,
+            ),
+          ),
+          right: CustomButton(
+            height: 50,
+            onPressed: () async {
+              String userUuid = context.read<UserInfoState>().userInfo.userUuid;
+              if (_controller.text.isEmpty) {
+                return;
+              }
+              await ProfileService.updateProfileDesc(
+                userUuid,
+                _controller.text,
+              );
+              if (!context.mounted ||
+                  ModalRoute.of(context)?.isCurrent != true) {
+                return;
+              }
+              widget.callback();
+              Navigator.pop(context);
+            },
+            child: const Text(
+              '수정하기',
+              style: TextStyles.buttonLabelStyle,
+            ),
           ),
         ),
       ],

@@ -50,9 +50,11 @@ class _GrassWidgetState extends State<GrassWidget> {
     final results = await Future.wait([
       getRecordCount(_recordDays),
     ]);
+    if (!mounted || results[0].isEmpty) return;
     setState(() {
       _recordCount.addAll(results[0]);
       var nonZero = _recordCount.where((element) => element != 0);
+      if (nonZero.isEmpty) return;
       _maxAndMin[0] = nonZero.reduce(max);
       _maxAndMin[1] = nonZero.reduce(min);
     });
@@ -63,6 +65,7 @@ class _GrassWidgetState extends State<GrassWidget> {
     super.initState();
     _addValueBasedOnDayOfWeek();
     _getData().then((value) async {
+      if (!mounted || _maxAndMin[0] == 0) return;
       int maxBackDate = _recordDays -
           1 -
           _recordCount.indexWhere((element) => element == _maxAndMin[0]);
@@ -71,11 +74,44 @@ class _GrassWidgetState extends State<GrassWidget> {
           _recordCount.indexWhere((element) => element == _maxAndMin[1]);
       int maxTotalTime = await getDailyTotalTime(maxBackDate);
       int minTotalTime = await getDailyTotalTime(minBackDate);
+      if (!mounted) return;
       setState(() {
         _dailyTotalTime[0] = maxTotalTime;
         _dailyTotalTime[1] = minTotalTime;
       });
     });
+  }
+
+  Widget _rank(int index) {
+    final count = _maxAndMin[index];
+    final offset = _recordCount.length - 1 - _recordCount.indexOf(count);
+    final date = DateTime.now().subtract(Duration(days: offset));
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(index == 0 ? '가장 많이 읽은 날' : '가장 적게 읽은 날',
+          style: TextStyles.analyticsGrassTextStyle),
+      const SizedBox(height: 2),
+      Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 4,
+          children: [
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              Container(
+                  width: 6,
+                  height: 6,
+                  decoration: BoxDecoration(
+                      color: index == 0
+                          ? GrassColor.grass5th
+                          : GrassColor.grass1st,
+                      shape: BoxShape.circle)),
+              const SizedBox(width: 4),
+              Text('$count번${getFormattedTime(_dailyTotalTime[index])}',
+                  style: TextStyles.analyticsGrassRankStyle),
+            ]),
+            if (count > 0)
+              Text('${date.month}월 ${date.day}일',
+                  style: TextStyles.analyticsGrassRankDateStyle),
+          ]),
+    ]);
   }
 
   @override
@@ -90,7 +126,7 @@ class _GrassWidgetState extends State<GrassWidget> {
               borderRadius: BorderRadius.circular(12),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
+                  color: Colors.black.withValues(alpha: 0.05),
                   spreadRadius: 0,
                   blurRadius: 4,
                   offset: const Offset(0, 0),
@@ -104,8 +140,8 @@ class _GrassWidgetState extends State<GrassWidget> {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children:
-                        List.generate(_recordCount.length ~/ 7 + 1, (indexRow) {
+                    children: List.generate((_recordCount.length / 7).ceil(),
+                        (indexRow) {
                       return Column(
                         children: List.generate(
                             indexRow == _recordCount.length ~/ 7
@@ -120,7 +156,7 @@ class _GrassWidgetState extends State<GrassWidget> {
                                 height: Scaler.width(0.03308, context),
                                 decoration: BoxDecoration(
                                   color: getColorForValue(
-                                      readingAmount, _recordCount.reduce(max)),
+                                      readingAmount, _maxAndMin[0]),
                                   borderRadius: BorderRadius.circular(3),
                                 ),
                               ),
@@ -137,107 +173,32 @@ class _GrassWidgetState extends State<GrassWidget> {
                     }),
                   ),
                 ),
-                const SizedBox(
-                  width: 16,
-                ),
                 SizedBox(
-                  height: Scaler.width(0.007633587786, context) * 6 +
-                      Scaler.width(0.03308, context) * 7,
+                    width: MediaQuery.sizeOf(context).width < 360 ? 10 : 16),
+                Expanded(
+                    child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                      minHeight: Scaler.width(0.007633587786, context) * 6 +
+                          Scaler.width(0.03308, context) * 7),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          Text(
-                            '독서기록 ${_recordCount.reduce((value, element) => value + element)}개',
-                            style: TextStyles.analyticsGrassTitleStyle,
-                          ),
-                          Text(
-                            ' / $_recordDays일',
-                            style: TextStyles.analyticsGrassDescriptionStyle,
-                          ),
-                        ],
-                      ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            '가장 많이 읽은 날',
-                            style: TextStyles.analyticsGrassTextStyle,
-                          ),
-                          const SizedBox(
-                            height: 2,
-                          ),
-                          Row(
-                            children: [
-                              Container(
-                                width: 6,
-                                height: 6,
-                                decoration: BoxDecoration(
-                                  color: GrassColor.grass5th,
-                                  borderRadius: BorderRadius.circular(3),
-                                ),
-                              ),
-                              const SizedBox(
-                                width: 4,
-                              ),
-                              Text(
-                                '${_maxAndMin[0]}번${getFormattedTime(_dailyTotalTime[0])}',
-                                style: TextStyles.analyticsGrassRankStyle,
-                              ),
-                              const SizedBox(
-                                width: 4,
-                              ),
-                              Text(
-                                '${DateTime.now().subtract(Duration(days: _recordDays - 1 - _recordCount.indexWhere((element) => element == _maxAndMin[0]))).month}월 ${DateTime.now().subtract(Duration(days: _recordDays - 1 - _recordCount.indexWhere((element) => element == _maxAndMin[0]))).day}일',
-                                style: TextStyles.analyticsGrassRankDateStyle,
-                              ),
-                            ],
-                          )
-                        ],
-                      ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            '가장 적게 읽은 날',
-                            style: TextStyles.analyticsGrassTextStyle,
-                          ),
-                          const SizedBox(
-                            height: 2,
-                          ),
-                          Row(
-                            children: [
-                              Container(
-                                width: 6,
-                                height: 6,
-                                decoration: BoxDecoration(
-                                  color: GrassColor.grass1st,
-                                  borderRadius: BorderRadius.circular(3),
-                                ),
-                              ),
-                              const SizedBox(
-                                width: 4,
-                              ),
-                              Text(
-                                '${_maxAndMin[1]}번${getFormattedTime(_dailyTotalTime[1])}',
-                                style: TextStyles.analyticsGrassRankStyle,
-                              ),
-                              const SizedBox(
-                                width: 4,
-                              ),
-                              Text(
-                                '${DateTime.now().subtract(Duration(days: _recordDays - 1 - _recordCount.indexWhere((element) => element == _maxAndMin[1]))).month}월 ${DateTime.now().subtract(Duration(days: _recordDays - 1 - _recordCount.indexWhere((element) => element == _maxAndMin[1]))).day}일',
-                                style: TextStyles.analyticsGrassRankDateStyle,
-                              ),
-                            ],
-                          )
-                        ],
-                      ),
+                      Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(
+                                '독서기록 ${_recordCount.reduce((value, element) => value + element)}개',
+                                style: TextStyles.analyticsGrassTitleStyle),
+                            Text(' / $_recordDays일',
+                                style:
+                                    TextStyles.analyticsGrassDescriptionStyle),
+                          ]),
+                      _rank(0),
+                      _rank(1),
                     ],
                   ),
-                ),
+                )),
               ],
             ),
           );

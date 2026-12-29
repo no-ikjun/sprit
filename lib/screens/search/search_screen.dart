@@ -1,65 +1,22 @@
 import 'package:barcode_scan2/barcode_scan2.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:scaler/scaler.dart';
 import 'package:sprit/apis/services/book.dart';
 import 'package:sprit/apis/services/book_search.dart';
 import 'package:sprit/common/ui/color_set.dart';
 import 'package:sprit/common/ui/text_styles.dart';
+import 'package:sprit/common/util/platform.dart';
 import 'package:sprit/common/value/router.dart';
 import 'package:sprit/screens/search/widgets/search_result.dart';
+import 'package:sprit/screens/search/widgets/search_feedback.dart';
 import 'package:sprit/widgets/custom_app_bar.dart';
+import 'package:sprit/widgets/scroll_edge_layout.dart';
+import 'package:sprit/widgets/ios/native_components.dart';
+import 'package:sprit/widgets/ios/window_layout.dart';
+import 'package:sprit/widgets/ios/native_input.dart';
 import 'package:sprit/widgets/loader.dart';
 import 'package:sprit/widgets/native_ad.dart';
 import 'package:sprit/widgets/remove_glow.dart';
-
-Future<Map<String, dynamic>> searchBook(
-  String query,
-  int page,
-) async {
-  try {
-    return await BookSearchService.searchBook(query, page);
-  } catch (e) {
-    return {'search_list': [], 'is_end': true};
-  }
-}
-
-Future<BookInfo> getBookInfoByISBN(
-  BuildContext context,
-  String isbn,
-) async {
-  try {
-    return await BookInfoService.getBookInfoByISBN(isbn);
-  } catch (e) {
-    return const BookInfo(
-      bookUuid: '',
-      isbn: '',
-      title: '',
-      authors: [],
-      publisher: '',
-      translators: [],
-      searchUrl: '',
-      thumbnail: '',
-      content: '',
-      publishedAt: '',
-      updatedAt: '',
-      score: 0,
-      star: 0,
-      starCount: 0,
-    );
-  }
-}
-
-Future<void> registerBook(
-  BuildContext context,
-  String isbn,
-) async {
-  try {
-    await BookInfoService.registerBook(isbn);
-  } catch (e) {
-    // 에러 처리
-  }
-}
 
 Future<void> showBookInfo(
   BuildContext context,
@@ -67,53 +24,35 @@ Future<void> showBookInfo(
   String isbnAll,
   String redirect,
 ) async {
-  BookInfo bookInfo = await getBookInfoByISBN(context, isbnAll);
-  if (bookInfo.bookUuid == '') {
-    await registerBook(context, isbn);
-    bookInfo = await getBookInfoByISBN(context, isbnAll);
-    if (redirect == 'newRecord') {
-      Navigator.pushNamedAndRemoveUntil(
+  BookInfo? bookInfo;
+  try {
+    bookInfo = await BookInfoService.getBookInfoByISBN(isbnAll);
+    if (!context.mounted || ModalRoute.of(context)?.isCurrent == false) return;
+    if (bookInfo == null && isbn.isNotEmpty) {
+      await BookInfoService.registerBook(isbn);
+      if (!context.mounted) return;
+      bookInfo = await BookInfoService.getBookInfoByISBN(isbnAll);
+    }
+  } catch (_) {
+    bookInfo = null;
+  }
+  if (!context.mounted || ModalRoute.of(context)?.isCurrent == false) return;
+  if (bookInfo == null || bookInfo.bookUuid.isEmpty) {
+    ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('책 정보를 불러오지 못했어요. 다시 시도해주세요.')));
+    return;
+  }
+  if (redirect == 'newRecord' || redirect == 'addRecord') {
+    Navigator.pushNamedAndRemoveUntil(
         context,
-        RouteName.recordSetting,
-        ModalRoute.withName(RouteName.home), // 홈 화면(RouteName.home)만 남기고 제거
-        arguments: bookInfo.bookUuid,
-      );
-    } else if (redirect == 'addRecord') {
-      Navigator.pushNamedAndRemoveUntil(
-        context,
-        RouteName.addRecordScreen,
+        redirect == 'newRecord'
+            ? RouteName.recordSetting
+            : RouteName.addRecordScreen,
         ModalRoute.withName(RouteName.home),
-        arguments: bookInfo.bookUuid,
-      );
-    } else {
-      Navigator.pushNamed(
-        context,
-        RouteName.bookDetail,
-        arguments: bookInfo.bookUuid,
-      );
-    }
+        arguments: bookInfo.bookUuid);
   } else {
-    if (redirect == 'newRecord') {
-      Navigator.pushNamedAndRemoveUntil(
-        context,
-        RouteName.recordSetting,
-        ModalRoute.withName(RouteName.home), // 홈 화면(RouteName.home)만 남기고 제거
-        arguments: bookInfo.bookUuid,
-      );
-    } else if (redirect == 'addRecord') {
-      Navigator.pushNamedAndRemoveUntil(
-        context,
-        RouteName.addRecordScreen,
-        ModalRoute.withName(RouteName.home), // 홈 화면(RouteName.home)만 남기고 제거
-        arguments: bookInfo.bookUuid,
-      );
-    } else {
-      Navigator.pushNamed(
-        context,
-        RouteName.bookDetail,
-        arguments: bookInfo.bookUuid,
-      );
-    }
+    Navigator.pushNamed(context, RouteName.bookDetail,
+        arguments: bookInfo.bookUuid);
   }
 }
 
@@ -128,50 +67,140 @@ class SearchScreen extends StatefulWidget {
 
 class _SearchScreenState extends State<SearchScreen>
     with AutomaticKeepAliveClientMixin {
-  bool isLoading = false;
-  bool isBookInfoLoading = false;
-  bool isSearchDataLoading = false;
-
-  late ScrollController _scrollController;
-
-  String query = '';
+  final _scrollController = ScrollController(keepScrollOffset: false);
+  final _input = TextEditingController();
+  String _submitted = '';
+  int _request = 0;
+  int _page = 0;
   List<BookSearchInfo> searchResult = [];
-  bool isEnd = false;
-
-  int currentPage = 1;
+  bool _loading = false;
+  bool _failed = false;
+  bool _hasMore = false;
+  bool isBookInfoLoading = false;
 
   @override
   void initState() {
     super.initState();
-    _scrollController = ScrollController();
-    _scrollController.addListener(_onScroll);
+    _scrollController.addListener(() {
+      if (_hasMore &&
+          !_loading &&
+          !_failed &&
+          _scrollController.position.extentAfter < 120) {
+        _search(_submitted, more: true);
+      }
+    });
   }
 
-  void _onScroll() {
-    if (_scrollController.position.pixels >=
-            _scrollController.position.maxScrollExtent &&
-        !isEnd) {
-      _loadMoreData();
+  void _changed(String value) {
+    if (_submitted.isEmpty || value.trim() == _submitted) return;
+    setState(() {
+      _request++;
+      _submitted = '';
+      searchResult = [];
+      _failed = _loading = _hasMore = false;
+    });
+  }
+
+  Future<void> _search(String text, {bool more = false}) async {
+    final query = text.trim();
+    if (query.isEmpty) return _changed('');
+    if (_loading && _submitted == query) return;
+    final request = ++_request;
+    final page = more ? _page + 1 : 1;
+    setState(() {
+      _loading = true;
+      _failed = false;
+      _submitted = query;
+      if (!more) {
+        searchResult = [];
+        _hasMore = false;
+      }
+    });
+    try {
+      final response = await BookSearchService.searchBook(query, page);
+      if (!mounted || request != _request) return;
+      final books = response['search_list'] as List<BookSearchInfo>;
+      setState(() {
+        searchResult.addAll(books);
+        _hasMore = books.isNotEmpty && response['is_end'] == false;
+        _page = page;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted || request != _request) return;
+      setState(() {
+        _loading = false;
+        _failed = true;
+      });
     }
   }
 
-  Future<void> _loadMoreData() async {
-    if (isLoading) return;
-    if (isSearchDataLoading) return;
-    currentPage++;
-    setState(() {
-      isSearchDataLoading = true;
-    });
-    Map<String, dynamic> response = await searchBook(query, currentPage);
-    setState(() {
-      searchResult.addAll(response['search_list']);
-      isEnd = response['is_end'];
-      isSearchDataLoading = false;
-    });
+  Future<void> _scan() async {
+    try {
+      final result = await BarcodeScanner.scan();
+      if (!mounted || result.type == ResultType.Cancelled) return;
+      final isbn = result.rawContent.trim();
+      if (result.type != ResultType.Barcode || isbn.isEmpty) {
+        throw const FormatException();
+      }
+      _input.text = isbn;
+      await _search(isbn);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('바코드를 읽지 못했어요. ISBN을 직접 입력해 보세요.')));
+      }
+    }
+  }
+
+  Future<void> _open(BookSearchInfo book) async {
+    if (isBookInfoLoading) return;
+    setState(() => isBookInfoLoading = true);
+    try {
+      await showBookInfo(context, book.isbn.trim().split(' ').first, book.isbn,
+          widget.redirect);
+    } finally {
+      if (mounted) setState(() => isBookInfoLoading = false);
+    }
+  }
+
+  Widget _feedback(EdgeInsets insets) {
+    final first = _submitted.isEmpty;
+    return CustomScrollView(slivers: [
+      SliverPadding(
+          padding: insets,
+          sliver: SliverFillRemaining(
+              hasScrollBody: false,
+              child: Align(
+                alignment: const Alignment(0, -.42),
+                child: _loading
+                    ? const PlatformSpinner(radius: 15)
+                    : _failed
+                        ? SearchFeedback(
+                            title: '검색 결과를 불러오지 못했어요',
+                            retry: () => _search(_submitted))
+                        : usesUIKit
+                            ? SearchFeedback(
+                                title: first ? '어떤 책을 찾고 있나요?' : '검색 결과가 없어요',
+                                message: first
+                                    ? '책 제목을 입력하거나 바코드를 스캔해 보세요.'
+                                    : '제목이나 저자 이름을 바꿔서 검색해 보세요.',
+                              )
+                            : Column(mainAxisSize: MainAxisSize.min, children: [
+                                Image.asset('assets/images/no_search.png',
+                                    height: 100),
+                                Text('검색 결과가 없습니다',
+                                    style: TextStyles.appBarLabel.copyWith(
+                                        color: ColorSet.text
+                                            .withValues(alpha: .4))),
+                              ]),
+              )))
+    ]);
   }
 
   @override
   void dispose() {
+    _input.dispose();
     _scrollController.dispose();
     super.dispose();
   }
@@ -182,209 +211,146 @@ class _SearchScreenState extends State<SearchScreen>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    final scannerRect = WindowLayout.of(context).action(widget.isHome ? 0 : 1);
     return Scaffold(
-      resizeToAvoidBottomInset: false,
+      resizeToAvoidBottomInset: usesUIKit,
       backgroundColor: ColorSet.background,
-      body: SafeArea(
-        maintainBottomViewPadding: true,
-        child: Stack(
+      body: ScrollEdgeLayout(
+        headerHeight: kToolbarHeight + 48 + 10,
+        header: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Column(
-              children: [
-                CustomAppBar(
-                  label: '도서 검색',
-                  onlyLabel: widget.isHome,
-                ),
-                SizedBox(
-                  width: Scaler.width(0.85, context),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      SizedBox(
-                        width: Scaler.width(0.85, context) - 35,
-                        child: Padding(
-                          padding: const EdgeInsets.only(
-                            right: 10,
-                          ),
-                          child: TextField(
-                            textInputAction: TextInputAction.search,
-                            onChanged: (value) {
-                              setState(() {
-                                query = value;
-                              });
-                            },
-                            onSubmitted: (value) async {
-                              setState(() {
-                                isLoading = true;
-                              });
-                              Map<String, dynamic> response =
-                                  await searchBook(value, 1);
-                              setState(() {
-                                searchResult = response['search_list'];
-                                isEnd = response['is_end'];
-                                isLoading = false;
-                              });
-                            },
-                            autofocus: true,
-                            decoration: InputDecoration(
-                              hintText: '검색어를 입력해주세요',
-                              hintStyle: TextStyles.textFieldStyle.copyWith(
-                                color: ColorSet.grey,
-                              ),
-                              focusedBorder: const OutlineInputBorder(
-                                borderSide: BorderSide(
-                                    color: ColorSet.grey, width: 1.0),
-                                borderRadius: BorderRadius.all(
-                                  Radius.circular(12),
-                                ),
-                              ),
-                              contentPadding: const EdgeInsets.all(10),
-                              filled: true,
-                              fillColor: Colors.white,
-                              enabledBorder: const OutlineInputBorder(
-                                borderSide: BorderSide(
-                                    color: ColorSet.border, width: 1.0),
-                                borderRadius: BorderRadius.all(
-                                  Radius.circular(12),
-                                ),
-                              ),
-                              prefixIcon: const Icon(
-                                Icons.search,
-                                color: ColorSet.grey,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      Row(
-                        children: [
-                          InkWell(
-                            onTap: () async {
-                              BarcodeScanner.scan().then((value) async {
-                                if (value.type != ResultType.Cancelled ||
-                                    value.type != ResultType.Error) {
-                                  Map<String, dynamic> response =
-                                      await searchBook(
-                                    value.rawContent,
-                                    1,
-                                  );
-                                  setState(() {
-                                    searchResult = response['search_list'];
-                                    isEnd = response['is_end'];
-                                    isLoading = false;
-                                  });
-                                }
-                              });
-                            },
-                            child: Image.asset(
-                              'assets/images/barcode_icon.png',
-                              width: 30,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(
-                  height: 10,
-                ),
-                isLoading
-                    ? const Expanded(
-                        child: Column(
-                          children: [
-                            SizedBox(
-                              height: 50,
-                            ),
-                            CupertinoActivityIndicator(
-                              color: ColorSet.grey,
-                              animating: true,
-                              radius: 15,
-                            ),
-                          ],
-                        ),
-                      )
-                    : Expanded(
-                        child: SizedBox(
-                          width: Scaler.width(0.85, context),
-                          child: (searchResult.isEmpty)
-                              ? Column(
-                                  children: [
-                                    const SizedBox(
-                                      height: 50,
-                                    ),
-                                    Image.asset(
-                                      'assets/images/no_search.png',
-                                      height: 100,
-                                    ),
-                                    Text(
-                                      '검색 결과가 없습니다',
-                                      style: TextStyles.appBarLabel.copyWith(
-                                        color: ColorSet.text.withOpacity(0.4),
-                                      ),
-                                    ),
-                                  ],
-                                )
-                              : Scrollbar(
-                                  controller: _scrollController,
-                                  child: ScrollConfiguration(
-                                    behavior: RemoveGlow(),
-                                    child: ListView.builder(
-                                      key: const PageStorageKey<String>(
-                                          'search-results'),
-                                      controller: _scrollController,
-                                      shrinkWrap: true,
-                                      itemCount: searchResult.length,
-                                      itemBuilder: (context, index) {
-                                        return Column(
-                                          children: [
-                                            index % 9 == 0 && index != 0
-                                                ? const Column(
-                                                    children: [
-                                                      NativeAdTemplate(),
-                                                      SizedBox(
-                                                        height: 10,
-                                                      ),
-                                                    ],
-                                                  )
-                                                : Container(),
-                                            SearchResultWidget(
-                                              bookInfo: searchResult[index],
-                                              onTap: () async {
-                                                debugPrint(widget.redirect);
-                                                setState(() {
-                                                  isBookInfoLoading = true;
-                                                });
-                                                await showBookInfo(
-                                                  context,
-                                                  searchResult[index]
-                                                      .isbn
-                                                      .trim()
-                                                      .split(' ')[0],
-                                                  searchResult[index].isbn,
-                                                  widget.redirect,
-                                                );
-                                                setState(() {
-                                                  isBookInfoLoading = false;
-                                                });
-                                              },
-                                            ),
-                                          ],
-                                        );
-                                      },
-                                    ),
-                                  ),
-                                ),
-                        ),
-                      ),
+            CustomAppBar(
+              label: '도서 검색',
+              onlyLabel: widget.isHome,
+              rightIcons: [
+                if (scannerRect != null)
+                  NativeButton(
+                      symbol: 'barcode.viewfinder',
+                      label: '바코드 스캔',
+                      barAction: true,
+                      onPressed: _scan),
               ],
             ),
-            isSearchDataLoading
-                ? const Loader(loadingTxt: '정보 불러오는 중...')
-                : isBookInfoLoading
-                    ? const Loader()
-                    : Container()
+            SizedBox(
+              width: Scaler.width(0.85, context),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.only(
+                          right:
+                              scannerRect != null ? 0 : (usesUIKit ? 10 : 15)),
+                      child: TextField(
+                        textInputAction: TextInputAction.search,
+                        controller: _input,
+                        onChanged: _changed,
+                        onSubmitted: _search,
+                        style: usesUIKit
+                            ? TextStyles.textFieldStyle.copyWith(fontSize: 15)
+                            : null,
+                        autofocus: true,
+                        decoration: InputDecoration(
+                          hintText:
+                              usesUIKit ? '제목, 저자 또는 ISBN 검색' : '검색어를 입력해주세요',
+                          hintStyle: TextStyles.textFieldStyle.copyWith(
+                            color: ColorSet.secondary(ColorSet.grey),
+                          ),
+                          focusedBorder: const OutlineInputBorder(
+                            borderSide:
+                                BorderSide(color: ColorSet.grey, width: 1.0),
+                            borderRadius: BorderRadius.all(
+                              Radius.circular(12),
+                            ),
+                          ),
+                          contentPadding: const EdgeInsets.all(10),
+                          filled: true,
+                          fillColor: Colors.white,
+                          enabledBorder: const OutlineInputBorder(
+                            borderSide:
+                                BorderSide(color: ColorSet.border, width: 1.0),
+                            borderRadius: BorderRadius.all(
+                              Radius.circular(12),
+                            ),
+                          ),
+                          prefixIcon: const Icon(
+                            Icons.search,
+                            color: ColorSet.grey,
+                          ),
+                        ),
+                      ).platformInput(),
+                    ),
+                  ),
+                  if (scannerRect == null)
+                    InkWell(
+                      onTap: _scan,
+                      child: Image.asset(
+                        'assets/images/barcode_icon.png',
+                        width: 30,
+                      ),
+                    ).platformButton(
+                        symbol: 'barcode.viewfinder', label: '바코드 스캔'),
+                ],
+              ),
+            ),
+            const SizedBox(
+              height: 10,
+            ),
           ],
+        ),
+        overlay: isBookInfoLoading ? const Loader() : null,
+        body: (insets) => Align(
+          alignment: Alignment.topCenter,
+          child: SizedBox(
+            width: Scaler.width(.85, context),
+            child: searchResult.isEmpty
+                ? _feedback(insets)
+                : ScrollEdgeScrollbar(
+                    insets: insets,
+                    controller: _scrollController,
+                    child: ScrollConfiguration(
+                      behavior: RemoveGlow(),
+                      child: ListView.builder(
+                        padding: insets,
+                        controller: _scrollController,
+                        itemCount: searchResult.length + (_hasMore ? 1 : 0),
+                        itemBuilder: (context, index) {
+                          if (index == searchResult.length) {
+                            return _loading
+                                ? const Padding(
+                                    padding: EdgeInsets.all(12),
+                                    child: Center(child: PlatformSpinner()))
+                                : TextButton(
+                                    onPressed: () =>
+                                        _search(_submitted, more: true),
+                                    child: Text(_failed ? '다시 시도' : '더보기',
+                                        style: const TextStyle(
+                                            color: ColorSet.textAction)));
+                          }
+                          final book = searchResult[index];
+                          return Column(
+                            children: [
+                              index % 9 == 0 && index != 0
+                                  ? const Column(
+                                      children: [
+                                        NativeAdTemplate(),
+                                        SizedBox(
+                                          height: 10,
+                                        ),
+                                      ],
+                                    )
+                                  : Container(),
+                              SearchResultWidget(
+                                bookInfo: book,
+                                onTap: () => _open(book),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+          ),
         ),
       ),
     );

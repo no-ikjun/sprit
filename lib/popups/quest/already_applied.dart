@@ -2,9 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:scaler/scaler.dart';
 import 'package:sprit/common/ui/text_styles.dart';
 import 'package:sprit/widgets/custom_button.dart';
+import 'package:sprit/widgets/ios/native_alert.dart';
 
-class AlreadyAppliedQuest extends StatelessWidget {
+class AlreadyAppliedQuest extends SystemAlert {
   const AlreadyAppliedQuest({super.key});
+
+  @override
+  String get alertTitle => '퀘스트 신청 불가';
+  @override
+  String get alertMessage => '이미 신청한 퀘스트입니다';
 
   @override
   Widget build(BuildContext context) {
@@ -13,15 +19,15 @@ class AlreadyAppliedQuest extends StatelessWidget {
         const SizedBox(
           height: 22,
         ),
-        const Text(
-          '퀘스트 신청 불가',
+        Text(
+          alertTitle,
           style: TextStyles.notificationConfirmModalTitleStyle,
         ),
         const SizedBox(
           height: 14,
         ),
-        const Text(
-          '이미 신청한 퀘스트입니다',
+        Text(
+          alertMessage,
           style: TextStyles.notificationConfirmModalDescriptionStyle,
           textAlign: TextAlign.center,
         ),

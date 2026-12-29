@@ -37,6 +37,7 @@ class _BookMarkComponentState extends State<BookMarkComponent> {
 
   void _initialize() async {
     await getBookMark(bookMarkCurrentPage).then((value) {
+      if (!mounted) return;
       setState(() {
         bookMarkInfoList = value.bookMarkInfoList;
         bookMarkMoreAvailable = value.moreAvailable;
@@ -56,7 +57,7 @@ class _BookMarkComponentState extends State<BookMarkComponent> {
       children: [
         SizedBox(
           width: Scaler.width(0.85, context),
-          child: const Column(
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
@@ -140,7 +141,7 @@ class _BookMarkComponentState extends State<BookMarkComponent> {
                             borderRadius: BorderRadius.circular(14),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.black.withOpacity(0.1),
+                                color: Colors.black.withValues(alpha: 0.1),
                                 offset: const Offset(0, 0),
                                 blurRadius: 4,
                                 spreadRadius: 0,
@@ -189,6 +190,7 @@ class _BookMarkComponentState extends State<BookMarkComponent> {
                       await getBookMark(
                         bookMarkCurrentPage + 1,
                       ).then((value) {
+                        if (!mounted) return;
                         setState(() {
                           bookMarkInfoList.addAll(value.bookMarkInfoList);
                           bookMarkMoreAvailable = value.moreAvailable;
@@ -201,7 +203,7 @@ class _BookMarkComponentState extends State<BookMarkComponent> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Text(
+                        Text(
                           '더보기',
                           style: TextStyles.myLibraryShowMoreStyle,
                         ),
@@ -233,7 +235,7 @@ class _BookMarkComponentState extends State<BookMarkComponent> {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Text(
+                            Text(
                               '숨기기',
                               style: TextStyles.myLibraryShowMoreStyle,
                             ),

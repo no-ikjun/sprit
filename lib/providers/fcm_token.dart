@@ -8,9 +8,4 @@ class FcmTokenState with ChangeNotifier {
     _fcmToken = fcmToken;
     notifyListeners();
   }
-
-  void removeFcmToken() {
-    _fcmToken = '';
-    notifyListeners();
-  }
 }

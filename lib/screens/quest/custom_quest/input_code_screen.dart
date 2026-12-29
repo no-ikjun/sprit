@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:scaler/scaler.dart';
+import 'package:sprit/widgets/scroll_edge_layout.dart';
 import 'package:sprit/common/ui/color_set.dart';
 import 'package:sprit/common/ui/text_styles.dart';
 import 'package:sprit/widgets/custom_app_bar.dart';
 import 'package:sprit/widgets/custom_button.dart';
+import 'package:sprit/widgets/ios/native_input.dart';
 
 class InputQuestCodeScreen extends StatefulWidget {
   const InputQuestCodeScreen({super.key});
@@ -19,22 +21,21 @@ class _InputQuestCodeScreenState extends State<InputQuestCodeScreen> {
     return Scaffold(
       resizeToAvoidBottomInset: true,
       backgroundColor: ColorSet.background,
-      body: SafeArea(
-        maintainBottomViewPadding: true,
+      body: ScrollEdgePage(
+        header: const CustomAppBar(
+          label: "퀘스트 참여",
+        ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Column(
               children: [
-                const CustomAppBar(
-                  label: "퀘스트 참여",
-                ),
                 const SizedBox(
                   height: 35,
                 ),
                 SizedBox(
                   width: Scaler.width(0.85, context),
-                  child: const Column(
+                  child: Column(
                     children: [
                       Row(
                         mainAxisAlignment: MainAxisAlignment.start,
@@ -72,7 +73,7 @@ class _InputQuestCodeScreenState extends State<InputQuestCodeScreen> {
                         questCode = value;
                       });
                     },
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       hintText: "000000",
                       hintStyle: TextStyles.questGenerateHintStyle,
                       border: InputBorder.none,
@@ -82,7 +83,7 @@ class _InputQuestCodeScreenState extends State<InputQuestCodeScreen> {
                         vertical: 0,
                       ),
                     ),
-                  ),
+                  ).platformInput(),
                 ),
               ],
             ),

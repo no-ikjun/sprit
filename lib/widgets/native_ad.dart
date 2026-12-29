@@ -10,11 +10,10 @@ class NativeAdTemplate extends StatefulWidget {
   const NativeAdTemplate({super.key});
 
   @override
-  _NativeTemplateExampleExampleState createState() =>
-      _NativeTemplateExampleExampleState();
+  State<NativeAdTemplate> createState() => _NativeAdTemplateState();
 }
 
-class _NativeTemplateExampleExampleState extends State<NativeAdTemplate> {
+class _NativeAdTemplateState extends State<NativeAdTemplate> {
   NativeAd? _nativeAd;
   bool _nativeAdIsLoaded = false;
 
@@ -34,17 +33,13 @@ class _NativeTemplateExampleExampleState extends State<NativeAdTemplate> {
       request: const AdRequest(),
       listener: NativeAdListener(
         onAdLoaded: (Ad ad) {
-          //debugPrint('$NativeAd loaded.');
           setState(() {
             _nativeAdIsLoaded = true;
           });
         },
         onAdFailedToLoad: (Ad ad, LoadAdError error) {
-          //debugPrint('$NativeAd failedToLoad: $error');
           ad.dispose();
         },
-        onAdOpened: (Ad ad) => debugPrint('$NativeAd onAdOpened.'),
-        onAdClosed: (Ad ad) => debugPrint('$NativeAd onAdClosed.'),
       ),
       nativeTemplateStyle: NativeTemplateStyle(
         templateType: TemplateType.small,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:sprit/common/ui/color_set.dart';
 import 'package:sprit/common/ui/text_styles.dart';
+import 'package:sprit/widgets/ios/native_input.dart';
 
 class CustomTextField extends StatefulWidget {
   final String hintText;
@@ -46,6 +47,12 @@ class CustomTextField extends StatefulWidget {
 class _CustomTextFieldState extends State<CustomTextField> {
   late final _controller = TextEditingController()..text = widget.defaultText;
   @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return SizedBox(
       width: widget.width,
@@ -86,7 +93,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
         textAlign: widget.textAlign,
         textAlignVertical: TextAlignVertical.center,
         style: TextStyles.textInputStyle,
-      ),
+      ).platformInput(),
     );
   }
 }

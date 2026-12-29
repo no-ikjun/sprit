@@ -1,11 +1,14 @@
+import 'dart:io';
+
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_naver_map/flutter_naver_map.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
-import 'package:kakao_flutter_sdk_talk/kakao_flutter_sdk_talk.dart';
+import 'package:kakao_flutter_sdk_user/kakao_flutter_sdk_user.dart';
 import 'package:sprit/amplitude_service.dart';
 import 'package:sprit/core/util/logger.dart';
 import 'package:sprit/firebase_options.dart';
@@ -13,6 +16,10 @@ import 'package:sprit/firebase_options.dart';
 /// 앱 초기화 로직을 중앙화한 클래스
 class AppInitializer {
   AppInitializer._();
+
+  static const _environment = MethodChannel('sprit/environment');
+  static bool _isDebugSimulator = false;
+  static bool get isDebugSimulator => _isDebugSimulator;
 
   /// 모든 초기화 작업 수행
   static Future<void> initialize() async {
@@ -47,9 +54,13 @@ class AppInitializer {
 
   /// 시스템 설정 초기화
   static Future<void> _initializeSystemSettings() async {
-    await SystemChrome.setPreferredOrientations([
-      DeviceOrientation.portraitUp,
-    ]);
+    // UIKit owns the rotation mask for phones, including folded displays.
+    final isPhone = Platform.isIOS &&
+        await _environment.invokeMethod<bool>('isPhone') == true;
+    if (!isPhone) {
+      await SystemChrome.setPreferredOrientations(
+          [DeviceOrientation.portraitUp]);
+    }
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     SystemChrome.setSystemUIOverlayStyle(
       const SystemUiOverlayStyle(
@@ -63,6 +74,16 @@ class AppInitializer {
   /// 환경 변수 로드
   static Future<void> _loadEnvironmentVariables() async {
     await dotenv.load(fileName: '.env');
+    if (!kDebugMode || !Platform.isIOS) return;
+    _isDebugSimulator =
+        await _environment.invokeMethod<bool>('isSimulator') ?? false;
+    if (isDebugSimulator) {
+      final url = dotenv.env['DEBUG_BASE_URL_IOS_SIMULATOR'];
+      if (url != null && url.isNotEmpty) {
+        dotenv.env['DEBUG_BASE_URL'] = url;
+        debugPrint('SPRIT iOS Simulator: using DEBUG_BASE_URL_IOS_SIMULATOR');
+      }
+    }
   }
 
   /// 광고 초기화
@@ -86,18 +107,6 @@ class AppInitializer {
       provisional: false,
       sound: true,
     );
-
-    // 포그라운드 메시지 리스너
-    FirebaseMessaging.onMessage.listen((RemoteMessage message) {
-      AppLogger.debug('Got a message whilst in the foreground!');
-      AppLogger.debug('Message data: ${message.data}');
-
-      if (message.notification != null) {
-        AppLogger.debug(
-          'Message also contained a notification: ${message.notification}',
-        );
-      }
-    });
   }
 
   /// Kakao SDK 초기화

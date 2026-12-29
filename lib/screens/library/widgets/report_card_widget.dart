@@ -45,6 +45,7 @@ class _ReportCardWidgetState extends State<ReportCardWidget> {
   void initState() {
     super.initState();
     getBookInfoByUuid(context, widget.bookUuid).then((value) {
+      if (!mounted) return;
       setState(() {
         bookTitle = value.title;
         thumbnail = value.thumbnail;
@@ -81,7 +82,7 @@ class _ReportCardWidgetState extends State<ReportCardWidget> {
           color: ColorSet.white,
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.05),
+              color: Colors.black.withValues(alpha: 0.05),
               offset: const Offset(0, 0),
               blurRadius: 4,
             ),
@@ -90,8 +91,7 @@ class _ReportCardWidgetState extends State<ReportCardWidget> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            SizedBox(
-              width: Scaler.width(0.7, context),
+            Expanded(
               child: Row(
                 children: [
                   BookThumbnail(
@@ -100,8 +100,7 @@ class _ReportCardWidgetState extends State<ReportCardWidget> {
                     height: 50,
                   ),
                   const SizedBox(width: 8),
-                  SizedBox(
-                    width: Scaler.width(0.6, context) - 10,
+                  Expanded(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       crossAxisAlignment: CrossAxisAlignment.start,

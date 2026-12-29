@@ -5,18 +5,6 @@ import 'package:flutter/foundation.dart';
 class AppLogger {
   AppLogger._();
 
-  static void debug(String message, [Object? error, StackTrace? stackTrace]) {
-    if (kDebugMode) {
-      developer.log(
-        message,
-        name: 'SPRIT',
-        level: 700, // debug level
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-  }
-
   static void info(String message, [Object? error, StackTrace? stackTrace]) {
     if (kDebugMode) {
       developer.log(
@@ -50,19 +38,6 @@ class AppLogger {
       error: error,
       stackTrace: stackTrace,
     );
-  }
-
-  /// API 관련 로깅
-  static void api(String message, [Object? error, StackTrace? stackTrace]) {
-    if (kDebugMode) {
-      developer.log(
-        message,
-        name: 'SPRIT.API',
-        level: 700,
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
   }
 
   /// 네트워크 에러 로깅

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:sprit/common/ui/color_set.dart';
+import 'package:sprit/common/util/platform.dart';
 
 class TextStyles {
   static const TextStyle loaderText = TextStyle(
@@ -30,19 +31,19 @@ class TextStyles {
     fontFamily: "IBMPlexSans",
   );
 
-  static const TextStyle loginLabel = TextStyle(
-    color: ColorSet.semiDarkGrey,
-    fontSize: 14,
-    fontWeight: FontWeight.w500,
-    fontFamily: "IBMPlexSans",
-  );
+  static TextStyle get loginLabel => TextStyle(
+        color: ColorSet.secondary(ColorSet.semiDarkGrey),
+        fontSize: 14,
+        fontWeight: FontWeight.w500,
+        fontFamily: "IBMPlexSans",
+      );
 
-  static const TextStyle textHintStyle = TextStyle(
-    color: ColorSet.grey,
-    fontSize: 16,
-    fontWeight: FontWeight.w500,
-    fontFamily: "IBMPlexSans",
-  );
+  static TextStyle get textHintStyle => TextStyle(
+        color: usesUIKit ? ColorSet.textPlaceholder : ColorSet.grey,
+        fontSize: 16,
+        fontWeight: FontWeight.w500,
+        fontFamily: "IBMPlexSans",
+      );
 
   static const TextStyle textInputStyle = TextStyle(
     color: ColorSet.text,
@@ -87,13 +88,13 @@ class TextStyles {
     fontFamily: "IBMPlexSans",
   );
 
-  static const TextStyle homeButtonLabelStyle = TextStyle(
-    color: Color(0xFF979797),
-    fontSize: 10,
-    fontWeight: FontWeight.w500,
-    fontFamily: "IBMPlexSans",
-    letterSpacing: -0.2,
-  );
+  static TextStyle get homeButtonLabelStyle => TextStyle(
+        color: ColorSet.secondary(const Color(0xFF979797)),
+        fontSize: 10,
+        fontWeight: FontWeight.w500,
+        fontFamily: "IBMPlexSans",
+        letterSpacing: -0.2,
+      );
 
   static const TextStyle textFieldStyle = TextStyle(
     color: ColorSet.black,
@@ -144,12 +145,12 @@ class TextStyles {
     fontFamily: "IBMPlexSans",
   );
 
-  static const TextStyle bookDeatilReviewScoreStyle = TextStyle(
-    color: ColorSet.grey,
-    fontSize: 16,
-    fontWeight: FontWeight.w600,
-    fontFamily: "IBMPlexSans",
-  );
+  static TextStyle get bookDeatilReviewScoreStyle => TextStyle(
+        color: ColorSet.secondary(ColorSet.grey),
+        fontSize: 16,
+        fontWeight: FontWeight.w600,
+        fontFamily: "IBMPlexSans",
+      );
 
   static const TextStyle bookDeatilContentStyle = TextStyle(
     color: ColorSet.darkGrey,
@@ -165,33 +166,19 @@ class TextStyles {
     fontFamily: "IBMPlexSans",
   );
 
-  static const TextStyle bannerTitleStyle = TextStyle(
-    color: ColorSet.text,
-    fontSize: 14,
-    fontWeight: FontWeight.w600,
-    fontFamily: "IBMPlexSans",
-  );
+  static TextStyle get bottomAppBarLabelStyle => TextStyle(
+        color: ColorSet.secondary(ColorSet.grey),
+        fontSize: 10,
+        fontWeight: FontWeight.w500,
+        fontFamily: "IBMPlexSans",
+      );
 
-  static const TextStyle bannerContentStyle = TextStyle(
-    color: ColorSet.darkGrey,
-    fontSize: 10,
-    fontWeight: FontWeight.w500,
-    fontFamily: "IBMPlexSans",
-  );
-
-  static const TextStyle bottomAppBarLabelStyle = TextStyle(
-    color: ColorSet.grey,
-    fontSize: 10,
-    fontWeight: FontWeight.w500,
-    fontFamily: "IBMPlexSans",
-  );
-
-  static const TextStyle popularBookScoreStyle = TextStyle(
-    color: ColorSet.grey,
-    fontSize: 13,
-    fontWeight: FontWeight.w500,
-    fontFamily: "IBMPlexSans",
-  );
+  static TextStyle get popularBookScoreStyle => TextStyle(
+        color: ColorSet.secondary(ColorSet.grey),
+        fontSize: 13,
+        fontWeight: FontWeight.w500,
+        fontFamily: "IBMPlexSans",
+      );
 
   static const TextStyle bookReviewTitleStyle = TextStyle(
     color: ColorSet.text,
@@ -200,12 +187,12 @@ class TextStyles {
     fontFamily: "IBMPlexSans",
   );
 
-  static const TextStyle bookReviewCountStyle = TextStyle(
-    color: ColorSet.semiDarkGrey,
-    fontSize: 16,
-    fontWeight: FontWeight.w600,
-    fontFamily: "IBMPlexSans",
-  );
+  static TextStyle get bookReviewCountStyle => TextStyle(
+        color: ColorSet.secondary(ColorSet.semiDarkGrey),
+        fontSize: 16,
+        fontWeight: FontWeight.w600,
+        fontFamily: "IBMPlexSans",
+      );
 
   static const TextStyle bookReviewNameStyle = TextStyle(
     color: ColorSet.text,
@@ -221,12 +208,12 @@ class TextStyles {
     fontFamily: "IBMPlexSans",
   );
 
-  static const TextStyle bookReviewDateStyle = TextStyle(
-    color: ColorSet.semiDarkGrey,
-    fontSize: 10,
-    fontWeight: FontWeight.w500,
-    fontFamily: "IBMPlexSans",
-  );
+  static TextStyle get bookReviewDateStyle => TextStyle(
+        color: ColorSet.secondary(ColorSet.semiDarkGrey),
+        fontSize: 10,
+        fontWeight: FontWeight.w500,
+        fontFamily: "IBMPlexSans",
+      );
 
   static const TextStyle navDrawerLabelStyle = TextStyle(
     color: ColorSet.darkGrey,
@@ -256,13 +243,6 @@ class TextStyles {
     fontFamily: "IBMPlexSans",
   );
 
-  static const TextStyle questWidgetLabelStyle = TextStyle(
-    color: ColorSet.grey,
-    fontSize: 12,
-    fontWeight: FontWeight.w500,
-    fontFamily: "IBMPlexSans",
-  );
-
   static const TextStyle questBadgeStyle = TextStyle(
     color: ColorSet.white,
     fontSize: 9,
@@ -270,12 +250,12 @@ class TextStyles {
     fontFamily: "IBMPlexSans",
   );
 
-  static const TextStyle questButtonStyle = TextStyle(
-    color: ColorSet.semiDarkGrey,
-    fontSize: 14,
-    fontWeight: FontWeight.w500,
-    fontFamily: "IBMPlexSans",
-  );
+  static TextStyle get questButtonStyle => TextStyle(
+        color: ColorSet.secondary(ColorSet.semiDarkGrey),
+        fontSize: 14,
+        fontWeight: FontWeight.w500,
+        fontFamily: "IBMPlexSans",
+      );
 
   static const TextStyle questDetailTitleStyle = TextStyle(
     color: ColorSet.text,
@@ -284,12 +264,12 @@ class TextStyles {
     fontFamily: "IBMPlexSans",
   );
 
-  static const TextStyle questDetailShortDescStyle = TextStyle(
-    color: ColorSet.semiDarkGrey,
-    fontSize: 14,
-    fontWeight: FontWeight.w500,
-    fontFamily: "IBMPlexSans",
-  );
+  static TextStyle get questDetailShortDescStyle => TextStyle(
+        color: ColorSet.secondary(ColorSet.semiDarkGrey),
+        fontSize: 14,
+        fontWeight: FontWeight.w500,
+        fontFamily: "IBMPlexSans",
+      );
 
   static const TextStyle questDetailLongDescStyle = TextStyle(
     color: ColorSet.darkGrey,
@@ -341,27 +321,27 @@ class TextStyles {
     fontFamily: "IBMPlexSans",
   );
 
-  static const TextStyle questGenerateDescriptionStyle = TextStyle(
-    color: ColorSet.semiDarkGrey,
-    fontSize: 14,
-    fontWeight: FontWeight.w500,
-    fontFamily: "IBMPlexSans",
-    wordSpacing: -1.3,
-  );
+  static TextStyle get questGenerateDescriptionStyle => TextStyle(
+        color: ColorSet.secondary(ColorSet.semiDarkGrey),
+        fontSize: 14,
+        fontWeight: FontWeight.w500,
+        fontFamily: "IBMPlexSans",
+        wordSpacing: -1.3,
+      );
 
-  static const TextStyle questGenerateHintStyle = TextStyle(
-    color: ColorSet.grey,
-    fontSize: 24,
-    fontWeight: FontWeight.w500,
-    fontFamily: "IBMPlexSans",
-  );
+  static TextStyle get questGenerateHintStyle => TextStyle(
+        color: usesUIKit ? ColorSet.textPlaceholder : ColorSet.grey,
+        fontSize: 24,
+        fontWeight: FontWeight.w500,
+        fontFamily: "IBMPlexSans",
+      );
 
-  static const TextStyle notificationLabelStyle = TextStyle(
-    color: ColorSet.semiDarkGrey,
-    fontSize: 12,
-    fontWeight: FontWeight.w500,
-    fontFamily: "IBMPlexSans",
-  );
+  static TextStyle get notificationLabelStyle => TextStyle(
+        color: ColorSet.secondary(ColorSet.semiDarkGrey),
+        fontSize: 12,
+        fontWeight: FontWeight.w500,
+        fontFamily: "IBMPlexSans",
+      );
 
   static const TextStyle notificationControlTitleStyle = TextStyle(
     color: ColorSet.text,
@@ -370,12 +350,12 @@ class TextStyles {
     fontFamily: "IBMPlexSans",
   );
 
-  static const TextStyle notificationControlDescriptionStyle = TextStyle(
-    color: ColorSet.semiDarkGrey,
-    fontSize: 12,
-    fontWeight: FontWeight.w500,
-    fontFamily: "IBMPlexSans",
-  );
+  static TextStyle get notificationControlDescriptionStyle => TextStyle(
+        color: ColorSet.secondary(ColorSet.semiDarkGrey),
+        fontSize: 12,
+        fontWeight: FontWeight.w500,
+        fontFamily: "IBMPlexSans",
+      );
 
   static const TextStyle notificationTimeSettingTitleStyle = TextStyle(
     color: ColorSet.text,
@@ -391,12 +371,12 @@ class TextStyles {
     fontFamily: "IBMPlexSans",
   );
 
-  static const TextStyle notificationTimeSettingInformationStyle = TextStyle(
-    color: ColorSet.grey,
-    fontSize: 12,
-    fontWeight: FontWeight.w500,
-    fontFamily: "IBMPlexSans",
-  );
+  static TextStyle get notificationTimeSettingInformationStyle => TextStyle(
+        color: ColorSet.secondary(ColorSet.grey),
+        fontSize: 12,
+        fontWeight: FontWeight.w500,
+        fontFamily: "IBMPlexSans",
+      );
 
   static const TextStyle notificationMentBookTitleStyle = TextStyle(
     color: ColorSet.text,
@@ -454,12 +434,12 @@ class TextStyles {
     fontFamily: "IBMPlexSans",
   );
 
-  static const TextStyle readRecordDateStyle = TextStyle(
-    color: ColorSet.semiDarkGrey,
-    fontSize: 16,
-    fontWeight: FontWeight.w500,
-    fontFamily: "IBMPlexSans",
-  );
+  static TextStyle get readRecordDateStyle => TextStyle(
+        color: ColorSet.secondary(ColorSet.semiDarkGrey),
+        fontSize: 16,
+        fontWeight: FontWeight.w500,
+        fontFamily: "IBMPlexSans",
+      );
 
   static const TextStyle readRecordTimeStyle = TextStyle(
     color: ColorSet.text,
@@ -468,12 +448,12 @@ class TextStyles {
     fontFamily: "IBMPlexSans",
   );
 
-  static const TextStyle readRecordButtonLabelStyle = TextStyle(
-    color: ColorSet.semiDarkGrey,
-    fontSize: 14,
-    fontWeight: FontWeight.w400,
-    fontFamily: "IBMPlexSans",
-  );
+  static TextStyle get readRecordButtonLabelStyle => TextStyle(
+        color: ColorSet.secondary(ColorSet.semiDarkGrey),
+        fontSize: 14,
+        fontWeight: FontWeight.w400,
+        fontFamily: "IBMPlexSans",
+      );
 
   static const TextStyle readRecordDescriptionStyle = TextStyle(
     color: ColorSet.darkGrey,
@@ -482,19 +462,19 @@ class TextStyles {
     fontFamily: "IBMPlexSans",
   );
 
-  static const TextStyle readRecordEndingTextButtonStyle = TextStyle(
-    color: ColorSet.semiDarkGrey,
-    fontSize: 16,
-    fontWeight: FontWeight.w500,
-    fontFamily: "IBMPlexSans",
-  );
+  static TextStyle get readRecordEndingTextButtonStyle => TextStyle(
+        color: ColorSet.secondary(ColorSet.semiDarkGrey),
+        fontSize: 16,
+        fontWeight: FontWeight.w500,
+        fontFamily: "IBMPlexSans",
+      );
 
-  static const TextStyle readBookSelectButtonStyle = TextStyle(
-    color: ColorSet.semiDarkGrey,
-    fontSize: 14,
-    fontWeight: FontWeight.w500,
-    fontFamily: "IBMPlexSans",
-  );
+  static TextStyle get readBookSelectButtonStyle => TextStyle(
+        color: ColorSet.secondary(ColorSet.semiDarkGrey),
+        fontSize: 14,
+        fontWeight: FontWeight.w500,
+        fontFamily: "IBMPlexSans",
+      );
 
   static const TextStyle readBookSearchButtonStyle = TextStyle(
     color: ColorSet.darkGrey,
@@ -510,12 +490,12 @@ class TextStyles {
     fontFamily: "IBMPlexSans",
   );
 
-  static const TextStyle readBookSettingWarningStyle = TextStyle(
-    color: ColorSet.grey,
-    fontSize: 12,
-    fontWeight: FontWeight.w500,
-    fontFamily: "IBMPlexSans",
-  );
+  static TextStyle get readBookSettingWarningStyle => TextStyle(
+        color: ColorSet.secondary(ColorSet.grey),
+        fontSize: 12,
+        fontWeight: FontWeight.w500,
+        fontFamily: "IBMPlexSans",
+      );
 
   static const TextStyle readBookSelectedTitleStyle = TextStyle(
     color: ColorSet.text,
@@ -552,19 +532,19 @@ class TextStyles {
     fontFamily: "IBMPlexSans",
   );
 
-  static const TextStyle timerLeaveMentStyle = TextStyle(
-    color: ColorSet.semiDarkGrey,
-    fontSize: 15,
-    fontWeight: FontWeight.w500,
-    fontFamily: "IBMPlexSans",
-  );
+  static TextStyle get timerLeaveMentStyle => TextStyle(
+        color: ColorSet.secondary(ColorSet.semiDarkGrey),
+        fontSize: 15,
+        fontWeight: FontWeight.w500,
+        fontFamily: "IBMPlexSans",
+      );
 
-  static const TextStyle timerLeaveButtonStyle = TextStyle(
-    color: ColorSet.primary,
-    fontSize: 15,
-    fontWeight: FontWeight.w500,
-    fontFamily: "IBMPlexSans",
-  );
+  static TextStyle get timerLeaveButtonStyle => TextStyle(
+        color: usesUIKit ? ColorSet.textAction : ColorSet.primary,
+        fontSize: 15,
+        fontWeight: FontWeight.w500,
+        fontFamily: "IBMPlexSans",
+      );
 
   static const TextStyle timerEndingButtonStyle = TextStyle(
     color: ColorSet.white,
@@ -587,12 +567,12 @@ class TextStyles {
     fontFamily: "IBMPlexSans",
   );
 
-  static const TextStyle timerBottomSheetHintTextStyle = TextStyle(
-    color: ColorSet.grey,
-    fontSize: 14,
-    fontWeight: FontWeight.w500,
-    fontFamily: "IBMPlexSans",
-  );
+  static TextStyle get timerBottomSheetHintTextStyle => TextStyle(
+        color: usesUIKit ? ColorSet.textPlaceholder : ColorSet.grey,
+        fontSize: 14,
+        fontWeight: FontWeight.w500,
+        fontFamily: "IBMPlexSans",
+      );
 
   static const TextStyle timerBottomSheetReminderTextStyle = TextStyle(
     color: ColorSet.text,
@@ -601,12 +581,12 @@ class TextStyles {
     fontFamily: "IBMPlexSans",
   );
 
-  static const TextStyle timerBottomSheetReminderMentStyle = TextStyle(
-    color: ColorSet.grey,
-    fontSize: 12,
-    fontWeight: FontWeight.w500,
-    fontFamily: "IBMPlexSans",
-  );
+  static TextStyle get timerBottomSheetReminderMentStyle => TextStyle(
+        color: ColorSet.secondary(ColorSet.grey),
+        fontSize: 12,
+        fontWeight: FontWeight.w500,
+        fontFamily: "IBMPlexSans",
+      );
 
   static const TextStyle phraseModalMentStyle = TextStyle(
     color: ColorSet.darkGrey,
@@ -626,13 +606,6 @@ class TextStyles {
     color: Colors.red,
     fontSize: 12,
     fontWeight: FontWeight.w500,
-    fontFamily: "IBMPlexSans",
-  );
-
-  static const TextStyle shareModalBadgeStyle = TextStyle(
-    color: ColorSet.white,
-    fontSize: 16,
-    fontWeight: FontWeight.w800,
     fontFamily: "IBMPlexSans",
   );
 
@@ -685,12 +658,12 @@ class TextStyles {
     fontFamily: "IBMPlexSans",
   );
 
-  static const TextStyle myLibraryDescriptionStyle = TextStyle(
-    color: ColorSet.semiDarkGrey,
-    fontSize: 14,
-    fontWeight: FontWeight.w400,
-    fontFamily: "IBMPlexSans",
-  );
+  static TextStyle get myLibraryDescriptionStyle => TextStyle(
+        color: ColorSet.secondary(ColorSet.semiDarkGrey),
+        fontSize: 14,
+        fontWeight: FontWeight.w400,
+        fontFamily: "IBMPlexSans",
+      );
 
   static const TextStyle myLibraryFollowerStyle = TextStyle(
     color: ColorSet.text,
@@ -699,12 +672,12 @@ class TextStyles {
     fontFamily: "IBMPlexSans",
   );
 
-  static const TextStyle myLibraryWarningStyle = TextStyle(
-    color: ColorSet.grey,
-    fontSize: 10,
-    fontWeight: FontWeight.w500,
-    fontFamily: "IBMPlexSans",
-  );
+  static TextStyle get myLibraryWarningStyle => TextStyle(
+        color: ColorSet.secondary(ColorSet.grey),
+        fontSize: 10,
+        fontWeight: FontWeight.w500,
+        fontFamily: "IBMPlexSans",
+      );
 
   static const TextStyle myLibraryBookMarkEmptyStyle = TextStyle(
     color: ColorSet.darkGrey,
@@ -713,12 +686,12 @@ class TextStyles {
     fontFamily: "IBMPlexSans",
   );
 
-  static const TextStyle myLibraryBookMarkStyle = TextStyle(
-    color: ColorSet.semiDarkGrey,
-    fontSize: 14,
-    fontWeight: FontWeight.w500,
-    fontFamily: "IBMPlexSans",
-  );
+  static TextStyle get myLibraryBookMarkStyle => TextStyle(
+        color: ColorSet.secondary(ColorSet.semiDarkGrey),
+        fontSize: 14,
+        fontWeight: FontWeight.w500,
+        fontFamily: "IBMPlexSans",
+      );
 
   static const TextStyle myLibraryBookMarkPageStyle = TextStyle(
     color: ColorSet.darkGrey,
@@ -727,19 +700,19 @@ class TextStyles {
     fontFamily: "IBMPlexSans",
   );
 
-  static const TextStyle myLibraryShowMoreStyle = TextStyle(
-    color: ColorSet.grey,
-    fontSize: 14,
-    fontWeight: FontWeight.w500,
-    fontFamily: "IBMPlexSans",
-  );
+  static TextStyle get myLibraryShowMoreStyle => TextStyle(
+        color: ColorSet.secondary(ColorSet.grey),
+        fontSize: 14,
+        fontWeight: FontWeight.w500,
+        fontFamily: "IBMPlexSans",
+      );
 
-  static const TextStyle myLibraryMyBookStyle = TextStyle(
-    color: ColorSet.semiDarkGrey,
-    fontSize: 14,
-    fontWeight: FontWeight.w500,
-    fontFamily: "IBMPlexSans",
-  );
+  static TextStyle get myLibraryMyBookStyle => TextStyle(
+        color: ColorSet.secondary(ColorSet.semiDarkGrey),
+        fontSize: 14,
+        fontWeight: FontWeight.w500,
+        fontFamily: "IBMPlexSans",
+      );
 
   static const TextStyle myLibraryBookTitleStyle = TextStyle(
     color: ColorSet.text,
@@ -748,12 +721,12 @@ class TextStyles {
     fontFamily: "IBMPlexSans",
   );
 
-  static const TextStyle myLibraryBookAuthorStyle = TextStyle(
-    color: ColorSet.semiDarkGrey,
-    fontSize: 10,
-    fontWeight: FontWeight.w500,
-    fontFamily: "IBMPlexSans",
-  );
+  static TextStyle get myLibraryBookAuthorStyle => TextStyle(
+        color: ColorSet.secondary(ColorSet.semiDarkGrey),
+        fontSize: 10,
+        fontWeight: FontWeight.w500,
+        fontFamily: "IBMPlexSans",
+      );
 
   static const TextStyle myLibraryBookRecordCountStyle = TextStyle(
     color: ColorSet.darkGrey,
@@ -804,12 +777,12 @@ class TextStyles {
     fontFamily: "IBMPlexSans",
   );
 
-  static const TextStyle myLibraryBookReportDateStyle = TextStyle(
-    color: ColorSet.semiDarkGrey,
-    fontSize: 12,
-    fontWeight: FontWeight.w500,
-    fontFamily: "IBMPlexSans",
-  );
+  static TextStyle get myLibraryBookReportDateStyle => TextStyle(
+        color: ColorSet.secondary(ColorSet.semiDarkGrey),
+        fontSize: 12,
+        fontWeight: FontWeight.w500,
+        fontFamily: "IBMPlexSans",
+      );
 
   static const TextStyle myLibraryBookReportStyle = TextStyle(
     color: ColorSet.darkGrey,
@@ -819,12 +792,12 @@ class TextStyles {
     height: 22 / 14,
   );
 
-  static const TextStyle myLibraryBookReportButtonStyle = TextStyle(
-    color: ColorSet.semiDarkGrey,
-    fontSize: 16,
-    fontWeight: FontWeight.w500,
-    fontFamily: "IBMPlexSans",
-  );
+  static TextStyle get myLibraryBookReportButtonStyle => TextStyle(
+        color: ColorSet.secondary(ColorSet.semiDarkGrey),
+        fontSize: 16,
+        fontWeight: FontWeight.w500,
+        fontFamily: "IBMPlexSans",
+      );
 
   static const TextStyle myLibrarySectionOrderMenuStyle = TextStyle(
     color: ColorSet.text,
@@ -833,12 +806,12 @@ class TextStyles {
     fontFamily: "IBMPlexSans",
   );
 
-  static const TextStyle myLibraryInfoStateStyle = TextStyle(
-    color: ColorSet.grey,
-    fontSize: 20,
-    fontWeight: FontWeight.w500,
-    fontFamily: "IBMPlexSans",
-  );
+  static TextStyle get myLibraryInfoStateStyle => TextStyle(
+        color: ColorSet.secondary(ColorSet.grey),
+        fontSize: 20,
+        fontWeight: FontWeight.w500,
+        fontFamily: "IBMPlexSans",
+      );
 
   static const TextStyle myLibraryBookReportTimeStyle = TextStyle(
     color: ColorSet.text,
@@ -889,19 +862,19 @@ class TextStyles {
     fontFamily: "IBMPlexSans",
   );
 
-  static const TextStyle analyticsGrassRankDateStyle = TextStyle(
-    color: ColorSet.grey,
-    fontSize: 10,
-    fontWeight: FontWeight.w400,
-    fontFamily: "IBMPlexSans",
-  );
+  static TextStyle get analyticsGrassRankDateStyle => TextStyle(
+        color: ColorSet.secondary(ColorSet.grey),
+        fontSize: 10,
+        fontWeight: FontWeight.w400,
+        fontFamily: "IBMPlexSans",
+      );
 
-  static const TextStyle analyticsGraphDateStyle = TextStyle(
-    color: ColorSet.grey,
-    fontSize: 14,
-    fontWeight: FontWeight.w400,
-    fontFamily: "IBMPlexSans",
-  );
+  static TextStyle get analyticsGraphDateStyle => TextStyle(
+        color: ColorSet.secondary(ColorSet.grey),
+        fontSize: 14,
+        fontWeight: FontWeight.w400,
+        fontFamily: "IBMPlexSans",
+      );
 
   static const TextStyle analyticsGraphTimeStyle = TextStyle(
     color: ColorSet.darkGrey,
@@ -917,19 +890,19 @@ class TextStyles {
     fontFamily: "IBMPlexSans",
   );
 
-  static const TextStyle analyticsGraphDateIndicatorStyle = TextStyle(
-    color: ColorSet.lightGrey,
-    fontSize: 12,
-    fontWeight: FontWeight.w600,
-    fontFamily: "IBMPlexSans",
-  );
+  static TextStyle get analyticsGraphDateIndicatorStyle => TextStyle(
+        color: ColorSet.secondary(ColorSet.lightGrey),
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+        fontFamily: "IBMPlexSans",
+      );
 
-  static const TextStyle analyticsGraphRecordMentStyle = TextStyle(
-    color: ColorSet.grey,
-    fontSize: 12,
-    fontWeight: FontWeight.w400,
-    fontFamily: "IBMPlexSans",
-  );
+  static TextStyle get analyticsGraphRecordMentStyle => TextStyle(
+        color: ColorSet.secondary(ColorSet.grey),
+        fontSize: usesUIKit ? 13 : 12,
+        fontWeight: FontWeight.w400,
+        fontFamily: "IBMPlexSans",
+      );
 
   static const TextStyle analyticsGraphBookTitleStyle = TextStyle(
     color: ColorSet.text,
@@ -938,47 +911,19 @@ class TextStyles {
     fontFamily: "IBMPlexSans",
   );
 
-  static const TextStyle analyticsGraphBookAuthorStyle = TextStyle(
-    color: ColorSet.semiDarkGrey,
-    fontSize: 10,
-    fontWeight: FontWeight.w500,
-    fontFamily: "IBMPlexSans",
-  );
+  static TextStyle get analyticsGraphBookAuthorStyle => TextStyle(
+        color: ColorSet.secondary(ColorSet.semiDarkGrey),
+        fontSize: usesUIKit ? 12 : 10,
+        fontWeight: FontWeight.w500,
+        fontFamily: "IBMPlexSans",
+      );
 
-  static const TextStyle analyticsGraphBookTimeStyle = TextStyle(
-    color: ColorSet.lightGrey,
-    fontSize: 14,
-    fontWeight: FontWeight.w500,
-    fontFamily: "IBMPlexSans",
-  );
-
-  static const TextStyle analyticsMonthlyReportTitleStyle = TextStyle(
-    color: ColorSet.text,
-    fontSize: 14,
-    fontWeight: FontWeight.w500,
-    fontFamily: "IBMPlexSans",
-  );
-
-  static const TextStyle analyticsMonthlyReportDataStyle = TextStyle(
-    color: ColorSet.darkGrey,
-    fontSize: 22,
-    fontWeight: FontWeight.w600,
-    fontFamily: "IBMPlexSans",
-  );
-
-  static const TextStyle analyticsMonthlyReportAmountStyle = TextStyle(
-    color: ColorSet.green,
-    fontSize: 13,
-    fontWeight: FontWeight.w500,
-    fontFamily: "IBMPlexSans",
-  );
-
-  static const TextStyle analyticsMonthlyReportMentStyle = TextStyle(
-    color: ColorSet.semiDarkGrey,
-    fontSize: 12,
-    fontWeight: FontWeight.w500,
-    fontFamily: "IBMPlexSans",
-  );
+  static TextStyle get analyticsGraphBookTimeStyle => TextStyle(
+        color: ColorSet.secondary(ColorSet.lightGrey),
+        fontSize: 14,
+        fontWeight: FontWeight.w500,
+        fontFamily: "IBMPlexSans",
+      );
 
   static const TextStyle noticeTileTypeStyle = TextStyle(
     color: ColorSet.darkGrey,
@@ -1015,12 +960,12 @@ class TextStyles {
     fontFamily: "IBMPlexSans",
   );
 
-  static const TextStyle followRecordStyle = TextStyle(
-    color: ColorSet.semiDarkGrey,
-    fontSize: 14,
-    fontWeight: FontWeight.w400,
-    fontFamily: "IBMPlexSans",
-  );
+  static TextStyle get followRecordStyle => TextStyle(
+        color: ColorSet.secondary(ColorSet.semiDarkGrey),
+        fontSize: 14,
+        fontWeight: FontWeight.w400,
+        fontFamily: "IBMPlexSans",
+      );
 
   static const TextStyle followButtonStyle = TextStyle(
     color: ColorSet.white,
@@ -1064,17 +1009,17 @@ class TextStyles {
     fontFamily: "IBMPlexSans",
   );
 
-  static const TextStyle articleFavoriteStyle = TextStyle(
-    color: ColorSet.grey,
-    fontSize: 12,
-    fontWeight: FontWeight.w500,
-    fontFamily: "IBMPlexSans",
-  );
+  static TextStyle get articleFavoriteStyle => TextStyle(
+        color: ColorSet.secondary(ColorSet.grey),
+        fontSize: 12,
+        fontWeight: FontWeight.w500,
+        fontFamily: "IBMPlexSans",
+      );
 
-  static const TextStyle articleTimeStyle = TextStyle(
-    color: ColorSet.grey,
-    fontSize: 12,
-    fontWeight: FontWeight.w400,
-    fontFamily: "IBMPlexSans",
-  );
+  static TextStyle get articleTimeStyle => TextStyle(
+        color: ColorSet.secondary(ColorSet.grey),
+        fontSize: 12,
+        fontWeight: FontWeight.w400,
+        fontFamily: "IBMPlexSans",
+      );
 }

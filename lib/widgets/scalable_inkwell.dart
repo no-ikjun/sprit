@@ -28,6 +28,7 @@ class _ScalableInkWellState extends State<ScalableInkWell> {
     HapticFeedback.lightImpact();
     // 애니메이션 대기
     await Future.delayed(const Duration(milliseconds: 100));
+    if (!mounted) return;
 
     // 다시 크기를 원래대로
     setState(() {
@@ -36,6 +37,7 @@ class _ScalableInkWellState extends State<ScalableInkWell> {
 
     // 애니메이션 대기
     await Future.delayed(const Duration(milliseconds: 100));
+    if (!mounted) return;
 
     // onTap 콜백 실행
     widget.onTap();

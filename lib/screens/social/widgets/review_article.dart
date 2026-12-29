@@ -14,6 +14,7 @@ import 'package:sprit/common/ui/text_styles.dart';
 import 'package:sprit/common/util/functions.dart';
 import 'package:sprit/common/value/router.dart';
 import 'package:sprit/providers/user_info.dart';
+import 'package:sprit/screens/social/widgets/article_likes.dart';
 import 'package:sprit/widgets/book_thumbnail.dart';
 import 'package:sprit/widgets/scalable_inkwell.dart';
 import 'package:sprit/widgets/star_row.dart';
@@ -74,6 +75,7 @@ class _ReviewArticleState extends State<ReviewArticle> {
       ArticleService.getLikeCount(widget.articleUuid),
       ArticleService.checkLike(widget.articleUuid, myUserUuid),
     ]);
+    if (!mounted) return;
     setState(() {
       profileInfo = results[0] as ProfileInfo;
       bookInfo = results[1] as BookInfo;
@@ -144,7 +146,7 @@ class _ReviewArticleState extends State<ReviewArticle> {
               borderRadius: BorderRadius.circular(12),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.1),
+                  color: Colors.black.withValues(alpha: 0.1),
                   offset: const Offset(0, 0),
                   blurRadius: 4,
                   spreadRadius: 0,
@@ -214,7 +216,7 @@ class _ReviewArticleState extends State<ReviewArticle> {
                 Text(
                   '님이 리뷰를 남겼어요',
                   style: TextStyles.articleMentStyle.copyWith(
-                    color: ColorSet.semiDarkGrey,
+                    color: ColorSet.secondary(ColorSet.semiDarkGrey),
                   ),
                 ),
               ],
@@ -232,7 +234,7 @@ class _ReviewArticleState extends State<ReviewArticle> {
             borderRadius: BorderRadius.circular(12),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.1),
+                color: Colors.black.withValues(alpha: 0.1),
                 offset: const Offset(0, 0),
                 blurRadius: 4,
                 spreadRadius: 0,
@@ -320,27 +322,7 @@ class _ReviewArticleState extends State<ReviewArticle> {
                           likeCount = isLiked ? likeCount + 1 : likeCount - 1;
                         });
                       },
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.favorite,
-                            color: isLiked ? ColorSet.red : ColorSet.lightGrey,
-                            size: 26,
-                          ),
-                          const SizedBox(
-                            width: 6,
-                          ),
-                          Text(
-                            likeCount.toString(),
-                            style: TextStyles.articleFavoriteStyle.copyWith(
-                              color:
-                                  isLiked ? ColorSet.red : ColorSet.lightGrey,
-                            ),
-                            maxLines: 3,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ),
+                      child: ArticleLikes(liked: isLiked, count: likeCount),
                     ),
                     Text(
                       getPastTime(widget.createdAt),

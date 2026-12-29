@@ -11,6 +11,8 @@ import 'package:sprit/providers/selected_book.dart';
 import 'package:sprit/providers/user_info.dart';
 import 'package:sprit/widgets/book_thumbnail.dart';
 import 'package:sprit/widgets/custom_button.dart';
+import 'package:sprit/widgets/ios/native_control.dart';
+import 'package:sprit/widgets/ios/native_input.dart';
 
 Future<void> setReview(
   int score,
@@ -93,7 +95,7 @@ class _ReviewModalState extends State<ReviewModal> {
                             '저자 ',
                             style:
                                 TextStyles.shareModalBookAuthorStyle.copyWith(
-                              color: ColorSet.grey,
+                              color: ColorSet.secondary(ColorSet.grey),
                             ),
                           ),
                           Text(
@@ -106,9 +108,9 @@ class _ReviewModalState extends State<ReviewModal> {
                         ],
                       ),
                       Text(
-                        '${context.read<SelectedBookInfoState>().getSelectedBookInfo.publisher} · ${(context.read<SelectedBookInfoState>().getSelectedBookInfo.publishedAt.length > 9) ? context.read<SelectedBookInfoState>().getSelectedBookInfo.publishedAt.substring(0, 10) : context.read<SelectedBookInfoState>().getSelectedBookInfo.publishedAt}',
+                        '${context.read<SelectedBookInfoState>().getSelectedBookInfo.publisher} · ${context.read<SelectedBookInfoState>().getSelectedBookInfo.publicationDate}',
                         style: TextStyles.shareModalBookAuthorStyle.copyWith(
-                          color: ColorSet.grey,
+                          color: ColorSet.secondary(ColorSet.grey),
                         ),
                       ),
                     ],
@@ -121,98 +123,109 @@ class _ReviewModalState extends State<ReviewModal> {
         const SizedBox(
           height: 14,
         ),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            InkWell(
-              onTap: () {
-                setState(() {
-                  score = 1;
-                });
-              },
-              splashColor: Colors.transparent,
-              highlightColor: Colors.transparent,
-              child: SvgPicture.asset(
-                score > 0
-                    ? 'assets/images/star_yellow.svg'
-                    : 'assets/images/star_grey.svg',
-                width: 24,
+        if (usesUIKit)
+          SizedBox(
+            width: 160,
+            height: 32,
+            child: NativeControl(
+              'rating',
+              properties: {'score': score},
+              onEvent: (_, value) => setState(() => score = value as int),
+            ),
+          )
+        else
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              InkWell(
+                onTap: () {
+                  setState(() {
+                    score = 1;
+                  });
+                },
+                splashColor: Colors.transparent,
+                highlightColor: Colors.transparent,
+                child: SvgPicture.asset(
+                  score > 0
+                      ? 'assets/images/star_yellow.svg'
+                      : 'assets/images/star_grey.svg',
+                  width: 24,
+                ),
               ),
-            ),
-            const SizedBox(
-              width: 8,
-            ),
-            InkWell(
-              onTap: () {
-                setState(() {
-                  score = 2;
-                });
-              },
-              splashColor: Colors.transparent,
-              highlightColor: Colors.transparent,
-              child: SvgPicture.asset(
-                score > 1
-                    ? 'assets/images/star_yellow.svg'
-                    : 'assets/images/star_grey.svg',
-                width: 24,
+              const SizedBox(
+                width: 8,
               ),
-            ),
-            const SizedBox(
-              width: 8,
-            ),
-            InkWell(
-              onTap: () {
-                setState(() {
-                  score = 3;
-                });
-              },
-              splashColor: Colors.transparent,
-              highlightColor: Colors.transparent,
-              child: SvgPicture.asset(
-                score > 2
-                    ? 'assets/images/star_yellow.svg'
-                    : 'assets/images/star_grey.svg',
-                width: 24,
+              InkWell(
+                onTap: () {
+                  setState(() {
+                    score = 2;
+                  });
+                },
+                splashColor: Colors.transparent,
+                highlightColor: Colors.transparent,
+                child: SvgPicture.asset(
+                  score > 1
+                      ? 'assets/images/star_yellow.svg'
+                      : 'assets/images/star_grey.svg',
+                  width: 24,
+                ),
               ),
-            ),
-            const SizedBox(
-              width: 8,
-            ),
-            InkWell(
-              onTap: () {
-                setState(() {
-                  score = 4;
-                });
-              },
-              splashColor: Colors.transparent,
-              highlightColor: Colors.transparent,
-              child: SvgPicture.asset(
-                score > 3
-                    ? 'assets/images/star_yellow.svg'
-                    : 'assets/images/star_grey.svg',
-                width: 24,
+              const SizedBox(
+                width: 8,
               ),
-            ),
-            const SizedBox(
-              width: 8,
-            ),
-            InkWell(
-              onTap: () {
-                setState(() {
-                  score = 5;
-                });
-              },
-              splashColor: Colors.transparent,
-              highlightColor: Colors.transparent,
-              child: SvgPicture.asset(
-                score > 4
-                    ? 'assets/images/star_yellow.svg'
-                    : 'assets/images/star_grey.svg',
-                width: 24,
+              InkWell(
+                onTap: () {
+                  setState(() {
+                    score = 3;
+                  });
+                },
+                splashColor: Colors.transparent,
+                highlightColor: Colors.transparent,
+                child: SvgPicture.asset(
+                  score > 2
+                      ? 'assets/images/star_yellow.svg'
+                      : 'assets/images/star_grey.svg',
+                  width: 24,
+                ),
               ),
-            ),
-          ],
-        ),
+              const SizedBox(
+                width: 8,
+              ),
+              InkWell(
+                onTap: () {
+                  setState(() {
+                    score = 4;
+                  });
+                },
+                splashColor: Colors.transparent,
+                highlightColor: Colors.transparent,
+                child: SvgPicture.asset(
+                  score > 3
+                      ? 'assets/images/star_yellow.svg'
+                      : 'assets/images/star_grey.svg',
+                  width: 24,
+                ),
+              ),
+              const SizedBox(
+                width: 8,
+              ),
+              InkWell(
+                onTap: () {
+                  setState(() {
+                    score = 5;
+                  });
+                },
+                splashColor: Colors.transparent,
+                highlightColor: Colors.transparent,
+                child: SvgPicture.asset(
+                  score > 4
+                      ? 'assets/images/star_yellow.svg'
+                      : 'assets/images/star_grey.svg',
+                  width: 24,
+                ),
+              ),
+            ],
+          ),
         const SizedBox(
           height: 18,
         ),
@@ -227,7 +240,7 @@ class _ReviewModalState extends State<ReviewModal> {
             autofocus: true,
             keyboardType: TextInputType.multiline,
             maxLines: 4,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               hintText: "한줄평을 적어주세요",
               hintStyle: TextStyles.timerBottomSheetHintTextStyle,
               contentPadding: EdgeInsets.all(15),
@@ -250,7 +263,7 @@ class _ReviewModalState extends State<ReviewModal> {
                 ),
               ),
             ),
-          ),
+          ).platformInput(),
         ),
         const SizedBox(
           height: 12,
@@ -273,6 +286,9 @@ class _ReviewModalState extends State<ReviewModal> {
                   .bookUuid,
               review,
             );
+            if (!context.mounted || ModalRoute.of(context)?.isCurrent != true) {
+              return;
+            }
             Navigator.pop(context);
           },
           child: const Text(

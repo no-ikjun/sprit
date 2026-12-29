@@ -4,7 +4,6 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:kakao_flutter_sdk_talk/kakao_flutter_sdk_talk.dart';
 import 'package:provider/provider.dart';
 import 'package:scaler/scaler.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
@@ -14,113 +13,68 @@ import 'package:sprit/apis/auth/local_login.dart';
 import 'package:sprit/common/ui/color_set.dart';
 import 'package:sprit/common/ui/text_styles.dart';
 import 'package:sprit/common/value/router.dart';
+import 'package:sprit/core/initialization/app_initializer.dart';
 import 'package:sprit/providers/fcm_token.dart';
 import 'package:sprit/screens/splash/splash_screen.dart';
 import 'package:sprit/widgets/custom_button.dart';
 import 'package:sprit/widgets/text_input.dart';
 
-Future<String> localLogin(LoginUserInfo loginUserInfo) async {
-  try {
-    return await LocalAuthService.localLogin(loginUserInfo);
-  } catch (e) {
-    return '';
+Future<void> _registerLoginNotifications(BuildContext context) async {
+  final state = context.read<FcmTokenState>();
+  // The simulator may never receive an APNs token. Use the token already
+  // obtained by SplashScreen, if any, without blocking navigation on push.
+  if (AppInitializer.isDebugSimulator) {
+    if (state.fcmToken.isNotEmpty) await registerFcmToken(state.fcmToken);
+    return;
   }
+  final token = await FirebaseMessaging.instance.getToken();
+  await registerFcmToken(token ?? '');
+  state.updateFcmToken(token ?? '');
 }
 
-Future<void> loginWithKaKao(BuildContext context) async {
-  OAuthToken? token = await KakaoService.handleKaKaoLoginClick(
-    context,
+Future<String> _appleLogin() async {
+  final credential = await SignInWithApple.getAppleIDCredential(
+    scopes: [
+      AppleIDAuthorizationScopes.email,
+      AppleIDAuthorizationScopes.fullName
+    ],
+    webAuthenticationOptions: WebAuthenticationOptions(
+      clientId: dotenv.env['APPLE_SERVICE_ID']!,
+      redirectUri: Uri.parse(dotenv.env['APPLE_REDIRECT_URI']!),
+    ),
   );
-  if (token != null) {
-    final loginResult = await KakaoService.kakaoLogin(token);
-    if (loginResult != '') {
-      const storage = FlutterSecureStorage();
-      await storage.write(
-        key: "access_token",
-        value: loginResult,
-      );
-      Navigator.pushNamedAndRemoveUntil(
-        context,
-        RouteName.home,
-        (route) => false,
-      );
-      final fcmToken = await FirebaseMessaging.instance.getToken();
-      await registerFcmToken(fcmToken ?? '');
-      context.read<FcmTokenState>().updateFcmToken(fcmToken ?? '');
-    } else {
-      debugPrint('카카오 로그인 실패');
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            '카카오 로그인에 실패했습니다. 다시 시도해주세요.',
-            style: TextStyle(
-              fontSize: 13,
-            ),
-          ),
-        ),
-      );
-    }
-  } else {
-    debugPrint('카카오 로그인 실패');
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          '카카오 로그인에 실패했습니다. 다시 시도해주세요.',
-          style: TextStyle(
-            fontSize: 13,
-          ),
-        ),
-      ),
-    );
-  }
+  return AppleService.appleLogin(credential);
 }
 
-Future<void> loginWithApple(
-  BuildContext context,
-  AuthorizationCredentialAppleID appleCredential,
-) async {
+Future<String> _kakaoLogin() async {
+  final token = await KakaoService.authorize();
+  if (token == null) return '';
+  return KakaoService.kakaoLogin(token);
+}
+
+Future<void> _providerLogin(BuildContext context, String provider,
+    Future<String> Function() login) async {
   try {
-    final loginResult = await AppleService.appleLogin(appleCredential);
-    if (loginResult != '') {
-      const storage = FlutterSecureStorage();
-      await storage.write(
-        key: "access_token",
-        value: loginResult,
-      );
+    final token = await login();
+    if (!context.mounted) return;
+    if (token.isNotEmpty) {
+      await const FlutterSecureStorage()
+          .write(key: 'access_token', value: token);
+      if (!context.mounted) return;
       Navigator.pushNamedAndRemoveUntil(
-        context,
-        RouteName.home,
-        (route) => false,
-      );
-      final fcmToken = await FirebaseMessaging.instance.getToken();
-      await registerFcmToken(fcmToken ?? '');
-      context.read<FcmTokenState>().updateFcmToken(fcmToken ?? '');
-    } else {
-      debugPrint('애플 로그인 실패');
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            '애플 로그인에 실패했습니다. 다시 시도해주세요.',
-            style: TextStyle(
-              fontSize: 13,
-            ),
-          ),
-        ),
-      );
+          context, RouteName.home, (route) => false);
+      await _registerLoginNotifications(context);
+      return;
     }
-  } catch (e) {
-    debugPrint('애플 로그인 실패 $e');
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          '애플 로그인에 실패했습니다. 다시 시도해주세요.',
-          style: TextStyle(
-            fontSize: 13,
-          ),
-        ),
-      ),
-    );
+  } catch (_) {
+    // Provider cancellation and sign-in failure use the same feedback.
   }
+  if (!context.mounted) return;
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+        content: Text('$provider 로그인에 실패했습니다. 다시 시도해주세요.',
+            style: const TextStyle(fontSize: 13))),
+  );
 }
 
 class LoginScreen extends StatefulWidget {
@@ -137,7 +91,6 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      //resizeToAvoidBottomInset: false,
       backgroundColor: ColorSet.background,
       body: SafeArea(
         child: Center(
@@ -229,13 +182,14 @@ class _LoginScreenState extends State<LoginScreen> {
                           setState(() {
                             validation = true;
                           });
-                          final loginResult = await localLogin(
+                          final loginResult = await LocalAuthService.localLogin(
                             LoginUserInfo(
                               userId: _userId,
                               userPassword: _userPassword,
                             ),
                           );
-                          if (loginResult == '') {
+                          if (!mounted) return;
+                          if (loginResult.isEmpty) {
                             setState(() {
                               validation = false;
                             });
@@ -245,12 +199,9 @@ class _LoginScreenState extends State<LoginScreen> {
                               key: "access_token",
                               value: loginResult,
                             );
-                            final fcmToken =
-                                await FirebaseMessaging.instance.getToken();
-                            await registerFcmToken(fcmToken ?? '');
-                            context
-                                .read<FcmTokenState>()
-                                .updateFcmToken(fcmToken ?? '');
+                            if (!context.mounted) return;
+                            await _registerLoginNotifications(context);
+                            if (!context.mounted) return;
                             Navigator.pushNamedAndRemoveUntil(
                               context,
                               RouteName.home,
@@ -268,36 +219,19 @@ class _LoginScreenState extends State<LoginScreen> {
                       const SizedBox(
                         height: 6,
                       ),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          InkWell(
-                            splashColor: Colors.transparent,
-                            highlightColor: Colors.transparent,
-                            onTap: () {},
-                            child: const Text(
-                              '',
-                              style: TextStyles.loginLabel,
-                            ),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: InkWell(
+                          splashColor: Colors.transparent,
+                          highlightColor: Colors.transparent,
+                          onTap: () =>
+                              Navigator.pushNamed(context, RouteName.signUp),
+                          child: Text(
+                            '아직 회원이 아니신가요?',
+                            style: TextStyles.loginLabel
+                                .copyWith(decoration: TextDecoration.underline),
                           ),
-                          InkWell(
-                            splashColor: Colors.transparent,
-                            highlightColor: Colors.transparent,
-                            onTap: () {
-                              Navigator.pushNamed(context, RouteName.signUp);
-                            },
-                            child: Column(
-                              children: [
-                                Text(
-                                  '아직 회원이 아니신가요?',
-                                  style: TextStyles.loginLabel.copyWith(
-                                    decoration: TextDecoration.underline,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
                       const SizedBox(
                         height: 50,
@@ -315,7 +249,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               width: 100,
                               height: 20,
                               color: ColorSet.background,
-                              child: const Center(
+                              child: Center(
                                 child: Text(
                                   '간편로그인',
                                   style: TextStyles.loginLabel,
@@ -329,13 +263,15 @@ class _LoginScreenState extends State<LoginScreen> {
                         height: 15,
                       ),
                       CustomButton(
-                        onPressed: () async {
-                          await loginWithKaKao(context);
-                        },
+                        role: ButtonRole.provider,
+                        onPressed: () =>
+                            _providerLogin(context, '카카오', _kakaoLogin),
                         width: Scaler.width(0.85, context),
                         height: 45,
                         color: const Color(0xFFFEE500),
                         borderColor: const Color(0xFFFEE500),
+                        nativeTitle: '카카오 로그인',
+                        nativeAsset: 'assets/images/kakao_logo.png',
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
@@ -360,41 +296,15 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                       if (Platform.isIOS)
                         CustomButton(
-                          onPressed: () async {
-                            try {
-                              final AuthorizationCredentialAppleID credential =
-                                  await SignInWithApple.getAppleIDCredential(
-                                scopes: [
-                                  AppleIDAuthorizationScopes.email,
-                                  AppleIDAuthorizationScopes.fullName,
-                                ],
-                                webAuthenticationOptions:
-                                    WebAuthenticationOptions(
-                                  clientId: dotenv.env['APPLE_SERVICE_ID']!,
-                                  redirectUri: Uri.parse(
-                                    dotenv.env['APPLE_REDIRECT_URI']!,
-                                  ),
-                                ),
-                              );
-                              await loginWithApple(context, credential);
-                            } catch (error) {
-                              debugPrint('Apple login error = $error');
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    '애플 로그인에 실패했습니다. 다시 시도해주세요.',
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                    ),
-                                  ),
-                                ),
-                              );
-                            }
-                          },
+                          role: ButtonRole.provider,
+                          onPressed: () =>
+                              _providerLogin(context, '애플', _appleLogin),
                           width: Scaler.width(0.85, context),
                           height: 45,
                           color: const Color(0xFF000000),
                           borderColor: const Color(0xFF000000),
+                          nativeTitle: 'Apple로 로그인',
+                          nativeAsset: 'assets/images/apple_logo.png',
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [

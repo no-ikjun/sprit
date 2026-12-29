@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/svg.dart';
@@ -19,6 +18,7 @@ import 'package:sprit/providers/selected_book.dart';
 import 'package:sprit/providers/user_info.dart';
 import 'package:sprit/widgets/book_thumbnail.dart';
 import 'package:sprit/widgets/custom_button.dart';
+import 'package:sprit/widgets/ios/native_components.dart';
 
 class RecordShareModal extends StatefulWidget {
   const RecordShareModal({
@@ -116,7 +116,7 @@ class _RecordShareModalState extends State<RecordShareModal> {
                       borderRadius: BorderRadius.circular(30),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.15),
+                          color: Colors.black.withValues(alpha: 0.15),
                           spreadRadius: 0,
                           blurRadius: 30,
                           offset: const Offset(0, 0),
@@ -219,7 +219,8 @@ class _RecordShareModalState extends State<RecordShareModal> {
                                                 style: TextStyles
                                                     .shareModalBookAuthorStyle
                                                     .copyWith(
-                                                  color: ColorSet.grey,
+                                                  color: ColorSet.secondary(
+                                                      ColorSet.grey),
                                                 ),
                                               ),
                                               Text(
@@ -230,11 +231,12 @@ class _RecordShareModalState extends State<RecordShareModal> {
                                             ],
                                           ),
                                           Text(
-                                            '${bookInfo.publisher} · ${(bookInfo.publishedAt.length > 9) ? bookInfo.publishedAt.substring(0, 10) : bookInfo.publishedAt}',
+                                            '${bookInfo.publisher} · ${bookInfo.publicationDate}',
                                             style: TextStyles
                                                 .shareModalBookAuthorStyle
                                                 .copyWith(
-                                              color: ColorSet.grey,
+                                              color: ColorSet.secondary(
+                                                  ColorSet.grey),
                                             ),
                                           ),
                                         ],
@@ -256,10 +258,7 @@ class _RecordShareModalState extends State<RecordShareModal> {
                                     height: 50,
                                   ),
                                   Center(
-                                    child: CupertinoActivityIndicator(
-                                      radius: 17,
-                                      animating: true,
-                                    ),
+                                    child: PlatformSpinner(radius: 17),
                                   ),
                                 ],
                               )

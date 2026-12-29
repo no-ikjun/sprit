@@ -47,7 +47,8 @@ class NotificationControlMenu extends StatelessWidget {
               ),
             ),
             isSwitch
-                ? CustomSwitch(onToggle: onClick, switchValue: switchValue)
+                ? CustomSwitch(
+                    label: title, onToggle: onClick, switchValue: switchValue)
                 : const Icon(
                     Icons.arrow_forward_ios,
                     color: Color(0xff7c7c7c),

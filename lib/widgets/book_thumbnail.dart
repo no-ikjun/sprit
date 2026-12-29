@@ -26,7 +26,7 @@ class BookThumbnail extends StatelessWidget {
           boxShadow: List.generate(
             1,
             (index) => BoxShadow(
-              color: const Color(0x0D000000).withOpacity(0.1),
+              color: const Color(0x0D000000).withValues(alpha: 0.1),
               offset: const Offset(1, 2),
               blurRadius: 2,
               spreadRadius: 0,

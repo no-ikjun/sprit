@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:sprit/common/ui/color_set.dart';
+import 'package:sprit/widgets/ios/native_control.dart';
 
 class CustomToggleButton extends StatefulWidget {
   final double width;
@@ -58,6 +59,29 @@ class _CustomToggleButtonState extends State<CustomToggleButton> {
 
   @override
   Widget build(BuildContext context) {
+    if (usesUIKit && widget.leftText is Text && widget.rightText is Text) {
+      return SizedBox(
+        width: widget.width,
+        height: widget.height < 44 ? 44 : widget.height,
+        child: NativeControl(
+          'segments',
+          captureDrag: true,
+          properties: {
+            'items': [
+              (widget.leftText as Text).data,
+              (widget.rightText as Text).data
+            ],
+            'index': xAlign == widget.leftAlign ? 0 : 1,
+          },
+          onEvent: (_, index) {
+            final left = index == 0;
+            setState(
+                () => xAlign = left ? widget.leftAlign : widget.rightAlign);
+            (left ? widget.onLeftTap : widget.onRightTap)();
+          },
+        ),
+      );
+    }
     return Container(
       padding: const EdgeInsets.all(3),
       width: widget.width,

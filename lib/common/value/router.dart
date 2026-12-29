@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sprit/core/reading_widgets.dart';
 import 'package:sprit/screens/library/report_list_screen.dart';
 import 'package:sprit/screens/quest/custom_quest/input_code_screen.dart';
 import 'package:sprit/screens/home/profile_screen.dart';
@@ -56,7 +57,15 @@ var namedRoutes = <String, WidgetBuilder>{
   RouteName.notification: (context) => const NotificationScreen(),
   RouteName.timeSetting: (context) => const TimeSettingScreen(),
   RouteName.mentSetting: (context) => const MentSettingScreen(),
-  RouteName.readTimer: (context) => const ReadTimerScreen(),
+  RouteName.readTimer: (context) {
+    final elapsed = ModalRoute.of(context)?.settings.arguments;
+    if (elapsed is TimerCheckpoint) {
+      return ReadTimerScreen(
+          initialElapsed: elapsed.elapsed, initiallyPaused: elapsed.paused);
+    }
+    return ReadTimerScreen(
+        initialElapsed: elapsed is Duration ? elapsed : Duration.zero);
+  },
   RouteName.profile: (context) => const ProfileScreen(),
   RouteName.myQuest: (context) => const MyQuestScreen(),
   RouteName.questCodeInput: (context) => const InputQuestCodeScreen(),

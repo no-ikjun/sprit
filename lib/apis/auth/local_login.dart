@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:sprit/apis/auth_dio.dart';
 import 'package:sprit/core/network/api_client.dart';
 
 class CreateUserInfo {
@@ -35,7 +34,6 @@ class LocalAuthService {
           'user_password': loginUserInfo.userPassword,
         },
       );
-      debugPrint(response.data['access_token']);
       return response.data['access_token'];
     } catch (e) {
       debugPrint('로컬 로그인 실패 $e');
@@ -44,10 +42,9 @@ class LocalAuthService {
   }
 
   static Future<String> localSignup(
-    BuildContext context,
     CreateUserInfo createUserInfo,
   ) async {
-    final dio = await authDio(context);
+    final dio = ApiClient.instance.dio;
     try {
       final response = await dio.post(
         '/user/signup',

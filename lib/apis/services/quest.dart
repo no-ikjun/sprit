@@ -117,52 +117,10 @@ class QuestService {
     try {
       final dio = ApiClient.instance.dio;
       final response = await dio.get('/quest/active');
-      
+
       if (response.statusCode == 200) {
         return (response.data as List)
             .map((json) => QuestInfo.fromJson(json))
-            .toList();
-      } else {
-        throw ServerException.fromResponse(response);
-      }
-    } on DioException catch (e) {
-      throw handleDioException(e);
-    } catch (e, stackTrace) {
-      AppLogger.error('퀘스트 조회 실패', e, stackTrace);
-      rethrow;
-    }
-  }
-
-  /// 종료된 퀘스트 목록 조회
-  static Future<List<QuestInfo>> getEndedQuest() async {
-    try {
-      final dio = ApiClient.instance.dio;
-      final response = await dio.get('/quest/ended');
-      
-      if (response.statusCode == 200) {
-        return (response.data as List)
-            .map((json) => QuestInfo.fromJson(json))
-            .toList();
-      } else {
-        throw ServerException.fromResponse(response);
-      }
-    } on DioException catch (e) {
-      throw handleDioException(e);
-    } catch (e, stackTrace) {
-      AppLogger.error('퀘스트 조회 실패', e, stackTrace);
-      rethrow;
-    }
-  }
-
-  /// 내 활성 퀘스트 목록 조회
-  static Future<List<AppliedQuestResponse>> getMyActiveQuests() async {
-    try {
-      final dio = ApiClient.instance.dio;
-      final response = await dio.get('/quest/my/active');
-      
-      if (response.statusCode == 200) {
-        return (response.data as List)
-            .map((json) => AppliedQuestResponse.fromJson(json))
             .toList();
       } else {
         throw ServerException.fromResponse(response);
@@ -180,7 +138,7 @@ class QuestService {
     try {
       final dio = ApiClient.instance.dio;
       final response = await dio.get('/quest/my/all');
-      
+
       if (response.statusCode == 200) {
         return (response.data as List)
             .map((json) => AppliedQuestResponse.fromJson(json))
@@ -206,7 +164,7 @@ class QuestService {
           'quest_uuid': questUuid,
         },
       );
-      
+
       if (response.statusCode == 200) {
         return QuestInfo.fromJson(response.data);
       } else {
@@ -234,7 +192,7 @@ class QuestService {
           'phone_number': phoneNumber,
         },
       );
-      
+
       if (response.statusCode != 201) {
         throw ServerException.fromResponse(response);
       }
@@ -257,7 +215,7 @@ class QuestService {
           'quest_uuid': questUuid,
         },
       );
-      
+
       if (response.statusCode == 200) {
         // 응답이 빈 문자열이거나 null인 경우 빈 QuestApplyInfo 반환
         if (response.data == null ||

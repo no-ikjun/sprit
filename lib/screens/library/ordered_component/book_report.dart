@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:sprit/widgets/ios/native_control.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:provider/provider.dart';
 import 'package:scaler/scaler.dart';
@@ -29,6 +30,7 @@ class _MyBookReportComponentState extends State<MyBookReportComponent> {
 
   void _initialize() async {
     await getBookReportByUserUuid().then((value) {
+      if (!mounted) return;
       setState(() {
         bookReportInfoList = value;
       });
@@ -54,39 +56,47 @@ class _MyBookReportComponentState extends State<MyBookReportComponent> {
                 '독후감',
                 style: TextStyles.myLibrarySubTitleStyle,
               ),
-              InkWell(
-                onTap: () {
-                  AmplitudeService().logEvent(
-                    AmplitudeEvent.libraryReportShowMore,
-                    properties: {
-                      'userUuid':
-                          context.read<UserInfoState>().userInfo.userUuid,
-                    },
-                  );
-                  Navigator.pushNamed(
-                    context,
-                    RouteName.libraryReportListScreen,
-                  );
-                },
-                splashColor: Colors.transparent,
-                highlightColor: Colors.transparent,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Text(
-                      '모두보기',
-                      style: TextStyles.myLibraryShowMoreStyle,
-                    ),
-                    Transform.rotate(
-                      angle: 270 * math.pi / 180,
-                      child: SvgPicture.asset(
-                        'assets/images/show_more_grey.svg',
-                        width: 21,
+              if (!usesUIKit || bookReportInfoList.isNotEmpty)
+                InkWell(
+                  onTap: () {
+                    AmplitudeService().logEvent(
+                      AmplitudeEvent.libraryReportShowMore,
+                      properties: {
+                        'userUuid':
+                            context.read<UserInfoState>().userInfo.userUuid,
+                      },
+                    );
+                    Navigator.pushNamed(
+                      context,
+                      RouteName.libraryReportListScreen,
+                    );
+                  },
+                  splashColor: Colors.transparent,
+                  highlightColor: Colors.transparent,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        '모두보기',
+                        style: usesUIKit
+                            ? TextStyles.myLibraryShowMoreStyle
+                                .copyWith(color: ColorSet.textAction)
+                            : TextStyles.myLibraryShowMoreStyle,
                       ),
-                    )
-                  ],
+                      Transform.rotate(
+                        angle: 270 * math.pi / 180,
+                        child: SvgPicture.asset(
+                          'assets/images/show_more_grey.svg',
+                          colorFilter: usesUIKit
+                              ? const ColorFilter.mode(
+                                  ColorSet.textAction, BlendMode.srcIn)
+                              : null,
+                          width: 21,
+                        ),
+                      )
+                    ],
+                  ),
                 ),
-              ),
             ],
           ),
         ),
@@ -99,6 +109,8 @@ class _MyBookReportComponentState extends State<MyBookReportComponent> {
                 child: Column(
                   children: [
                     ListView.builder(
+                      padding: usesUIKit ? EdgeInsets.zero : null,
+                      primary: false,
                       itemCount: bookReportInfoList.length > 5
                           ? 5
                           : bookReportInfoList.length,
@@ -137,7 +149,7 @@ class _MyBookReportComponentState extends State<MyBookReportComponent> {
                   color: ColorSet.white,
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.05),
+                      color: Colors.black.withValues(alpha: 0.05),
                       blurRadius: 4,
                       offset: const Offset(0, 0),
                     ),
@@ -146,7 +158,7 @@ class _MyBookReportComponentState extends State<MyBookReportComponent> {
                 child: SizedBox(
                   width: Scaler.width(0.85, context),
                   height: 35,
-                  child: const Center(
+                  child: Center(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [

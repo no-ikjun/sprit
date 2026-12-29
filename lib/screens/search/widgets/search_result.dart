@@ -16,6 +16,11 @@ class SearchResultWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final detail = TextStyles.searchResultDetailStyle;
+    final muted = detail.copyWith(color: ColorSet.secondary(ColorSet.grey));
+    final date = bookInfo.datetime.length > 9
+        ? bookInfo.datetime.substring(0, 10)
+        : bookInfo.datetime;
     return Column(
       children: [
         InkWell(
@@ -34,100 +39,55 @@ class SearchResultWidget extends StatelessWidget {
                 const SizedBox(
                   width: 10,
                 ),
-                Container(
-                  height: 90,
-                  constraints: BoxConstraints(
-                      maxWidth: Scaler.width(0.85, context) - 86.15),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    mainAxisSize: MainAxisSize.max,
-                    children: [
-                      Text(
-                        bookInfo.title,
-                        style: TextStyles.searchResultTitleStyle,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              (bookInfo.authors.isNotEmpty)
-                                  ? Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(
-                                          '저자 ',
-                                          style: TextStyles
-                                              .searchResultDetailStyle
-                                              .copyWith(
-                                            color: ColorSet.grey,
-                                          ),
-                                        ),
-                                        Text(
-                                          bookInfo.authors[0],
-                                          style: TextStyles
-                                              .searchResultDetailStyle,
-                                        ),
-                                      ],
-                                    )
-                                  : Container(),
-                              (bookInfo.translators.isNotEmpty)
-                                  ? Row(
-                                      children: [
-                                        Text(
-                                          ' 번역 ',
-                                          style: TextStyles
-                                              .searchResultDetailStyle
-                                              .copyWith(
-                                            color: ColorSet.grey,
-                                          ),
-                                        ),
-                                        Text(
-                                          bookInfo.translators[0],
-                                          style: TextStyles
-                                              .searchResultDetailStyle,
-                                        ),
-                                      ],
-                                    )
-                                  : Container(),
-                            ],
-                          ),
-                          Text(
-                            bookInfo.isbn,
-                            style: TextStyles.searchResultDetailStyle.copyWith(
-                              color: ColorSet.grey,
-                            ),
-                          ),
-                        ],
-                      ),
-                      Row(
-                        children: [
-                          Text(
-                            bookInfo.publisher,
-                            style: TextStyles.searchResultDetailStyle,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          Text(
-                            ' · ',
-                            style: TextStyles.searchResultDetailStyle.copyWith(
-                              color: ColorSet.grey,
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          Text(
-                            bookInfo.datetime.length > 9
-                                ? bookInfo.datetime.substring(0, 10)
-                                : bookInfo.datetime,
-                            style: TextStyles.searchResultDetailStyle.copyWith(
-                              color: ColorSet.grey,
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ),
-                    ],
+                Expanded(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 90),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          bookInfo.title,
+                          style: TextStyles.searchResultTitleStyle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (bookInfo.authors.isNotEmpty ||
+                                bookInfo.translators.isNotEmpty)
+                              Text.rich(
+                                TextSpan(style: detail, children: [
+                                  if (bookInfo.authors.isNotEmpty) ...[
+                                    TextSpan(text: '저자 ', style: muted),
+                                    TextSpan(text: bookInfo.authors.first),
+                                  ],
+                                  if (bookInfo.translators.isNotEmpty) ...[
+                                    TextSpan(text: ' 번역 ', style: muted),
+                                    TextSpan(text: bookInfo.translators.first),
+                                  ],
+                                ]),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            Text(bookInfo.isbn, style: muted),
+                          ],
+                        ),
+                        Text.rich(
+                          TextSpan(style: detail, children: [
+                            TextSpan(text: bookInfo.publisher),
+                            if (bookInfo.publisher.isNotEmpty &&
+                                date.isNotEmpty)
+                              TextSpan(text: ' · ', style: muted),
+                            TextSpan(text: date, style: muted),
+                          ]),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:sprit/apis/services/book.dart';
 
 class SelectedBookInfoState with ChangeNotifier {
-  BookInfo _selectedBookInfo = const BookInfo(
+  static const _empty = BookInfo(
     bookUuid: '',
     isbn: '',
     title: '',
@@ -18,6 +18,7 @@ class SelectedBookInfoState with ChangeNotifier {
     star: 0,
     starCount: 0,
   );
+  BookInfo _selectedBookInfo = _empty;
   BookInfo get getSelectedBookInfo => _selectedBookInfo;
 
   void updateSelectedBookUuid(BookInfo selectedBookInfo) {
@@ -25,20 +26,5 @@ class SelectedBookInfoState with ChangeNotifier {
     notifyListeners();
   }
 
-  void removeSelectedBookUuid() {
-    _selectedBookInfo = const BookInfo(
-        bookUuid: '',
-        isbn: '',
-        title: '',
-        authors: [],
-        publisher: '',
-        translators: [],
-        searchUrl: '',
-        thumbnail: '',
-        content: '',
-        publishedAt: '',
-        updatedAt: '',
-        score: 0);
-    notifyListeners();
-  }
+  void removeSelectedBookUuid() => updateSelectedBookUuid(_empty);
 }

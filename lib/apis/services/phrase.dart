@@ -13,24 +13,6 @@ class PhraseLibraryListCallback {
   });
 }
 
-class PhraseLibraryListType {
-  final List<dynamic> phraseLibraryList;
-  final bool moreAvailable;
-
-  PhraseLibraryListType({
-    required this.phraseLibraryList,
-    required this.moreAvailable,
-  });
-
-  PhraseLibraryListType.fromJson(Map<String, dynamic> json)
-      : phraseLibraryList = json['library_phrase_list'],
-        moreAvailable = json['more_available'];
-  Map<String, dynamic> toJson() => {
-        'library_phrase_list': phraseLibraryList,
-        'more_available': moreAvailable,
-      };
-}
-
 class PhraseLibraryType {
   final String phraseUuid;
   final String bookTitle;
@@ -127,7 +109,7 @@ class PhraseService {
           'share': share,
         },
       );
-      
+
       if (response.statusCode == 201) {
         return response.data as String;
       } else {
@@ -155,7 +137,7 @@ class PhraseService {
           'phrase': phrase,
         },
       );
-      
+
       if (response.statusCode != 200) {
         throw ServerException.fromResponse(response);
       }
@@ -172,35 +154,11 @@ class PhraseService {
     try {
       final dio = ApiClient.instance.dio;
       final response = await dio.get('/phrase/all');
-      
+
       if (response.statusCode == 200) {
         return (response.data as List)
             .map((phrase) => PhraseInfo.fromJson(phrase))
             .toList();
-      } else {
-        throw ServerException.fromResponse(response);
-      }
-    } on DioException catch (e) {
-      throw handleDioException(e);
-    } catch (e, stackTrace) {
-      AppLogger.error('문구 불러오기 실패', e, stackTrace);
-      rethrow;
-    }
-  }
-
-  /// 문구 UUID로 조회
-  static Future<PhraseInfo> findOnePhrase(String phraseUuid) async {
-    try {
-      final dio = ApiClient.instance.dio;
-      final response = await dio.get(
-        '/phrase/find',
-        queryParameters: {
-          'phrase_uuid': phraseUuid,
-        },
-      );
-      
-      if (response.statusCode == 200) {
-        return PhraseInfo.fromJson(response.data);
       } else {
         throw ServerException.fromResponse(response);
       }
@@ -226,7 +184,7 @@ class PhraseService {
           'remind': remind,
         },
       );
-      
+
       if (response.statusCode != 200) {
         throw ServerException.fromResponse(response);
       }
@@ -248,7 +206,7 @@ class PhraseService {
           'phrase_uuid': phraseUuid,
         },
       );
-      
+
       if (response.statusCode != 200) {
         throw ServerException.fromResponse(response);
       }
@@ -265,7 +223,7 @@ class PhraseService {
     try {
       final dio = ApiClient.instance.dio;
       final response = await dio.get('/phrase/library/screen');
-      
+
       if (response.statusCode == 200) {
         final List<PhraseLibraryType> phraseLibraryList = [];
         for (final phraseLibrary in response.data['library_phrase_list']) {
@@ -288,13 +246,14 @@ class PhraseService {
   }
 
   /// 문구 화면용 문구 목록 조회
-  static Future<PhraseLibraryListCallback> getPhraseForPhraseScreen(int page) async {
+  static Future<PhraseLibraryListCallback> getPhraseForPhraseScreen(
+      int page) async {
     try {
       final dio = ApiClient.instance.dio;
       final response = await dio.get('/phrase/library/all', queryParameters: {
         'page': page,
       });
-      
+
       if (response.statusCode == 200) {
         final List<PhraseLibraryType> phraseLibraryList = [];
         for (final phraseLibrary in response.data['library_phrase_list']) {
