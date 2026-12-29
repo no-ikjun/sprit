@@ -23,6 +23,7 @@ import 'package:sprit/screens/quest/quest_availability.dart';
 import 'package:sprit/screens/quest/widgets/active_quest.dart';
 import 'package:sprit/providers/fcm_token.dart';
 import 'package:sprit/screens/notification/time_setting_screen.dart';
+import 'package:sprit/screens/read/widgets/reading_action_bar.dart';
 import 'package:sprit/common/ui/color_set.dart';
 import 'package:sprit/common/value/router.dart';
 import 'package:sprit/core/network/api_client.dart';
@@ -166,6 +167,11 @@ void main() {
     final scroll = find.byType(SingleChildScrollView).first;
     final footer = native('button', '독서 시작하기');
     final footerRect = tester.getRect(footer);
+    expect(
+        tester
+            .widget<ReadingActionBar>(find.byType(ReadingActionBar))
+            .separated,
+        isTrue);
     final header = tester.getRect(bar);
     expect(tester.getRect(edge), Rect.fromLTWH(0, 0, 375, header.bottom));
     expect(tester.getRect(scroll).top, 0);
@@ -178,6 +184,67 @@ void main() {
     tester.widget<NativeControl>(bar).onEvent!('back', null);
     await tester.pumpAndSettle();
     expect(find.text('List'), findsOneWidget);
+  }, variant: ios);
+
+  testWidgets('Book action follows short iPad content and stays visible on Duo',
+      (tester) async {
+    final book = replies['/book/find/uuid'] as Map;
+    book['content'] = '짧은 소개';
+    book['search_url'] = 'https://example.invalid/book';
+    late MockStreamHandlerEventSink window;
+    messenger.setMockStreamHandler(const EventChannel('sprit/windowLayout'),
+        MockStreamHandler.inline(onListen: (_, events) {
+      window = events;
+    }));
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(834, 1194);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      builder: (_, child) => WindowObserver(child: child!),
+      onGenerateRoute: AppRouter.generateRoute,
+      home: const Scaffold(body: Text('List')),
+    ));
+    window.success({'width': 834, 'height': 1194, 'regular': true});
+    Navigator.of(tester.element(find.text('List')))
+        .pushNamed(RouteName.bookDetail, arguments: 'id');
+    await tester.pumpAndSettle();
+    final button = native('button', '독서 시작하기');
+    final link = find.ancestor(
+        of: find.textContaining('상세 정보 검색'), matching: find.byType(InkWell));
+    final action = tester.getRect(button);
+    final search = tester.getRect(link);
+    expect(action.left, closeTo(search.left, .01));
+    expect(action.right, closeTo(search.right, .01));
+    expect(action.top - search.bottom, closeTo(16, .01));
+    expect(
+        tester
+            .widget<ReadingActionBar>(find.byType(ReadingActionBar))
+            .separated,
+        isFalse);
+
+    tester.view.physicalSize = const Size(678, 466);
+    tester.view.padding =
+        tester.view.viewPadding = const FakeViewPadding(right: 84, bottom: 20);
+    window.success({
+      'width': 678,
+      'height': 466,
+      'bar': [608, 2, 44, 382]
+    });
+    await tester.pumpAndSettle();
+    final pinned = tester.getRect(button);
+    expect(pinned.right, lessThan(678 - 84));
+    expect(pinned.bottom, lessThanOrEqualTo(466 - 20));
+    expect(
+        tester
+            .widget<ReadingActionBar>(find.byType(ReadingActionBar))
+            .separated,
+        isFalse);
+    await tester.drag(
+        find.byType(SingleChildScrollView), const Offset(0, -1400));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(button), pinned);
+    expect(pinned.top - tester.getRect(link).bottom, closeTo(16, .01));
+    expect(button.hitTestable(), findsOneWidget);
   }, variant: ios);
 
   testWidgets('Tab scrolls edge to edge but rests clear of both bars',
