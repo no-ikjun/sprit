@@ -155,6 +155,10 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  bool edgeVisible(WidgetTester tester) => tester
+      .widget<NativeControl>(native('scrollEdge'))
+      .properties['scrolledUnder'] as bool;
+
   testWidgets(
       'Detail cover scrolls under a pinned header without moving the footer',
       (tester) async {
@@ -162,6 +166,7 @@ void main() {
     final bar = native('navigation');
     final edge = native('scrollEdge');
     expect(tester.widget<NativeControl>(edge).properties['fadeHeight'], isNull);
+    expect(edgeVisible(tester), isFalse);
     expect(find.text('2026-12-27'), findsOneWidget);
     final cover = find.byType(BookThumbnail).first;
     final scroll = find.byType(SingleChildScrollView).first;
@@ -179,6 +184,7 @@ void main() {
     await tester.drag(scroll, const Offset(0, -85));
     await tester.pumpAndSettle();
     expect(tester.getRect(cover).top, lessThan(header.top));
+    expect(edgeVisible(tester), isTrue);
     expect(tester.getRect(bar), header);
     expect(tester.getRect(footer), footerRect);
     tester.widget<NativeControl>(bar).onEvent!('back', null);
@@ -275,14 +281,57 @@ void main() {
     expect(tester.getRect(item).top, 54 + kToolbarHeight);
     final edge = native('scrollEdge');
     expect(tester.widget<NativeControl>(edge).properties['fadeHeight'], 20);
+    expect(edgeVisible(tester), isFalse);
     expect(tester.getRect(edge).bottom, tester.getRect(item).top + 10);
     await tester.drag(find.byType(CustomScrollView), const Offset(0, 310));
     await tester.pumpAndSettle();
     expect(refreshes, 1);
+    expect(edgeVisible(tester), isFalse);
     controller.jumpTo(controller.position.maxScrollExtent);
     await tester.pumpAndSettle();
     expect(tester.getRect(item).bottom,
         viewport.bottom - NativeTabBar.height - 34);
+    expect(edgeVisible(tester), isTrue);
+    controller.jumpTo(0);
+    await tester.pumpAndSettle();
+    expect(edgeVisible(tester), isFalse);
+  }, variant: ios);
+
+  testWidgets(
+      'Header tracks the restored outer offset and ignores nested lists',
+      (tester) async {
+    final outer = ScrollController(initialScrollOffset: 80);
+    final inner = ScrollController();
+    addTearDown(outer.dispose);
+    addTearDown(inner.dispose);
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: ScrollEdgeLayout(
+          header: const CustomAppBar(label: 'Header'),
+          body: (insets) => ListView(
+            padding: insets,
+            controller: outer,
+            children: [
+              SizedBox(
+                height: 150,
+                child: ListView(
+                  controller: inner,
+                  children: const [SizedBox(height: 600)],
+                ),
+              ),
+              const SizedBox(height: 1200),
+            ],
+          ),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(edgeVisible(tester), isTrue);
+    outer.jumpTo(0);
+    await tester.pumpAndSettle();
+    inner.jumpTo(90);
+    await tester.pumpAndSettle();
+    expect(edgeVisible(tester), isFalse);
   }, variant: ios);
 
   testWidgets('Android keeps the scroll viewport below the toolbar',
