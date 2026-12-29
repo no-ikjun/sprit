@@ -23,6 +23,7 @@ import 'package:sprit/screens/read/widgets/selected_book.dart';
 import 'package:sprit/widgets/custom_app_bar.dart';
 import 'package:sprit/widgets/custom_button.dart';
 import 'package:sprit/widgets/ios/native_control.dart';
+import 'package:sprit/widgets/ios/window_layout.dart';
 import 'package:sprit/widgets/platform_sheet.dart';
 import 'package:sprit/widgets/remove_glow.dart';
 import 'package:sprit/widgets/scroll_edge_layout.dart';
@@ -195,6 +196,215 @@ class _ReadTimerScreenState extends State<ReadTimerScreen>
           false);
     }
 
+    final size = MediaQuery.sizeOf(context);
+    // WindowContent has already removed the side bar and any fold.
+    final paired = WindowLayout.of(context).guide != null && size.width >= 540;
+    const gutter = 24.0;
+    const buttonGap = 10.0;
+    final diameter = paired
+        ? (size.width * .43).clamp(224.0, 280.0)
+        : Scaler.width(.6, context);
+    final actionWidth = size.width - diameter - gutter * 3 - buttonGap;
+    final gap = SizedBox(height: Scaler.height(.03, context));
+    const book = SelectedBook(padding: 10, isLoading: false);
+    final status = Text(
+      _isRunning ? '독서 기록 중 🔥' : '잠시 쉬는 중 😴',
+      style: TextStyles.readRecordTitleStyle,
+    );
+    final dial = Container(
+      width: diameter,
+      height: diameter,
+      decoration: BoxDecoration(
+        color: ColorSet.white,
+        borderRadius: BorderRadius.circular(diameter * 1.05),
+        boxShadow: [
+          BoxShadow(
+            color: ColorSet.primary.withValues(alpha: 0.3),
+            offset: const Offset(0, 0),
+            blurRadius: 8,
+            spreadRadius: 2,
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.symmetric(vertical: 25),
+      child: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Column(
+              children: [
+                const Text(
+                  '독서 목표',
+                  style: TextStyles.timerGoalTitleStyle,
+                ),
+                const SizedBox(
+                  height: 2,
+                ),
+                Text(
+                  getGoalString(
+                    selectedRecordInfo.goalType,
+                    selectedRecordInfo.goalScale,
+                  ),
+                  style: TextStyles.timerGoalDescriptionStyle,
+                ),
+              ],
+            ),
+            Text(
+              _formatTime(_elapsedSeconds),
+              style: TextStyles.timerTimeStyle,
+            ),
+            Column(
+              children: [
+                const SizedBox(
+                  height: 6,
+                ),
+                InkWell(
+                  onTap: () {
+                    AmplitudeService().logEvent(
+                      _isRunning
+                          ? AmplitudeEvent.recordPauseButton
+                          : AmplitudeEvent.recordPlayButton,
+                      properties: {
+                        'userUuid':
+                            context.read<UserInfoState>().userInfo.userUuid,
+                        'recordUuid': selectedRecordInfo.recordUuid,
+                      },
+                    );
+                    if (_isRunning) {
+                      _stopTimer();
+                    } else {
+                      _startTimer();
+                    }
+                  },
+                  splashColor: Colors.transparent,
+                  highlightColor: Colors.transparent,
+                  child: SvgPicture.asset(
+                    _isRunning
+                        ? 'assets/images/pause_button.svg'
+                        : 'assets/images/play_button.svg',
+                    width: diameter * 0.2,
+                    height: diameter * 0.2,
+                    semanticsLabel: _isRunning ? '일시정지' : '독서 재개',
+                  ),
+                ),
+              ],
+            )
+          ],
+        ),
+      ),
+    );
+    final phrase = Column(
+      children: [
+        Text(
+          '기억하고 싶은 내용이 있다면?',
+          style: TextStyles.timerLeaveMentStyle,
+        ),
+        const SizedBox(
+          height: 9,
+        ),
+        ReadingWriteButton(
+          label: '문구 남기기',
+          onTap: () {
+            AmplitudeService().logEvent(
+              AmplitudeEvent.recordAddPhraseButton,
+              properties: {
+                'userUuid': context.read<UserInfoState>().userInfo.userUuid,
+                'recordUuid': selectedRecordInfo.recordUuid,
+              },
+            );
+            showPlatformSheet(
+                context,
+                PhraseModal(
+                    bookUuid: context
+                        .read<SelectedBookInfoState>()
+                        .getSelectedBookInfo
+                        .bookUuid),
+                roundBottom: false);
+          },
+        ),
+      ],
+    );
+    final actions = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (usesUIKit)
+          CustomButton(
+            role: ButtonRole.secondary,
+            width: paired ? actionWidth * .32 : Scaler.width(.28, context),
+            height: 46,
+            onPressed: confirmClose,
+            child: const Text('닫기', style: TextStyles.buttonLabelStyle),
+          )
+        else
+          InkWell(
+            onTap: confirmClose,
+            splashColor: Colors.transparent,
+            highlightColor: Colors.transparent,
+            child: Container(
+              height: Scaler.height(0.07, context),
+              decoration: BoxDecoration(
+                color: ColorSet.lightGrey,
+                borderRadius: BorderRadius.circular(
+                  Scaler.height(0.035, context),
+                ),
+              ),
+              padding: EdgeInsets.symmetric(
+                horizontal: Scaler.height(0.04, context),
+              ),
+              child: const Center(
+                child: Text(
+                  '닫기',
+                  style: TextStyles.timerEndingButtonStyle,
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ),
+          ),
+        const SizedBox(width: buttonGap),
+        if (usesUIKit)
+          CustomButton(
+            role: ButtonRole.primary,
+            width: paired ? actionWidth * .68 : Scaler.width(.54, context),
+            height: 46,
+            onPressed: confirmEnd,
+            child: const Text('저장 및 독서 종료', style: TextStyles.buttonLabelStyle),
+          )
+        else
+          InkWell(
+            onTap: confirmEnd,
+            splashColor: Colors.transparent,
+            highlightColor: Colors.transparent,
+            child: Container(
+              height: Scaler.height(0.07, context),
+              decoration: BoxDecoration(
+                color: ColorSet.primary,
+                borderRadius: BorderRadius.circular(
+                  Scaler.height(0.035, context),
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: ColorSet.primary.withValues(alpha: 0.3),
+                    offset: const Offset(0, 4),
+                    blurRadius: 4,
+                    spreadRadius: 0,
+                  ),
+                ],
+              ),
+              padding: EdgeInsets.symmetric(
+                horizontal: Scaler.height(0.015, context),
+              ),
+              child: const Center(
+                child: Text(
+                  '저장 및 독서 종료',
+                  style: TextStyles.timerEndingButtonStyle,
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+
     return PopScope(
       canPop: false,
       child: AbsorbPointer(
@@ -208,236 +418,36 @@ class _ReadTimerScreenState extends State<ReadTimerScreen>
                 onlyLabel: true,
               ),
               behavior: RemoveGlow(),
-              child: Column(
-                children: [
-                  const SelectedBook(
-                    padding: 10,
-                    isLoading: false,
-                  ),
-                  SizedBox(
-                    height: Scaler.height(0.03, context),
-                  ),
-                  Text(
-                    _isRunning ? '독서 기록 중 🔥' : '잠시 쉬는 중 😴',
-                    style: TextStyles.readRecordTitleStyle,
-                  ),
-                  SizedBox(
-                    height: Scaler.height(0.03, context),
-                  ),
-                  Container(
-                    width: Scaler.width(0.6, context),
-                    height: Scaler.width(0.6, context),
-                    decoration: BoxDecoration(
-                      color: ColorSet.white,
-                      borderRadius: BorderRadius.circular(
-                        Scaler.width(0.63, context),
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: ColorSet.primary.withValues(alpha: 0.3),
-                          offset: const Offset(0, 0),
-                          blurRadius: 8,
-                          spreadRadius: 2,
-                        ),
-                      ],
-                    ),
-                    padding: const EdgeInsets.symmetric(vertical: 25),
-                    child: Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              child: paired
+                  ? Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: gutter),
+                      child: Row(
                         children: [
-                          Column(
-                            children: [
-                              const Text(
-                                '독서 목표',
-                                style: TextStyles.timerGoalTitleStyle,
-                              ),
-                              const SizedBox(
-                                height: 2,
-                              ),
-                              Text(
-                                getGoalString(
-                                  selectedRecordInfo.goalType,
-                                  selectedRecordInfo.goalScale,
-                                ),
-                                style: TextStyles.timerGoalDescriptionStyle,
-                              ),
-                            ],
+                          SizedBox(
+                            width: diameter,
+                            child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [status, gap, dial]),
                           ),
-                          Text(
-                            _formatTime(_elapsedSeconds),
-                            style: TextStyles.timerTimeStyle,
-                          ),
-                          Column(
-                            children: [
-                              const SizedBox(
-                                height: 6,
-                              ),
-                              InkWell(
-                                onTap: () {
-                                  AmplitudeService().logEvent(
-                                    _isRunning
-                                        ? AmplitudeEvent.recordPauseButton
-                                        : AmplitudeEvent.recordPlayButton,
-                                    properties: {
-                                      'userUuid': context
-                                          .read<UserInfoState>()
-                                          .userInfo
-                                          .userUuid,
-                                      'recordUuid':
-                                          selectedRecordInfo.recordUuid,
-                                    },
-                                  );
-                                  if (_isRunning) {
-                                    _stopTimer();
-                                  } else {
-                                    _startTimer();
-                                  }
-                                },
-                                splashColor: Colors.transparent,
-                                highlightColor: Colors.transparent,
-                                child: SvgPicture.asset(
-                                  _isRunning
-                                      ? 'assets/images/pause_button.svg'
-                                      : 'assets/images/play_button.svg',
-                                  width: Scaler.width(0.6, context) * 0.2,
-                                  height: Scaler.width(0.6, context) * 0.2,
-                                  semanticsLabel: _isRunning ? '일시정지' : '독서 재개',
-                                ),
-                              ),
-                            ],
-                          )
+                          const SizedBox(width: gutter),
+                          Expanded(
+                              child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [book, gap, phrase, gap, actions])),
                         ],
                       ),
-                    ),
-                  ),
-                  SizedBox(
-                    height: Scaler.height(0.03, context),
-                  ),
-                  Column(
-                    children: [
-                      Text(
-                        '기억하고 싶은 내용이 있다면?',
-                        style: TextStyles.timerLeaveMentStyle,
-                      ),
-                      const SizedBox(
-                        height: 9,
-                      ),
-                      ReadingWriteButton(
-                        label: '문구 남기기',
-                        onTap: () {
-                          AmplitudeService().logEvent(
-                            AmplitudeEvent.recordAddPhraseButton,
-                            properties: {
-                              'userUuid': context
-                                  .read<UserInfoState>()
-                                  .userInfo
-                                  .userUuid,
-                              'recordUuid': selectedRecordInfo.recordUuid,
-                            },
-                          );
-                          showPlatformSheet(
-                              context,
-                              PhraseModal(
-                                  bookUuid: context
-                                      .read<SelectedBookInfoState>()
-                                      .getSelectedBookInfo
-                                      .bookUuid),
-                              roundBottom: false);
-                        },
-                      ),
-                    ],
-                  ),
-                  SizedBox(
-                    height: Scaler.height(0.03, context),
-                  ),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (usesUIKit)
-                        CustomButton(
-                          role: ButtonRole.secondary,
-                          width: Scaler.width(.28, context),
-                          height: 46,
-                          onPressed: confirmClose,
-                          child: const Text('닫기',
-                              style: TextStyles.buttonLabelStyle),
-                        )
-                      else
-                        InkWell(
-                          onTap: confirmClose,
-                          splashColor: Colors.transparent,
-                          highlightColor: Colors.transparent,
-                          child: Container(
-                            height: Scaler.height(0.07, context),
-                            decoration: BoxDecoration(
-                              color: ColorSet.lightGrey,
-                              borderRadius: BorderRadius.circular(
-                                Scaler.height(0.035, context),
-                              ),
-                            ),
-                            padding: EdgeInsets.symmetric(
-                              horizontal: Scaler.height(0.04, context),
-                            ),
-                            child: const Center(
-                              child: Text(
-                                '닫기',
-                                style: TextStyles.timerEndingButtonStyle,
-                                textAlign: TextAlign.center,
-                              ),
-                            ),
-                          ),
-                        ),
-                      const SizedBox(
-                        width: 10,
-                      ),
-                      if (usesUIKit)
-                        CustomButton(
-                          role: ButtonRole.primary,
-                          width: Scaler.width(.54, context),
-                          height: 46,
-                          onPressed: confirmEnd,
-                          child: const Text('저장 및 독서 종료',
-                              style: TextStyles.buttonLabelStyle),
-                        )
-                      else
-                        InkWell(
-                          onTap: confirmEnd,
-                          splashColor: Colors.transparent,
-                          highlightColor: Colors.transparent,
-                          child: Container(
-                            height: Scaler.height(0.07, context),
-                            decoration: BoxDecoration(
-                              color: ColorSet.primary,
-                              borderRadius: BorderRadius.circular(
-                                Scaler.height(0.035, context),
-                              ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color:
-                                      ColorSet.primary.withValues(alpha: 0.3),
-                                  offset: const Offset(0, 4),
-                                  blurRadius: 4,
-                                  spreadRadius: 0,
-                                ),
-                              ],
-                            ),
-                            padding: EdgeInsets.symmetric(
-                              horizontal: Scaler.height(0.015, context),
-                            ),
-                            child: const Center(
-                              child: Text(
-                                '저장 및 독서 종료',
-                                style: TextStyles.timerEndingButtonStyle,
-                                textAlign: TextAlign.center,
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ],
-              ),
+                    )
+                  : Column(children: [
+                      book,
+                      gap,
+                      status,
+                      gap,
+                      dial,
+                      gap,
+                      phrase,
+                      gap,
+                      actions
+                    ]),
             ),
           )),
     );
