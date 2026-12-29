@@ -20,5 +20,9 @@
   "action/filled": "#007F8C",
   "text/onFilled": "#FFFFFF",
   "text/placeholder": "#5F6C73",
-  "action/prominent": "#10A2AC"
+  "action/prominent": "#10A2AC",
+  "surface/choice": "#D8F8FA",
+  "text/choice": "#007982",
+  "surface/remove": "#FFF0F1",
+  "text/remove": "#C14352"
 }

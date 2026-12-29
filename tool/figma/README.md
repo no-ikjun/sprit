@@ -58,3 +58,19 @@ node tool/figma/sync.mjs --check
 - 문구와 독후감 작성 버튼은 흰 바탕에 글자와 아이콘 모두 `text/action`을 사용한다. 높이는 40pt, 터치 영역은 44pt다.
 
 최초 생성은 `node tool/figma/sync.mjs --modals`로 빌드하고 UI Design 페이지에서 실행한다. 같은 이름의 보드가 있으면 선택만 한다. 실행 후 `node tool/figma/sync.mjs`로 색상 내보내기 모드로 복구한다.
+
+## 입력창과 목록
+
+[09 · 입력창과 목록](https://www.figma.com/design/PDFyHgMFTspSERElLHEoNU/SPRIT?node-id=2655-4710)에 기본·포커스 입력창과 서재 정렬, 기록과 소셜 상태를 정리했다. 일반 입력창과 여러 줄 편집기의 반경은 12pt, 가운데 정렬한 페이지 입력은 10pt다. 배경은 `surface/canvas`, 기본 테두리는 `border/subtle`, 입력 중에는 `action/primary`를 사용한다. 시스템 검색창과 알림은 기존 모양을 유지한다.
+
+최초 생성 시 `node tool/figma/sync.mjs --inputs`로 빌드하고 UI Design 페이지에서 실행한다. 작업 후 `node tool/figma/sync.mjs`로 색상 내보내기 모드로 복구한다.
+
+## 모달 버튼
+
+[10 · 모달 버튼](https://www.figma.com/design/PDFyHgMFTspSERElLHEoNU/SPRIT?node-id=2655-4802)에서 세 유형을 비교할 수 있다. 08의 모서리와 여백은 유지한다.
+
+- 작업 선택에는 연한 배경을 사용한다. 도서 삭제는 `surface/remove`와 `text/remove`, 독서 시작은 `surface/choice`와 `text/choice`를 쓴다. 대비 증가 시 글자만 각각 `action/destructive`, `text/action`으로 바꾼다.
+- 일반 확인에는 회색 취소와 `action/prominent`를 쓴다. 대비 증가 시 `action/filled`로 전환한다.
+- 도서 삭제, 문구 삭제, 기록을 저장하지 않고 중지하는 최종 단계에는 회색 취소와 `action/destructive`를 쓴다. 단일 안내와 시스템 입력창은 UIKit 기본 스타일을 유지한다.
+
+최초 생성 시 `node tool/figma/sync.mjs --choices`로 빌드하고 UI Design 페이지에서 실행한다. 선택 버튼용 변수 4개만 추가하며 기존 변수는 덮어쓰지 않는다. 실행 후 `node tool/figma/sync.mjs`로 내보내기 모드로 복구한다.

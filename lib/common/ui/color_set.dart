@@ -42,6 +42,10 @@ class ColorSet {
   static const Color textOnFilled = Color(0xFFFFFFFF);
   static const Color textPlaceholder = Color(0xFF5F6C73);
   static const Color actionProminent = Color(0xFF10A2AC);
+  static const Color surfaceChoice = Color(0xFFD8F8FA);
+  static const Color textChoice = Color(0xFF007982);
+  static const Color surfaceRemove = Color(0xFFFFF0F1);
+  static const Color textRemove = Color(0xFFC14352);
   // End Figma colors
 }
 

@@ -1,5 +1,5 @@
 // Add a separate board beside the iOS designs. Existing frames are never edited.
-async function drawBoard(boardName, draw) {
+async function drawBoard(boardName, draw, newColors = []) {
   const page = figma.currentPage;
   const reference = page.children.find(n => n.name === 'SPRIT  /  iOS 27 · 화면과 색상');
   if (page.name !== 'UI Design' || (!reference && !page.children.some(n => n.name === 'SPRIT 1.1 업데이트'))) {
@@ -31,6 +31,8 @@ async function drawBoard(boardName, draw) {
     const v = await figma.variables.getVariableByIdAsync(id);
     if (v && v.resolvedType === 'COLOR') colors[v.name] = v;
   }
+  if (newColors.length && !group) throw Error('SPRIT 색상 컬렉션을 확인하세요.');
+  const lightMode = group && group.modes.find(m => m.name === 'Light');
   const paper = 'surface/card', ink = 'text/primary', sub = 'text/secondary',
     accent = 'text/action', mint = 'action/timer', light = 'surface/selected', dark = '#101B20';
   function paint(key) {
@@ -54,10 +56,29 @@ async function drawBoard(boardName, draw) {
   const x = reference ? reference.x : Math.max(...page.children.map(n=>n.x+n.width))+140;
   const y = reference ? Math.max(...page.children.filter(n=>n.x<x+1340 && n.x+n.width>x).map(n=>n.y+n.height))+160 : 0;
   const board = frame(page, boardName, x, y, 1320, 830, 'surface/canvas', 32);
+  const added = [];
   try {
+    for (const key of newColors) {
+      if (!lightMode) throw Error('Light 모드를 확인하세요.');
+      const rgb = figma.util.rgb(palette[key]);
+      if (colors[key]) {
+        const value = colors[key].valuesByMode[lightMode.modeId];
+        if (!value || value.a !== 1 || ['r','g','b'].some(k => Math.round(value[k]*255) !== Math.round(rgb[k]*255))) {
+          throw Error(key + ' 기존 변수와 색상이 다릅니다.');
+        }
+        continue;
+      }
+      const v = figma.variables.createVariable(key, group, 'COLOR');
+      added.push(v);
+      v.setValueForMode(lightMode.modeId, rgb);
+      v.description = 'Flutter · ColorSet.' + key.replace(/\/(.)/g, (_, c) => c.toUpperCase());
+      colors[key] = v;
+    }
     draw({ board, frame, text, paint, ink, paper, sub, accent, mint, light, dark });
     select(board);
   } catch (err) {
-    board.remove(); throw err;
+    board.remove();
+    for (const v of added) v.remove();
+    throw err;
   }
 }

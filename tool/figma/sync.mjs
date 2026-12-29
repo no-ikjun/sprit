@@ -49,6 +49,10 @@ for (const key of ['action/primary', 'action/timer', 'surface/selected']) verify
 verify('text/onFilled', 'action/prominent', 3);
 verify('text/action', 'surface/selected');
 verify('text/body', 'surface/control');
+verify('text/choice', 'surface/choice');
+verify('text/remove', 'surface/remove');
+verify('text/action', 'surface/choice');
+verify('action/destructive', 'surface/remove');
 for (const fill of ['action/filled', 'action/destructive']) verify('text/onFilled', fill);
 for (const surface of ['surface/canvas', 'surface/card', 'surface/control']) verify('text/placeholder', surface);
 const target = resolve(root, 'lib/common/ui/color_set.dart');
@@ -75,11 +79,15 @@ if (mode === '--check' || mode === '--import') {
     writeFileSync(source, JSON.stringify(Object.fromEntries(keys.map((k) => [k, tokens[k]])), null, 2) + '\n');
   }
 } else {
-  assert(!mode || ['--design', '--widgets', '--modals'].includes(mode));
+  assert(!mode || ['--design', '--widgets', '--modals', '--inputs', '--choices'].includes(mode));
   const out = resolve(root, 'build/sprit-design');
   mkdirSync(out, { recursive: true });
   const assets = {};
-  if (mode === '--modals') {
+  if (mode === '--inputs') {
+    for (const name of ['book_icon', 'location_define_icon']) {
+      assets[name] = readFileSync(resolve(root, 'assets/images/' + name + '.svg'), 'utf8');
+    }
+  } else if (mode === '--modals') {
     assets.write = readFileSync(resolve(root, 'assets/images/write_icon.svg'), 'utf8');
   } else if (mode === '--widgets') {
     const logo = readFileSync(resolve(root, 'assets/images/logo_opacity.svg'), 'utf8');
@@ -107,7 +115,7 @@ if (mode === '--check' || mode === '--import') {
     documentAccess: 'dynamic-page',
     networkAccess: { allowedDomains: ['none'] },
   };
-  const files = mode === '--widgets' || mode === '--modals'
+  const files = ['--widgets', '--modals', '--inputs', '--choices'].includes(mode)
     ? ['board.js', mode.slice(2) + '.js'] : ['plugin.js'];
   if (mode === '--design') files.unshift('design.js');
   const body = files.map((file) => readFileSync(resolve(here, file), 'utf8')).join('\n');
