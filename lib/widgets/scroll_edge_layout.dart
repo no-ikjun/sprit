@@ -12,6 +12,7 @@ class ScrollEdgeLayout extends StatelessWidget {
     this.headerHeight = kToolbarHeight,
     this.fadeHeight,
     this.footer,
+    this.footerFollowsContent = false,
     this.overlay,
   });
 
@@ -23,6 +24,10 @@ class ScrollEdgeLayout extends StatelessWidget {
   final double? fadeHeight;
   final Widget Function(EdgeInsets insets) body;
   final Widget? footer;
+
+  /// Keep the footer directly below a short scroll view. A long scroll
+  /// view still gets only the space above the footer.
+  final bool footerFollowsContent;
   final Widget? overlay;
 
   @override
@@ -43,12 +48,15 @@ class ScrollEdgeLayout extends StatelessWidget {
           Column(
             children: [
               if (!usesUIKit) header,
-              Expanded(
+              Flexible(
+                fit: footerFollowsContent ? FlexFit.loose : FlexFit.tight,
                 child: usesUIKit
                     ? Stack(
-                        fit: StackFit.expand,
+                        fit: footerFollowsContent
+                            ? StackFit.loose
+                            : StackFit.expand,
                         children: [
-                          body(insets),
+                          SizedBox(width: double.infinity, child: body(insets)),
                           Positioned(
                             top: 0,
                             left: 0,
