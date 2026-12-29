@@ -13,6 +13,11 @@ import 'package:sprit/providers/library_section_order.dart';
 import 'package:sprit/screens/library/ordered_component/my_book_info.dart';
 import 'package:sprit/widgets/ios/library_sheet.dart';
 import 'package:sprit/apis/services/book_search.dart';
+import 'package:sprit/apis/services/book.dart' show BookInfo;
+import 'package:sprit/screens/read/widgets/selected_book_by_info.dart';
+import 'package:sprit/screens/social/widgets/article_likes.dart';
+import 'package:sprit/screens/library/report_list_screen.dart';
+import 'package:sprit/screens/library/ordered_component/book_report.dart';
 import 'package:sprit/apis/services/quest.dart';
 import 'package:sprit/screens/quest/quest_availability.dart';
 import 'package:sprit/screens/quest/widgets/active_quest.dart';
@@ -34,7 +39,9 @@ import 'package:sprit/widgets/ios/native_control.dart';
 import 'package:sprit/widgets/book_thumbnail.dart';
 import 'package:sprit/widgets/custom_app_bar.dart';
 import 'package:sprit/widgets/ios/native_components.dart';
+import 'package:sprit/widgets/ios/settings_group.dart';
 import 'package:sprit/widgets/scroll_edge_layout.dart';
+import 'package:sprit/widgets/star_row.dart';
 import 'package:sprit/widgets/tab_scroll_layout.dart';
 
 import 'package:sprit/widgets/ios/window_layout.dart';
@@ -410,6 +417,8 @@ void main() {
       final goal = tester.widget<NativeControl>(inputs.first).properties;
       expect(goal['label'], '목표 독서량');
       expect(goal['hint'], '예) 20');
+      expect(goal['radius'], 10);
+      expect(goal['focus'], ColorSet.actionPrimary.toARGB32());
       expect(tester.getRect(inputs.first).top,
           greaterThanOrEqualTo(tester.getRect(native('navigation')).bottom));
       expect(tester.getRect(inputs.last).bottom,
@@ -418,6 +427,73 @@ void main() {
       expect(tester.takeException(), isNull);
     }, variant: ios);
   }
+
+  testWidgets('No reviews hides the link and gives direct visitors a message',
+      (tester) async {
+    await open(tester, RouteName.bookDetail);
+    await tester.pumpAndSettle();
+    expect(native('button', '모두 보기 (0)'), findsNothing);
+    expect(find.text('아직 등록된 리뷰가 없어요.'), findsOneWidget);
+    replies['/review'] = [];
+    Navigator.of(tester.element(find.text('아직 등록된 리뷰가 없어요.')))
+        .pushNamed(RouteName.review, arguments: 'id');
+    await tester.pumpAndSettle();
+    expect(find.text('아직 등록된 리뷰가 없어요.'), findsOneWidget);
+    expect(find.byType(StarRowWidget), findsNothing);
+  }, variant: ios);
+
+  testWidgets('An empty report list has a message and no empty library link',
+      (tester) async {
+    replies['/book-report/user'] = [];
+    await tester.pumpWidget(
+        const MaterialApp(home: Scaffold(body: MyBookReportComponent())));
+    await tester.pumpAndSettle();
+    expect(find.text('모두보기'), findsNothing);
+    expect(find.text('독후감이 아직 없어요 📑'), findsOneWidget);
+    await tester.pumpWidget(const MaterialApp(home: ReportListScreen()));
+    await tester.pumpAndSettle();
+    expect(find.text('독후감이 아직 없어요 📑'), findsOneWidget);
+  }, variant: ios);
+
+  testWidgets('Selected book wraps before truncating on a compact screen',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 667);
+    addTearDown(tester.view.reset);
+    const title = 'Go Go 카카오프렌즈 26: 폴란드';
+    final book = BookInfo.fromJson({
+      ...replies['/book/find/uuid'] as Map<String, dynamic>,
+      'title': title
+    });
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: Center(
+                child: SelectedBookByInfo(
+                    isLoading: false,
+                    reserveCloseButton: true,
+                    selectedBookInfo: book)))));
+    final label = find.byWidgetPredicate(
+        (widget) => widget is Text && widget.semanticsLabel == title);
+    final heading = tester.widget<Text>(label);
+    expect(heading.maxLines, 2);
+    expect(heading.data, endsWith('폴\u2060란\u2060드'));
+    expect(heading.data!.replaceAll('\u2060', ''), title);
+    expect(tester.getSize(label).height, greaterThan(30));
+    expect(tester.takeException(), isNull);
+  }, variant: ios);
+
+  testWidgets('Article uses filled hearts and keeps the count legible',
+      (tester) async {
+    for (final liked in [false, true]) {
+      await tester.pumpWidget(MaterialApp(
+          home: Scaffold(body: ArticleLikes(liked: liked, count: 3))));
+      final heart = tester.widget<Icon>(find.byIcon(Icons.favorite));
+      expect(heart.color, liked ? ColorSet.red : ColorSet.lightGrey);
+      expect(heart.size, 26);
+      expect(tester.widget<Text>(find.text('3')).style?.color,
+          liked ? ColorSet.red : ColorSet.textSecondary);
+    }
+  }, variant: ios);
 
   testWidgets('Reading totals keep whole minutes and span multiple days',
       (tester) async {
@@ -742,6 +818,8 @@ void main() {
     expect(find.text('1시간 30분'), findsWidgets);
     tester.widget<NativeControl>(native('segments')).onEvent!('select', 1);
     await tester.pumpAndSettle();
+    expect(find.text(getSelectedDayFormat(0, DateTime.now().weekday % 7)),
+        findsOneWidget);
     await tester.ensureVisible(find.text('월'));
     await tester.tap(find.text('월'));
     await tester.pumpAndSettle();
@@ -1364,6 +1442,34 @@ void main() {
     expect(tester.takeException(), isNull);
   }, variant: ios);
 
+  testWidgets('Settings links stay visually unchanged while pressed',
+      (tester) async {
+    var taps = 0;
+    await tester.pumpWidget(MaterialApp(
+      home: Center(
+        child: RepaintBoundary(
+          child: SettingsGroup(title: '계정', rows: [
+            SettingsRow(label: '닉네임', value: 'Reader', onTap: () => taps++),
+            const SettingsRow(label: '로그인 방식', value: '아이디'),
+          ]),
+        ),
+      ),
+    ));
+    final card = find.byType(SettingsGroup);
+    final idle =
+        (await tester.runAsync(() => captureImage(tester.element(card))))!;
+    addTearDown(idle.dispose);
+    final touch = await tester.startGesture(tester.getCenter(find.text('닉네임')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 120));
+    await expectLater(card, matchesReferenceImage(idle));
+    await tester.pump(const Duration(milliseconds: 600));
+    await expectLater(card, matchesReferenceImage(idle));
+    await touch.up();
+    await tester.pumpAndSettle();
+    expect(taps, 1);
+  }, variant: ios);
+
   testWidgets(
       'Nickname validates before save and cancelled account alerts leave the session alone',
       (tester) async {
@@ -1376,13 +1482,11 @@ void main() {
     };
     replies['/user/nickname'] = true;
     final writes = trackWrites();
-    final confirmations = <Map>[];
     String? name;
     messenger.setMockMethodCallHandler(const MethodChannel('sprit/alerts'),
         (call) async {
-      if (call.method == 'nickname') return name;
-      confirmations.add(call.arguments as Map);
-      return false;
+      expect(call.method, 'nickname');
+      return name;
     });
     await open(tester, RouteName.profile, size: const Size(320, 640));
     expect(find.text('Apple'), findsOneWidget);
@@ -1397,8 +1501,14 @@ void main() {
     for (final action in ['로그아웃', '회원 탈퇴']) {
       press(tester, action);
       await tester.pumpAndSettle();
+      final label = action == '로그아웃' ? action : '기기에서 로그아웃';
+      final buttons = find.descendant(
+          of: find.byType(Modal), matching: native('button', label));
+      expect(tester.widget<NativeControl>(buttons).properties['color'],
+          ColorSet.actionProminent.toARGB32());
+      press(tester, '취소');
+      await tester.pumpAndSettle();
     }
-    expect(confirmations.map((c) => c['destructive']), [false, true]);
     expect(writes.length, 1);
     expect(find.text('새이름'), findsOneWidget);
     expect(tester.takeException(), isNull);

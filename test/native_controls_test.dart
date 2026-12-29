@@ -1,4 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:sprit/popups/book/home_book_select.dart';
+import 'package:sprit/popups/library/delete_phrase.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sprit/common/ui/color_set.dart';
@@ -192,6 +196,13 @@ void main() {
     expect(inputs.length, 4);
     expect(inputs.map((p) => p['placeholderColor']),
         everyElement(ColorSet.textPlaceholder.toARGB32()));
+    expect(inputs.map((p) => p['radius']), everyElement(12));
+    expect(inputs.map((p) => p['canvas']),
+        everyElement(ColorSet.surfaceCanvas.toARGB32()));
+    expect(inputs.map((p) => p['border']),
+        everyElement(ColorSet.borderSubtle.toARGB32()));
+    expect(inputs.map((p) => p['focus']),
+        everyElement(ColorSet.actionPrimary.toARGB32()));
     expect(inputs.where((p) => p['secure'] == true).length, 2);
     final agreement =
         views.keys.firstWhere((id) => views[id]!['checked'] == false);
@@ -220,6 +231,8 @@ void main() {
     final id = idFor('input');
     final before = updates[id]!.length;
     expect(views[id]!['text'], '초안');
+    expect(views[id]!['search'], isTrue);
+    expect(views[id]!.containsKey('radius'), isFalse);
     await emit(id, 'change', '독서');
     await emit(id, 'submit', '독서');
     await tester.pump();
@@ -346,18 +359,106 @@ void main() {
     expect(idFor('tabs'), id);
   }, variant: ios);
 
-  testWidgets(
-      'Canceling a system alert keeps the timer route and never confirms',
+  NativeButton action(WidgetTester tester, String title) =>
+      tester.widget<NativeButton>(
+          find.byWidgetPredicate((w) => w is NativeButton && w.title == title));
+
+  testWidgets('Book choices stay tinted and only a final confirmation deletes',
+      (tester) async {
+    var requests = 0;
+    final result = Completer<bool>();
+    await tester.pumpWidget(
+        MaterialApp(home: Scaffold(body: Builder(builder: (context) {
+      return TextButton(
+        onPressed: () => showModal(
+            context,
+            HomeBookSelect(
+              bookTitle: '조국의 공부',
+              bookUuid: 'book',
+              onDelete: () async {
+                requests++;
+                if (requests == 1) return result.future;
+                return true;
+              },
+            ),
+            false),
+        child: const Text('선택'),
+      );
+    }))));
+    await tester.tap(find.text('선택'));
+    await tester.pumpAndSettle();
+    final remove = action(tester, '도서 삭제');
+    final start = action(tester, '독서 시작');
+    expect(remove.color, ColorSet.surfaceRemove);
+    expect(remove.foregroundColor, ColorSet.textRemove);
+    expect(start.color, ColorSet.surfaceChoice);
+    expect(start.foregroundColor, ColorSet.textChoice);
+    expect(start.fontSize, remove.fontSize);
+    remove.onPressed();
+    await tester.pumpAndSettle();
+    expect(requests, 0);
+    expect(action(tester, '취소').color, ColorSet.surfaceControl);
+    expect(action(tester, '삭제').color, ColorSet.actionDestructive);
+    action(tester, '취소').onPressed();
+    await tester.pumpAndSettle();
+    expect(requests, 0);
+    action(tester, '도서 삭제').onPressed();
+    await tester.pumpAndSettle();
+    final confirm = action(tester, '삭제');
+    confirm.onPressed();
+    confirm.onPressed();
+    await tester.pump();
+    expect(requests, 1);
+    result.complete(false);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('다시 시도'), findsOneWidget);
+    action(tester, '삭제').onPressed();
+    await tester.pumpAndSettle();
+    expect(requests, 2);
+    expect(find.byType(HomeBookSelect), findsNothing);
+    expect(tester.takeException(), isNull);
+  }, variant: ios);
+
+  testWidgets('Increased contrast keeps tinted choices and strengthens labels',
+      (tester) async {
+    await tester.pumpWidget(MaterialApp(
+        home: MediaQuery(
+      data: const MediaQueryData(highContrast: true, size: Size(375, 667)),
+      child: Scaffold(
+          body: Modal(
+              content: HomeBookSelect(
+        bookTitle: '책',
+        bookUuid: 'book',
+        onDelete: () async => false,
+      ))),
+    )));
+    await tester.pump();
+    expect(action(tester, '도서 삭제').foregroundColor, ColorSet.actionDestructive);
+    expect(action(tester, '독서 시작').foregroundColor, ColorSet.textAction);
+    expect(action(tester, '도서 삭제').color, ColorSet.surfaceRemove);
+    expect(action(tester, '독서 시작').color, ColorSet.surfaceChoice);
+  }, variant: ios);
+
+  testWidgets('Phrase removal reserves red for the final action',
+      (tester) async {
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: Modal(
+                content: DeletePhrase(
+      bookTitle: '책',
+      phraseUuid: 'phrase',
+      callback: () {},
+    )))));
+    await tester.pump();
+    expect(action(tester, '취소').color, ColorSet.surfaceControl);
+    expect(action(tester, '문구 삭제').color, ColorSet.actionDestructive);
+    expect(action(tester, '문구 삭제').foregroundColor, ColorSet.textOnFilled);
+  }, variant: ios);
+
+  testWidgets('Canceling the destructive confirmation keeps the timer route',
       (tester) async {
     var confirms = 0;
     var cancels = 0;
-    messenger.setMockMethodCallHandler(const MethodChannel('sprit/alerts'),
-        (call) async {
-      expect(call.method, 'present');
-      expect(call.arguments['destructive'], isTrue);
-      expect(call.arguments['confirm'], '중지');
-      return false;
-    });
     await tester.pumpWidget(
         MaterialApp(home: Scaffold(body: Builder(builder: (context) {
       return TextButton(
@@ -374,6 +475,9 @@ void main() {
           child: const Text('타이머'));
     }))));
     await tester.tap(find.text('타이머'));
+    await tester.pumpAndSettle();
+    expect(action(tester, '중지').color, ColorSet.actionDestructive);
+    action(tester, '취소').onPressed();
     await tester.pumpAndSettle();
     expect(cancels, 1);
     expect(confirms, 0);
@@ -419,6 +523,7 @@ void main() {
         const MaterialApp(home: Scaffold(body: PhraseModal(bookUuid: 'test'))));
     await tester.pump();
     final editor = idFor('input');
+    expect(views[editor]!['radius'], 12);
     expect(views[editor]!['multiline'], isTrue);
     final reminder =
         views.keys.firstWhere((id) => views[id]!['label'] == '리마인드 알림 받기');
