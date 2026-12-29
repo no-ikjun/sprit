@@ -10,6 +10,7 @@ import 'package:sprit/screens/read/widgets/reading_filter_label.dart';
 import 'package:sprit/screens/search/search_screen.dart';
 import 'package:sprit/widgets/ios/native_control.dart';
 import 'package:sprit/widgets/ios/native_input.dart';
+import 'package:sprit/widgets/ios/window_layout.dart';
 
 class ReadingFilters extends StatelessWidget {
   const ReadingFilters(
@@ -59,8 +60,9 @@ class ReadingFilters extends StatelessWidget {
         Navigator.push(
             context,
             MaterialPageRoute(
-                builder: (_) => SearchScreen(
-                    redirect: manual ? 'addRecord' : 'newRecord')));
+                builder: (_) => WindowContent(
+                    child: SearchScreen(
+                        redirect: manual ? 'addRecord' : 'newRecord'))));
       },
       child: SizedBox(
           height: usesUIKit ? 44 : null,

@@ -17,6 +17,7 @@ import 'package:sprit/firebase_options.dart';
 class AppInitializer {
   AppInitializer._();
 
+  static const _environment = MethodChannel('sprit/environment');
   static bool _isDebugSimulator = false;
   static bool get isDebugSimulator => _isDebugSimulator;
 
@@ -53,9 +54,13 @@ class AppInitializer {
 
   /// 시스템 설정 초기화
   static Future<void> _initializeSystemSettings() async {
-    await SystemChrome.setPreferredOrientations([
-      DeviceOrientation.portraitUp,
-    ]);
+    // UIKit owns the rotation mask for phones, including folded displays.
+    final isPhone = Platform.isIOS &&
+        await _environment.invokeMethod<bool>('isPhone') == true;
+    if (!isPhone) {
+      await SystemChrome.setPreferredOrientations(
+          [DeviceOrientation.portraitUp]);
+    }
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     SystemChrome.setSystemUIOverlayStyle(
       const SystemUiOverlayStyle(
@@ -70,9 +75,8 @@ class AppInitializer {
   static Future<void> _loadEnvironmentVariables() async {
     await dotenv.load(fileName: '.env');
     if (!kDebugMode || !Platform.isIOS) return;
-    _isDebugSimulator = await const MethodChannel('sprit/environment')
-            .invokeMethod<bool>('isSimulator') ??
-        false;
+    _isDebugSimulator =
+        await _environment.invokeMethod<bool>('isSimulator') ?? false;
     if (isDebugSimulator) {
       final url = dotenv.env['DEBUG_BASE_URL_IOS_SIMULATOR'];
       if (url != null && url.isNotEmpty) {

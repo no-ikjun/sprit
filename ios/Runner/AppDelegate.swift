@@ -3,6 +3,14 @@ import UIKit
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
+  private var phoneOrientations: UIInterfaceOrientationMask = .portrait
+
+  override func application(
+    _ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?
+  ) -> UIInterfaceOrientationMask {
+    UIDevice.current.userInterfaceIdiom == .pad ? .all : phoneOrientations
+  }
+
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
@@ -24,15 +32,120 @@ import UIKit
     }
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "SpritControls") {
       _ = SpritControlFactory(registrar)
+      FlutterEventChannel(name: "sprit/windowLayout", binaryMessenger: registrar.messenger())
+        .setStreamHandler(WindowLayoutProbe(registrar: registrar) { [weak self] in
+          self?.phoneOrientations = .allButUpsideDown
+        })
       let environment = FlutterMethodChannel(name: "sprit/environment", binaryMessenger: registrar.messenger())
       environment.setMethodCallHandler { call, result in
-        guard call.method == "isSimulator" else { result(FlutterMethodNotImplemented); return }
-        #if targetEnvironment(simulator)
-          result(true)
-        #else
-          result(false)
-        #endif
+        switch call.method {
+        case "isPhone":
+          result(UIDevice.current.userInterfaceIdiom == .phone)
+        case "isSimulator":
+          #if targetEnvironment(simulator)
+            result(true)
+          #else
+            result(false)
+          #endif
+        default:
+          result(FlutterMethodNotImplemented)
+        }
       }
+    }
+  }
+}
+
+// Flutter exposes safe area insets but not UIKit's bar guide or fold.
+// Observe them on a transparent, non-interactive view in Flutter coordinates.
+private final class WindowLayoutProbe: UIView, FlutterStreamHandler {
+  private weak var registrar: FlutterPluginRegistrar?
+  private var sink: FlutterEventSink?
+  private var last: NSDictionary?
+
+  init(registrar: FlutterPluginRegistrar, onHingedPhone: @escaping () -> Void) {
+    self.registrar = registrar
+    super.init(frame: .zero)
+    isUserInteractionEnabled = false
+    autoresizingMask = [.flexibleWidth, .flexibleHeight]
+    if #available(iOS 27.1, *) {
+      // Detect the hardware once. The vertical bar can disappear on rotation.
+      addInteraction(UIHingeInteraction { [weak self] interaction, update in
+        guard update.hinge != nil, self?.traitCollection.userInterfaceIdiom == .phone else { return }
+        onHingedPhone()
+        interaction.isEnabled = false
+        self?.window?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+      })
+      registerForTraitChanges(UITraitCollection.systemTraitsAffectingVerticalBarEdge) {
+        (view: WindowLayoutProbe, _) in view.setNeedsLayout()
+      }
+    }
+  }
+
+  required init?(coder: NSCoder) { fatalError() }
+
+  func onListen(withArguments arguments: Any?, eventSink events: @escaping FlutterEventSink) -> FlutterError? {
+    guard #available(iOS 27.1, *), let root = registrar?.viewController?.view else {
+      events(FlutterEndOfEventStream)
+      return nil
+    }
+    sink = events
+    frame = root.bounds
+    root.addSubview(self)
+    setNeedsLayout()
+    return nil
+  }
+
+  func onCancel(withArguments arguments: Any?) -> FlutterError? {
+    sink = nil
+    last = nil
+    removeFromSuperview()
+    return nil
+  }
+
+  override func didMoveToWindow() {
+    super.didMoveToWindow()
+    setNeedsLayout()
+  }
+
+  override func layoutSubviews() {
+    super.layoutSubviews()
+    guard #available(iOS 27.1, *), window != nil, !bounds.isEmpty else { return }
+    let traits = traitCollection
+    let edge: NSDirectionalRectEdge?
+    switch traits.verticalBarEdge {
+    case .leading: edge = .leading
+    case .trailing: edge = .trailing
+    default: edge = nil
+    }
+    let division = reservedRegions(kind: .division).first?.frame ?? .zero
+    let regular = traits.horizontalSizeClass == .regular
+    // Never change the interface on a standard portrait phone or iPad.
+    let adaptive = traits.userInterfaceIdiom == .phone && (edge != nil || regular || !division.isEmpty)
+    var data: [String: Any] = [:]
+    if adaptive {
+      data["width"] = bounds.width
+      data["height"] = bounds.height
+      data["regular"] = regular
+      if let edge {
+        // Flutter lays out its views by frame, without an Auto Layout pass
+        // to resolve a newly created UILayoutGuide.
+        let region: UIView.LayoutRegion
+        if #available(iOS 27.2, *) {
+          region = .bar(onEdge: edge)
+        } else {
+          region = .bar(onEdge: edge, extent: 64)
+        }
+        let bar = bounds.inset(by: edgeInsets(for: region)).intersection(bounds)
+        if !bar.isEmpty { data["bar"] = [bar.minX, bar.minY, bar.width, bar.height] }
+      }
+      if !division.isEmpty {
+        data["division"] = [division.minX, division.minY, division.width, division.height]
+      }
+    }
+    let current = data as NSDictionary
+    if current != last {
+      last = current
+      sink?(data)
     }
   }
 }

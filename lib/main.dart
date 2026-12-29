@@ -13,6 +13,7 @@ import 'package:sprit/providers/new_notice.dart';
 import 'package:sprit/providers/selected_book.dart';
 import 'package:sprit/providers/selected_record.dart';
 import 'package:sprit/providers/user_info.dart';
+import 'package:sprit/widgets/ios/window_layout.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -50,13 +51,18 @@ class MyApp extends StatelessWidget {
           return MediaQuery(
             data: MediaQuery.of(context)
                 .copyWith(textScaler: const TextScaler.linear(1.0)),
-            child: child!,
+            child: WindowObserver(child: child!),
           );
         },
         debugShowCheckedModeBanner: false,
         title: 'SPRIT',
         initialRoute: RouteName.splash,
-        routes: namedRoutes,
+        routes: namedRoutes.map((name, build) => MapEntry(
+              name,
+              name == RouteName.home || name == RouteName.splash
+                  ? build
+                  : (context) => WindowContent(child: build(context)),
+            )),
         onGenerateRoute: AppRouter.generateRoute,
       ),
     );
