@@ -17,16 +17,15 @@ class DeleteUser extends ConfirmationPrompt {
   const DeleteUser({super.key});
 
   @override
-  String get alertTitle => usesUIKit ? '회원 탈퇴' : '회원탈퇴';
+  String get alertTitle => usesUIKit ? '정말로 탈퇴하시겠습니까?' : '회원탈퇴';
   @override
-  String get alertMessage => usesUIKit
-      ? '현재 앱에서는 계정을 삭제할 수 없어요. 이 기기에서 로그아웃하면 기기에 저장된 설정만 지워지고 계정과 독서 기록은 유지돼요.'
-      : '정말로 탈퇴하시겠습니까?';
+  String get alertMessage =>
+      usesUIKit ? '회원 탈퇴가 완료되면 독서 기록이 삭제될 수 있어요.' : '정말로 탈퇴하시겠습니까?';
 
   @override
-  String get confirmLabel => usesUIKit ? '기기에서 로그아웃' : '탈퇴';
+  String get confirmLabel => '탈퇴';
   @override
-  bool get destructive => !usesUIKit;
+  bool get destructive => true;
   @override
   Future<void> confirm(BuildContext context) async {
     if (usesUIKit) {

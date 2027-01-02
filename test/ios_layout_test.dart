@@ -1739,11 +1739,19 @@ void main() {
     for (final action in ['로그아웃', '회원 탈퇴']) {
       press(tester, action);
       await tester.pumpAndSettle();
-      final label = action == '로그아웃' ? action : '기기에서 로그아웃';
+      final withdrawing = action == '회원 탈퇴';
+      if (withdrawing) {
+        expect(find.text('정말로 탈퇴하시겠습니까?'), findsOneWidget);
+        expect(find.text('회원 탈퇴가 완료되면 독서 기록이 삭제될 수 있어요.'), findsOneWidget);
+        expect(native('button', '기기에서 로그아웃'), findsNothing);
+      }
       final buttons = find.descendant(
-          of: find.byType(Modal), matching: native('button', label));
-      expect(tester.widget<NativeControl>(buttons).properties['color'],
-          ColorSet.actionProminent.toARGB32());
+          of: find.byType(Modal),
+          matching: native('button', withdrawing ? '탈퇴' : '로그아웃'));
+      expect(
+          tester.widget<NativeControl>(buttons).properties['color'],
+          (withdrawing ? ColorSet.actionDestructive : ColorSet.actionProminent)
+              .toARGB32());
       press(tester, '취소');
       await tester.pumpAndSettle();
     }
